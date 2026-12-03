@@ -1,3 +1,4 @@
+import {availableV3HarvestRows as loadV3HarvestRows,availableV3Recipes as loadV3Recipes,availableV3Quests as loadV3Quests} from '../publicData/library';
 import { privateTable } from "../privateRuntime/tables";
 import V3AdvantageRoll from './V3AdvantageRoll';
 import HamundV3UnlistedPart from './HamundV3UnlistedPart';
@@ -10,7 +11,7 @@ import { v3HarvestSize, type V3HarvestSize } from '../data/hamundV3HarvestSizes'
 import { v3ChallengeNumber } from '../rulesets/hamundV3SpellHarvest';
 import { useEffect,useState } from 'react';
 import { Link,useSearchParams } from 'react-router-dom';
-import { importV3HarvestRows,loadV3HarvestRows,loadV3Recipes,loadV3Quests,parseV3HarvestRows,type VerifiedV3Row } from '../private/hamundV3Catalog';
+import {importV3HarvestRows,parseV3HarvestRows,type VerifiedV3Row} from '../private/hamundV3Catalog';
 import type { VerifiedV3Recipe } from '../private/hamundV3Recipes';
 import type { Quest } from '../private/hamundV3Quests';
 import { resolveV3Challenges } from '../private/hamundV3Challenges';
@@ -52,7 +53,7 @@ export default function BookHarvestV3(){
  return <><section className="panel">
   <h2>Разделка по Хамунду · том III</h2>
   <HamundV3UnlistedPart key={selected?.id}/>
-  <label className="roll-field">Проверенный пакет разделки тома III
+  <details className="panel"><summary>Свои данные · необязательно</summary><label className="roll-field">Проверенный пакет разделки тома III
    <input type="file" accept=".json,application/json" disabled={fileBusy} onChange={async e=>{
     const file=e.target.files?.[0];e.target.value='';if(!file)return;
     setFileBusy(true);setError('');
@@ -61,7 +62,7 @@ export default function BookHarvestV3(){
      setRows(merged);setMonster(monster||merged[0].monsterId);await saveDiskBackup();
     }catch(error){setError(String(error));}finally{setFileBusy(false);}
    }}/>
-  </label>
+  </label></details>
   {error&&<p role="alert">{error}</p>}
   {rows.length>0&&<>
    <label className="roll-field">Монстр тома III<select value={monster} onChange={e=>setMonster(e.target.value)}>

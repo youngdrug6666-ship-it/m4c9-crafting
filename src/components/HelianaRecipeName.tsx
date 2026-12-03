@@ -1,5 +1,6 @@
+import {availableHelianaRecipeText as loadHelianaRecipeText} from '../publicData/library';
 import { useEffect, useState } from 'react';
-import { loadHelianaRecipeText, parseHelianaRecipeCatalog } from '../private/helianaRecipeCatalog';
+import {parseHelianaRecipeCatalog} from '../private/helianaRecipeCatalog';
 import { helianaDisplayName } from '../data/dndsu2014';
 export default function HelianaRecipeName({id}:{id:string}) {
   const [name,setName]=useState('Открыть рецепт');

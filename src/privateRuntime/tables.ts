@@ -36,6 +36,7 @@ export function privateTable<T>(key:string):T{
 }
 export function currentPrivateRuntime(){return encoded;}
 export function hasPrivateLibrary(){return encoded!==undefined;}
+export function hasRuleData(){return Object.keys(tables).length>0;}
 /** Empty private tables are never used for gameplay: source-dependent views require a validated library. */
 export function installPublicRuntime(){encoded=undefined;tables=Object.fromEntries(Object.entries(publicRuntime.tables).map(([k,v])=>[k,decode(v)]));}
 function database():Promise<IDBDatabase>{return new Promise((resolve,reject)=>{

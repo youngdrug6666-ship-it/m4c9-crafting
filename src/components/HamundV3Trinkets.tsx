@@ -1,5 +1,6 @@
+import {availableV3Trinkets as loadV3Trinkets} from '../publicData/library';
 import { useEffect, useState } from 'react';
-import { importV3Trinkets, loadV3Trinkets } from '../private/hamundV3Catalog';
+import {importV3Trinkets} from '../private/hamundV3Catalog';
 import { parseV3Trinkets, type TrinketTable } from '../private/hamundV3Trinkets';
 import { saveDiskBackup } from '../private/sessionBackup';
 

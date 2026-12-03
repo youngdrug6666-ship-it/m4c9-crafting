@@ -1,7 +1,8 @@
+import {availableHamundRecipes as listHamundRecipes} from '../publicData/library';
 import { privateTable } from "../privateRuntime/tables";
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { listHamundRecipes, type HamundRecipe } from '../private/hamundRecipes';
+import {type HamundRecipe} from '../private/hamundRecipes';
 
 const hideVariants = ['hamund-v1-craft-frost-bag-ghast-hide','hamund-v1-craft-frost-bag-ghoul-hide'];
 

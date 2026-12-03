@@ -1,6 +1,7 @@
+import {availableV3Quests as loadV3Quests} from '../publicData/library';
 import { privateTable } from "../privateRuntime/tables";
 import { useEffect, useState } from 'react';
-import { loadV3Quests, importV3Quests } from '../private/hamundV3Catalog';
+import {importV3Quests} from '../private/hamundV3Catalog';
 import { parseV3Quests, questKey, v3QuestRewardTotal, type Quest } from '../private/hamundV3Quests';
 import { saveDiskBackup } from '../private/sessionBackup';
 import type { VerifiedV3Row } from '../private/hamundV3Catalog';

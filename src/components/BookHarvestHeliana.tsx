@@ -1,3 +1,4 @@
+import {availableHelianaHarvestText as loadHelianaHarvestText} from '../publicData/library';
 import { privateTable } from "../privateRuntime/tables";
 import { helianaCheckLabel, helianaComponentLabel, helianaCreatureTypeLabel } from '../data/helianaLabels';
 import HelianaPreserveField from './HelianaPreserveField';
@@ -8,7 +9,7 @@ import HelianaBroodmotherHarvest from './HelianaBroodmotherHarvest';
 import HelianaKoboldzillaHarvest from './HelianaKoboldzillaHarvest';
 import HelianaLooseTrophies from './HelianaLooseTrophies';
 import HelianaSpecialHunts from './HelianaSpecialHunts';
-import { loadHelianaHarvestText, parseHelianaTypeHarvest, saveHelianaHarvestText } from '../private/helianaHarvestCatalog';
+import {parseHelianaTypeHarvest,saveHelianaHarvestText} from '../private/helianaHarvestCatalog';
 import { lineKey, updateLine } from '../features/engine';
 import { helianaHarvestSupplies, confirmHelianaTypeHarvest, helianaEssenceRow, helianaOozeFindRows } from '../rulesets/helianaHarvestInventory';
 import { helianaHarvestProcedure } from '../rulesets/helianaHarvesting';
@@ -141,12 +142,12 @@ export default function BookHarvestHeliana() {
   let dc = 0;
   return <><section className="panel" hidden={!!params.get("helianaHunt")||!!params.get("helianaTrophy")}>
     <h2>Разделка Heliana</h2>
-    <label className="roll-field">Приватные таблицы (.json)
+    <details className="panel"><summary>Свои данные · необязательно</summary><label className="roll-field">Приватные таблицы (.json)
       <input type="file" accept=".json,application/json" disabled={busy} onChange={event => {
         void loadFile(event.target.files?.[0]);
         event.target.value = '';
       }}/>
-    </label>
+    </label></details>
     {error && <p className="error-banner" role="alert">{error}</p>}
     {message && <p role="status">{message}</p>}
     {selected && <details>

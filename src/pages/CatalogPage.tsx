@@ -1,3 +1,4 @@
+import {availableV3HarvestRows as loadV3HarvestRows,availableV3Quests as loadV3Quests} from '../publicData/library';
 import { resolveV3Challenges } from '../private/hamundV3Challenges';
 import HamundCatalog from '../components/HamundCatalog';
 import { useEffect, useMemo, useState } from 'react';
@@ -6,7 +7,7 @@ import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { books, harvestEntries } from '../data/demo';
 import { collections, normalize, sourceName, type Section } from '../data/catalog';
 import type { Item, Material, Monster, Recipe } from '../types/catalog';
-import { loadV3HarvestRows, loadV3Quests, type VerifiedV3Row } from '../private/hamundV3Catalog';
+import {type VerifiedV3Row} from '../private/hamundV3Catalog';
 import type { Quest } from '../private/hamundV3Quests';
 import { hamundV3StatblockMetadata, v3StatblockKind } from '../data/hamundV3StatblockMetadata';
 import { helianaCreatureTypeLabel } from '../data/helianaLabels';

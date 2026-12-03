@@ -23,13 +23,31 @@
       "records": 64,
       "basis": "Factual names and links only; no copied statblocks, descriptions or loot tables",
       "url": "https://5e14.dnd.su/"
+    },
+    {
+      "id": "hamund-I-III-structured",
+      "basis": "Project factual records, relations, implemented algorithms and own summaries; owner authorized publication",
+      "authors": [
+        "Jasmine Yang",
+        "Drifters Game Workshop"
+      ]
+    },
+    {
+      "id": "heliana-structured",
+      "basis": "Project factual records, relations, implemented algorithms and own summaries; owner authorized publication",
+      "authors": [
+        "Max Wartelle",
+        "Mohammed Bellafquih",
+        "Jess Jackdaw",
+        "Plane Shift Press / Loot Tavern"
+      ]
     }
   ],
   "privateOnly": [
-    "Hamund I",
-    "Hamund II",
-    "Hamund III",
-    "Heliana author-specific tables",
-    "Personal campaigns, inventory, history, OCR and backups"
-  ]
+    "Source PDF/scans/illustrations",
+    "Book prose and OCR pages",
+    "Personal campaigns, inventory, history, backups",
+    "Unverified digital/OCR queues"
+  ],
+  "projectDatasetPublication": "Owner authorized publication of the project structured database for all five systems; does not relicense the underlying books"
 }

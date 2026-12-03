@@ -1,3 +1,5 @@
+import {hasPrivateLibrary} from '../privateRuntime/tables';
+import {availableHelianaRecipeText as loadHelianaRecipeText} from '../publicData/library';
 import { loadPlayerCatalog, type PlayerRecord } from '../player/catalog';
 import HamundV3MuskAge from '../components/HamundV3MuskAge';
 import { dndsu2014Item, helianaDisplayName, linkedRecipeDisplayName, spellDisplaySuffix } from '../data/dndsu2014';
@@ -20,7 +22,7 @@ import HelianaEssenceSalvage from '../components/HelianaEssenceSalvage';
 import { cutKorredBraid, korredBraidId, korredScalpId } from '../rulesets/hamundV2Korred';
 import type { InventoryLine, OperationRecord } from '../types/catalog';
 import { helianaWeaponLabel, helianaRawMaterialLabel, helianaComponentLabel, helianaCreatureTypeLabel, helianaRarityLabel } from '../data/helianaLabels';
-import { helianaSlayingArrowSources, loadHelianaRecipeText, parseHelianaRecipeCatalog } from '../private/helianaRecipeCatalog';
+import {helianaSlayingArrowSources,parseHelianaRecipeCatalog} from '../private/helianaRecipeCatalog';
 
 function inventoryTracksCharges(line: InventoryLine) {
   return !!line.instance && line.materialId !== korredBraidId && !line.materialId.startsWith('heliana:carrier:') &&
@@ -138,7 +140,7 @@ export default function InventoryPage() {
     link.href = url; link.download = 'm4c9-crafting-inventory.json'; link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  const ranked = selected ? recipes.map(recipe => ({ recipe, result: availability(recipe, selected, { materials }) })).sort((a, b) => Number(b.result.materialsReady) - Number(a.result.materialsReady)) : [];
+  const ranked = selected && hasPrivateLibrary() ? recipes.map(recipe => ({ recipe, result: availability(recipe, selected, { materials }) })).sort((a, b) => Number(b.result.materialsReady) - Number(a.result.materialsReady)) : [];
   return <div className="page"><span className="eyebrow gold">ЛОКАЛЬНЫЕ ДАННЫЕ</span><h1 className="page-title">Инвентарь материалов</h1><p className="lead narrow">Материалы каждой кампании хранятся отдельно в этом браузере. DEMO-компоненты не объединяются с материалами других систем.</p>
     <CampaignPicker/>
     <HelianaCraftRecheck key={selected?.id}/>
@@ -160,7 +162,7 @@ export default function InventoryPage() {
             <button className="quiet-button" onClick={()=>setCut(undefined)}>Отмена</button>
           </div>:<button className="quiet-button" disabled={saving} onClick={()=>setCut({key,id:crypto.randomUUID(),material:''})}>Срезать косу · PDF35</button>)}{confirmDelete === key && <div className="confirm-box compact"><span>Удалить материал из кампании?</span><button className="danger-button" onClick={async () => { if (await commit(current => updateLine(current, selected.id, { ...line, quantity: 0 }))) setConfirmDelete(undefined); }}>Удалить</button><button className="quiet-button" onClick={() => setConfirmDelete(undefined)}>Отмена</button></div>}</div>; })}
       </section>
-      <div className="stack"><section className="panel"><h2>Доступность рецептов</h2>{ranked.map(({ recipe, result }) => <Link className="availability-row" key={recipe.id} to={`/workshop?recipe=${recipe.id}`}><span><strong>{recipe.name.ru}</strong><small>{result.materialsReady ? 'Материалы собраны · условия ещё не проверены' : result.almostAvailable ? 'Почти доступен' : 'Не хватает материалов'}</small></span><span className={result.materialsReady ? 'status-pill ready' : 'status-pill'}>{result.materialsReady ? 'Собрано' : `Не хватает ${result.needs.filter(x => x.reason || x.missing).length}`}</span></Link>)}</section>
+      <div className="stack"><section className="panel"><h2>Доступность рецептов</h2>{!hasPrivateLibrary() && <p>Проверьте запасы и недостающие компоненты в <Link to="/workshop">мастерской</Link> выбранной системы.</p>}{ranked.map(({ recipe, result }) => <Link className="availability-row" key={recipe.id} to={`/workshop?recipe=${recipe.id}`}><span><strong>{recipe.name.ru}</strong><small>{result.materialsReady ? 'Материалы собраны · условия ещё не проверены' : result.almostAvailable ? 'Почти доступен' : 'Не хватает материалов'}</small></span><span className={result.materialsReady ? 'status-pill ready' : 'status-pill'}>{result.materialsReady ? 'Собрано' : `Не хватает ${result.needs.filter(x => x.reason || x.missing).length}`}</span></Link>)}</section>
         <section className="panel"><h2>Изготовленные предметы</h2>{selected.history.filter(h=>h.craftedResult).map(h=><div className="workshop-need" key={h.id}><Link to={h.craftedResult!.bookId==='hamund-v3-ru'?'/workshop?craftSystem=hamund3&hamundV3Recipe='+h.craftedResult!.recipeId:'/recipes/'+h.craftedResult!.recipeId}><strong>{linkedRecipeDisplayName(h.craftedResult!.recipeId, h.craftedResult!.name)}</strong></Link><p>Количество: {h.craftedResult!.quantity} · Хамунд · том{h.craftedResult!.bookId==='hamund-v3-ru'?3:h.craftedResult!.bookId==='hamund-v2-ru'?2:1} · PDF{h.craftedResult!.pdfPage}</p><p>{h.craftedResult!.storyCraft ? 'Сюжетное изготовление · PDF126' : <>{h.craftingDetails?.workweeks} раб. нед. · затраты {h.craftingDetails?.costGp} зм{h.craftingDetails?.npcFeeGp!==undefined?` · NPC ${h.craftingDetails.npcFeeGp} зм`:''}</>}</p>
  {h.craftedResult!.initialUses !== undefined && <p>Применений при изготовлении: {h.craftedResult!.initialUses}</p>}
  {h.craftedResult!.initialCharges !== undefined && <p>Зарядов при изготовлении: {h.craftedResult!.initialCharges}</p>}

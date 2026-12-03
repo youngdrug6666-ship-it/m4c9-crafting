@@ -1,7 +1,8 @@
+import {availableV3HarvestRows as loadV3HarvestRows,availableV3Recipes as loadV3Recipes} from '../publicData/library';
 import { privateTable } from "../privateRuntime/tables";
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { loadV3HarvestRows, loadV3Recipes, type VerifiedV3Row } from '../private/hamundV3Catalog';
+import {type VerifiedV3Row} from '../private/hamundV3Catalog';
 import type { VerifiedV3Recipe } from '../private/hamundV3Recipes';
 import { v3PaperId, v3VialId } from '../rulesets/hamundV3Inventory';
 import { corpseFlowerMuskId, ironCobraVenomId } from '../rulesets/hamundVol3';

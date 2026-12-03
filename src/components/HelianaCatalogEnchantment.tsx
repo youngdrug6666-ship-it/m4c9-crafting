@@ -1,6 +1,7 @@
+import {availableHelianaWeaponText as loadHelianaWeaponText} from '../publicData/library';
 import { privateTable } from "../privateRuntime/tables";
 import { helianaRawMaterialLabel, helianaAbilityLabel, helianaCheckLabel, helianaComponentLabel, helianaEssenceLabel, helianaMetatagLabel, helianaSchoolLabel, helianaCreatureTypeLabel, helianaRarityLabel, helianaToolLabel } from '../data/helianaLabels';
-import { helianaWeaponsChangedEvent, loadHelianaWeaponText } from '../private/helianaWeaponCatalog';
+import {helianaWeaponsChangedEvent} from '../private/helianaWeaponCatalog';
 import { parseHelianaWeaponTable, type HelianaWeaponRow, helianaToolAbilities } from '../rulesets/helianaManufacturing';
 import { confirmHelianaItemUpgrade } from '../rulesets/helianaItemUpgrade';
 import { useEffect, useState, type FormEvent } from 'react';

@@ -1,3 +1,4 @@
+import {availableV3HarvestRows as loadV3HarvestRows,availableV3Recipes as loadV3Recipes} from '../publicData/library';
 import { privateTable } from "../privateRuntime/tables";
 import { linkedRecipeDisplayName } from '../data/dndsu2014';
 import { LinkToHelianaRecipe } from './HelianaAlternativeRecipes';
@@ -5,7 +6,7 @@ import { isV3ChargeRoll, v3InitialChargeDie } from '../rulesets/hamundV3ItemChar
 import { v3ConsumablePage } from '../rulesets/hamundV3Consumables';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { importV3Recipes, loadV3HarvestRows, loadV3Recipes, type VerifiedV3Row } from '../private/hamundV3Catalog';
+import {importV3Recipes,type VerifiedV3Row} from '../private/hamundV3Catalog';
 import { philterOfLoveRecipeId, philterOfLoveSourceNote, type VerifiedV3Recipe } from '../private/hamundV3Recipes';
 import { HamundVol3CraftingRuleSet } from '../rulesets/hamundCrafting';
 import { confirmV3Craft, v3SoulMongerHeartId, v3VoidTalismanRecipeId } from '../rulesets/hamundV3CraftInventory';
@@ -55,13 +56,13 @@ export default function HamundV3Craft() {
   const recipe = recipes.find(row => row.id === recipeId);
   return <section className="panel">
     <h2>Книжный крафт · Хамунд, том III</h2>
-    <label className="roll-field">Проверенный пакет рецептов тома III
+    <details className="panel"><summary>Свои данные · необязательно</summary><label className="roll-field">Проверенный пакет рецептов тома III
       <input type="file" accept=".json,application/json" disabled={busy || saving} onChange={event => {
         const file = event.target.files?.[0];
         event.target.value = '';
         if (file) void importRecipeFile(file);
       }}/>
-    </label>
+    </label></details>
     {error && <p role="alert">{error}</p>}
     <label className="roll-field">Рецепт тома III
       <select value={recipeId} disabled={busy || saving} onChange={event => setRecipeId(event.target.value)}>

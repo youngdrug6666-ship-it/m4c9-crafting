@@ -1,7 +1,8 @@
+import {availableHelianaHarvestText as loadHelianaHarvestText} from '../publicData/library';
 import { privateTable } from "../privateRuntime/tables";
 import { helianaComponentLabel, helianaCreatureTypeLabel } from '../data/helianaLabels';
 import { useEffect, useState, type FormEvent } from 'react';
-import { loadHelianaHarvestText, parseHelianaTypeHarvest } from '../private/helianaHarvestCatalog';
+import {parseHelianaTypeHarvest} from '../private/helianaHarvestCatalog';
 import { confirmHelianaCooking, consumeHelianaMeal, helianaCookingDc, helianaCookingFlawLabel, helianaCookingTiers, helianaDishes, helianaEdibleKind } from '../rulesets/helianaCooking';
 import { useWorkspace } from '../storage/WorkspaceProvider';
 import HelianaPetitFours from './HelianaPetitFours';

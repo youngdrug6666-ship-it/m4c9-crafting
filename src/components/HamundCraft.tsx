@@ -1,9 +1,10 @@
+import {availableHamundRecipes as listHamundRecipes,availableHarvestCatalog as loadHarvestCatalog} from '../publicData/library';
 import { privateTable } from "../privateRuntime/tables";
 import {hamundCraftUseWarnings} from '../rulesets/sourceCorrections';
 import {useEffect,useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
-import {listHamundRecipes,importHamundRecipes,parseHamundRecipeBatch,type HamundRecipe} from '../private/hamundRecipes';
-import {loadHarvestCatalog,type HarvestCatalog} from '../private/harvestBatch';
+import {importHamundRecipes,parseHamundRecipeBatch,type HamundRecipe} from '../private/hamundRecipes';
+import {type HarvestCatalog} from '../private/harvestBatch';
 import {useWorkspace} from '../storage/WorkspaceProvider';
 import {evaluateHamundCraft,confirmHamundCraft,type HamundCraftAttempt} from '../rulesets/hamundCraftInventory';
 import {saveDiskBackup} from '../private/sessionBackup';
@@ -31,7 +32,7 @@ export default function HamundCraft(){
  async function load(file?:File){if(!file)return;try{const batch=parseHamundRecipeBatch(await file.text());const parts=await loadHarvestCatalog();const report=await importHamundRecipes(batch,parts);setCatalog(await listHamundRecipes());setHarvest(parts);setRecipeId(batch.recipes.find(r=>r.status==='available')?.id??batch.recipes[0].id);reset();setNotice(`Хамунд: добавлено ${report.added}; уже было ${report.unchanged}${report.corrected?`; исправлено ${report.corrected}`:""}`);setError('');await saveDiskBackup();}catch(e){setError(String(e));}}
  async function confirm(){if(!selected||!recipe||saved)return;await commit(current=>confirmHamundCraft(current,selected.id,id,recipe,attempt,harvest,new Date().toISOString()));}
  return <section className="panel"><h2>Книжный крафт · Хамунд, том 1</h2>
-  <label className="roll-field">Проверенный пакет крафта Хамунда<input aria-label="Проверенный пакет крафта Хамунда" type="file" accept=".json" onChange={e=>{const f=e.target.files?.[0];e.target.value='';void load(f);}}/></label>
+  <details className="panel"><summary>Свои данные · необязательно</summary><label className="roll-field">Проверенный пакет крафта Хамунда<input aria-label="Проверенный пакет крафта Хамунда" type="file" accept=".json" onChange={e=>{const f=e.target.files?.[0];e.target.value='';void load(f);}}/></label></details>
   {notice&&<p role="status">{notice}</p>}{error&&<p role="alert">{error}</p>}
   <p>Доступно для изготовления: {catalog.filter(r=>r.status==='available').length}. Ожидают механики или источника: {catalog.filter(r=>r.status==='blocked').length}.</p>
   <label className="roll-field">Поиск рецептов Хамунда<input type="search" aria-label="Поиск рецептов Хамунда" value={query} onChange={e=>setQuery(e.target.value)}/></label>

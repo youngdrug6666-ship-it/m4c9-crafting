@@ -1,5 +1,6 @@
+import {availableHelianaWeaponText as loadHelianaWeaponText,availableHelianaGatheringText as loadHelianaGatheringText} from '../publicData/library';
 import { privateTable } from "../privateRuntime/tables";
-import { loadHelianaWeaponText, saveHelianaWeaponText } from '../private/helianaWeaponCatalog';
+import {saveHelianaWeaponText} from '../private/helianaWeaponCatalog';
 import { helianaArmourManufacturing, helianaConsumableBases, helianaCustomManufacturing, helianaManufacturingCategories, type HelianaCustomManufacturing, type HelianaConsumableBase, helianaTommybowModel, helianaTommybowPurchaseGp, helianaToolAbilities, helianaWeaponAvailable, parseHelianaWeaponTable, type HelianaManufacturingTool, type HelianaWeaponRow } from '../rulesets/helianaManufacturing';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -9,9 +10,7 @@ import { confirmHelianaSteelLongsword, helianaAlloyStock, helianaSmithArmour, he
 import { useWorkspace } from '../storage/WorkspaceProvider';
 import { confirmHelianaFlameTongue } from '../rulesets/helianaFlameTongueInventory';
 import { helianaWeaponLabel, helianaRawMaterialLabel, helianaAbilityLabel, helianaToolLabel } from '../data/helianaLabels';
-import { confirmHelianaAlloyGathering, confirmHelianaGathering, confirmHelianaRefinement, helianaGatheringStock, helianaAlloyGatheringUnits,
-  helianaAlloyTerrainDc, helianaGatheringTerms, loadHelianaGatheringText, parseHelianaGatheringTable,
-  saveHelianaGatheringText } from '../rulesets/helianaMundaneGathering';
+import {confirmHelianaAlloyGathering,confirmHelianaGathering,confirmHelianaRefinement,helianaGatheringStock,helianaAlloyGatheringUnits,helianaAlloyTerrainDc,helianaGatheringTerms,parseHelianaGatheringTable,saveHelianaGatheringText} from '../rulesets/helianaMundaneGathering';
 
 export default function HelianaWorkshop() {
   const [params] = useSearchParams();

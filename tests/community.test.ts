@@ -1,14 +1,14 @@
 import {it,expect,beforeAll} from 'vitest';
 import {IDBFactory} from 'fake-indexeddb';
-import {installPublicRuntime,hasPrivateLibrary,stagePrivateImport} from '../src/privateRuntime/tables';
+import {installPublicRuntime,hasPrivateLibrary,hasRuleData,stagePrivateImport} from '../src/privateRuntime/tables';
 beforeAll(()=>installPublicRuntime());
 it('starts with a real public crafting catalog rather than demo records',async()=>{
  const {loadPlayerCatalog}=await import('../src/player/catalog');globalThis.indexedDB=new IDBFactory();
  const {records,errors}=await loadPlayerCatalog();expect(errors).toEqual([]);
- expect(records.filter(r=>r.section==='recipes')).toHaveLength(210);
- expect(records.filter(r=>r.section==='materials')).toHaveLength(327);
- expect(records.filter(r=>r.section==='monsters')).toHaveLength(64);
- expect(records.some(r=>r.id.startsWith('demo-'))).toBe(false);expect(hasPrivateLibrary()).toBe(false);
+ expect(records.filter(r=>r.section==='recipes')).toHaveLength(1615);
+ expect(records.filter(r=>r.section==='materials')).toHaveLength(2105);
+ expect(records.filter(r=>r.section==='monsters')).toHaveLength(555);
+ expect(records.some(r=>r.id.startsWith('demo-'))).toBe(false);expect(hasPrivateLibrary()).toBe(false);expect(hasRuleData()).toBe(true);
  const ids=new Set(records.filter(r=>r.section==='materials').map(r=>r.id));
  expect(records.flatMap(r=>r.ingredients??[]).every(i=>ids.has(i.id))).toBe(true);
 });
