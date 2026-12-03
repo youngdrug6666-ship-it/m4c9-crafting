@@ -1,3 +1,4 @@
+import publicRuntime from '../publicData/runtime.json';
 import {requiredPrivateTables} from './required';
 import {tableChecksums} from './checksums';
 export type PrivateRuntime={version:1;tables:Record<string,unknown>};
@@ -34,6 +35,9 @@ export function privateTable<T>(key:string):T{
  return tables[key] as T;
 }
 export function currentPrivateRuntime(){return encoded;}
+export function hasPrivateLibrary(){return encoded!==undefined;}
+/** Empty private tables are never used for gameplay: source-dependent views require a validated library. */
+export function installPublicRuntime(){encoded=undefined;tables=Object.fromEntries(Object.entries(publicRuntime.tables).map(([k,v])=>[k,decode(v)]));}
 function database():Promise<IDBDatabase>{return new Promise((resolve,reject)=>{
  const request=indexedDB.open('m4c9-private-runtime',1);
  request.onupgradeneeded=()=>request.result.createObjectStore('runtime');
@@ -43,3 +47,11 @@ function database():Promise<IDBDatabase>{return new Promise((resolve,reject)=>{
 });}
 export async function readPrivateRuntime():Promise<unknown>{const db=await database();try{return await new Promise((resolve,reject)=>{const r=db.transaction('runtime').objectStore('runtime').get('current');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(Error('Не удалось прочитать личную библиотеку'));});}finally{db.close();}}
 export async function savePrivateRuntime(runtime:PrivateRuntime):Promise<void>{const checked=await validatePrivateRuntime(runtime);const db=await database();try{await new Promise<void>((resolve,reject)=>{const tx=db.transaction('runtime','readwrite');tx.objectStore('runtime').put(checked,'current');tx.oncomplete=()=>resolve();tx.onerror=tx.onabort=()=>reject(Error('Личная библиотека не сохранена. Проверьте свободное место и экспортируйте резервную копию.'));});}finally{db.close();}}
+
+export async function stagePrivateImport(text:string):Promise<void>{
+ const raw=JSON.parse(text);if(raw?.version!==1||raw.kind!=='m4c9-session-backup')throw Error('Неверная полная копия');
+ const runtime=await validatePrivateRuntime(raw.privateRuntime);const db=await database();
+ try{await new Promise<void>((resolve,reject)=>{const tx=db.transaction('runtime','readwrite');const store=tx.objectStore('runtime');store.put(runtime,'current');store.put(text,'pending-import');tx.oncomplete=()=>resolve();tx.onerror=tx.onabort=()=>reject(Error('Не удалось подготовить импорт. Существующие данные не изменены.'));});}finally{db.close();}
+}
+export async function pendingPrivateImport():Promise<string|undefined>{const db=await database();try{return await new Promise((resolve,reject)=>{const r=db.transaction('runtime').objectStore('runtime').get('pending-import');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(Error('Не удалось прочитать отложенный импорт'));});}finally{db.close();}}
+export async function finishPrivateImport():Promise<void>{const db=await database();try{await new Promise<void>((resolve,reject)=>{const tx=db.transaction('runtime','readwrite');tx.objectStore('runtime').delete('pending-import');tx.oncomplete=()=>resolve();tx.onerror=tx.onabort=()=>reject(Error('Импорт сохранён, но его отметка не обновлена'));});}finally{db.close();}}

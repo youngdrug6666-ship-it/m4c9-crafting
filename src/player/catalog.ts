@@ -1,3 +1,5 @@
+import {hasPrivateLibrary} from '../privateRuntime/tables';
+import {publicCreatures,publicSrdItems,publicItemIdentity} from '../publicData/catalog';
 import { helianaSpecialHuntRecipeLinks, helianaKoboldzillaRecipeLinks, helianaBroodmotherRecipeLinks } from '../private/helianaHuntRecipeLinks';
 import { helianaKoboldzillaParts } from '../rulesets/helianaKoboldzilla';
 import { planHelianaCatalogEnchantment } from '../rulesets/helianaCrafting';
@@ -10,7 +12,7 @@ import { loadV2Catalog, v2MaterialId } from '../private/hamundV2Catalog';
 import { loadV3HarvestRows, loadV3Recipes, loadV3Quests } from '../private/hamundV3Catalog';
 import { listHamundRecipes } from '../private/hamundRecipes';
 import { listV2Recipes } from '../private/hamundV2Recipes';
-import { listPersonalRecipes } from '../private/recipeBatch';
+import { listAvailableRecipes as listPersonalRecipes } from '../private/recipeBatch';
 import { loadHelianaRecipeText, parseHelianaRecipeCatalog, helianaHeldVariantReasons, helianaScrollSchools, helianaSlayingArrowSources } from '../private/helianaRecipeCatalog';
 import { loadHelianaHarvestText, parseHelianaTypeHarvest } from '../private/helianaHarvestCatalog';
 import { helianaDisplayName, linkedRecipeDisplayName, linkedRecipeItemInfo } from '../data/dndsu2014';
@@ -19,7 +21,7 @@ import { helianaSpecialHunts, helianaSpecialHuntVariants, helianaSpecialHuntType
 import { collections, sourceName, type Section } from '../data/catalog';
 
 export interface PlayerRecord {
-  id: string; section: Section; name: string; aliases?: string; source: string; kind?: string;
+  referenceUrl?:string; id: string; section: Section; name: string; aliases?: string; source: string; kind?: string;
   rarity?: string; challenge?: string; blocked?: boolean; note?: string; action?: string;
   ingredients?: { id: string; name: string; quantity?: number; unit?: string }[];
   related?: string[]; unit?: string; searchAliases?: string; facts?: {label:string;value:string}[];
@@ -30,7 +32,7 @@ export async function loadPlayerCatalog(): Promise<{ records: PlayerRecord[]; er
   let helianaRows:ReturnType<typeof parseHelianaTypeHarvest>=[];
   let helianaRecipes:ReturnType<typeof parseHelianaRecipeCatalog>=[];
   const add = (r: PlayerRecord) => { const key = `${r.section}:${r.id}`; const old=records.get(key); records.set(key,old?{...old,...r,name:old.section==='items'?old.name:r.name,searchAliases:`${old.searchAliases??old.aliases??''} ${old.name} ${r.aliases??''} ${r.name}`,related:[...new Set([...(old.related??[]),...(r.related??[])])]}:r); };
-  for (const [section, rows] of Object.entries(collections)) for (const r of rows) add({
+  for (const [section, rows] of Object.entries(collections)) for (const r of rows.filter(r=>hasPrivateLibrary()||r.origin!=='demo')) add({
     id:r.id, section:section as Section, name:r.name.ru, aliases:r.name.en, source:r.source.bookId,
     kind:'kind' in r ? r.kind : 'category' in r ? r.category : undefined,
     rarity:'rarity' in r ? r.rarity : undefined, challenge:'challenge' in r ? r.challenge : undefined,
@@ -45,23 +47,28 @@ export async function loadPlayerCatalog(): Promise<{ records: PlayerRecord[]; er
     const action=`/workshop?${new URLSearchParams({craftSystem:system,[query]:r.id})}`;
     const name=linkedRecipeDisplayName(r.id,r.name);
     const data={name,aliases:`${r.name} ${linkedRecipeItemInfo(r.id)?.englishName??''}`,source,rarity:r.rarity,blocked:!!r.blockedReason||r.status==='blocked',note:[r.blockedReason,r.requirementOriginal,...(r.specialConditions??[])].filter(Boolean).join(' '),facts:[...(r.priceGp!==undefined?[{label:'Стоимость в рецепте',value:`${r.priceGp} зм`}]:[]),...(r.hours!==undefined?[{label:'Время',value:`${r.hours} ч`}]:[]),...(r.dc!==undefined?[{label:'Сложность',value:`СЛ ${r.dc}`}]:[]),...(r.tool?[{label:'Инструменты',value:r.tool}]:[])],ingredients,action};
-    add({...data,id:r.id,section:'recipes'});add({...data,id:r.itemId??r.id,section:'items',related:[r.id]});
+    add({...data,id:r.id,section:'recipes'});add({...data,id:(!hasPrivateLibrary()?publicItemIdentity(r.id):undefined)??r.itemId??r.id,section:'items',related:[r.id]});
     for (const i of ingredients) if(i.name!==i.id) add({id:i.id,section:'materials',name:i.name,source,unit:i.unit});
   };
   await Promise.all([
-    read('Хамунда I',loadHarvestCatalog,c=>{if(c){for(const m of c.monsters)add({id:m.id,section:'monsters',name:m.name.ru,source:c.bookId,action:`/harvest?personalMonster=${m.id}`});for(const r of c.harvestEntries)add({id:r.id,section:'materials',name:r.name.ru,source:c.bookId,unit:r.unit,related:[r.monsterId],note:r.conditions});}}),
+    ...(hasPrivateLibrary()?[read('Хамунда I',loadHarvestCatalog,c=>{if(c){for(const m of c.monsters)add({id:m.id,section:'monsters',name:m.name.ru,source:c.bookId,action:`/harvest?personalMonster=${m.id}`});for(const r of c.harvestEntries)add({id:r.id,section:'materials',name:r.name.ru,source:c.bookId,unit:r.unit,related:[r.monsterId],note:r.conditions});}}),
     read('Хамунда II',loadV2Catalog,c=>{if(c)for(const r of c.records){add({id:r.monsterId,section:'monsters',name:r.monsterName,source:c.bookId,action:`/harvest?hamundVolume=2&personalMonster=${r.monsterId}`});add({id:v2MaterialId(r),section:'materials',name:r.name,source:c.bookId,unit:r.unit,related:[r.monsterId]});}}),
     read('Хамунда III',()=>Promise.all([loadV3HarvestRows(),loadV3Quests()]),([rows,quests])=>{const cr=resolveV3Challenges(rows,quests);for(const r of rows){add({id:r.monsterId,section:'monsters',name:r.monsterName,aliases:r.monsterNameEn,kind:v3StatblockKind(r.monsterId),challenge:cr.get(r.monsterId),source:'hamund-v3-ru',action:`/harvest?hamundVolume=3&personalMonster=${r.monsterId}`});add({id:r.id,section:'materials',name:r.name,source:'hamund-v3-ru',unit:r.unit,related:[r.monsterId]});}}),
     read('рецепты Хамунда I',listHamundRecipes,rows=>rows.forEach(r=>recipe(r,'hamund','hamundRecipe'))),
     read('рецепты Хамунда II',listV2Recipes,rows=>rows.forEach(r=>recipe(r,'hamund2','hamundV2Recipe'))),
     read('рецепты Хамунда III',loadV3Recipes,rows=>rows.forEach(r=>recipe(r,'hamund3','hamundV3Recipe'))),
-    read('рецепты Кибблза',listPersonalRecipes,rows=>rows.forEach(r=>recipe(r,'kibbles','personalRecipe'))),
+
     read('компоненты Heliana',loadHelianaHarvestText,text=>{if(text){helianaRows=parseHelianaTypeHarvest(text);for(const r of helianaRows)add({id:r.materialId,section:'materials',name:helianaComponentLabel(r.name),aliases:r.name,source:'heliana-en-v2',unit:'шт.',kind:helianaCreatureTypeLabel(r.creatureType),action:`/harvest?${new URLSearchParams({helianaType:r.creatureType,helianaComponent:r.name})}`});}}),
     read('рецепты Heliana',loadHelianaRecipeText,text=>{if(text){helianaRecipes=parseHelianaRecipeCatalog(text);for(const r of helianaRecipes){
       const data={name:helianaDisplayName(r),aliases:`${r.name} ${r.russianName??''} ${r.localizedName??''}`,source:'heliana-en-v2',blocked:r.variants.every(v=>helianaHeldVariantReasons.has(`${r.id}:${v.rarity}`)),kind:r.itemType,rarity:r.variants.map(v=>v.rarity).join(' / '),action:`/workshop?helianaRecipe=${r.id}`};
       add({...data,id:r.id,section:'recipes'});add({...data,id:r.id,section:'items',related:[r.id]});
     }}}),
+    ]:[]),
+    read('рецепты Кибблза',listPersonalRecipes,rows=>rows.forEach(r=>recipe(r,'kibbles','personalRecipe'))),
   ]);
+  if(!hasPrivateLibrary())for(const [id,item] of Object.entries(publicSrdItems))if(!records.has('items:'+id))add({id,section:'items',name:helianaDisplayName({id,name:item.name}),aliases:item.name,source:'srd51',note:'Справочная идентичность SRD 5.1 (2014). Полные свойства доступны по ссылке dnd.su, если соответствие установлено; рецепт не выдумывается.'});
+  if(!hasPrivateLibrary())for(const m of publicCreatures)add({id:m.id,section:'monsters',name:m.name,aliases:m.englishName,source:'public-reference',referenceUrl:m.url,action:`/harvest?source=gm&creature=${m.id}`,note:'Название и ссылка 5e14. Книжные таблицы добычи не включены; состав добычи задаёт мастер.'});
+  if(hasPrivateLibrary()){
   for(const [hunt,table] of Object.entries(helianaSpecialHunts))for(const [variantId,v] of Object.entries(helianaSpecialHuntVariants[hunt as keyof typeof helianaSpecialHunts]))add({id:`${hunt}:${variantId}`,section:'monsters',name:`${table.name} · ${v.label}`,aliases:helianaHuntEnglish[hunt as keyof typeof helianaHuntEnglish],source:'heliana-en-v2',kind:helianaCreatureTypeLabel(helianaSpecialHuntTypes[hunt as keyof typeof helianaSpecialHunts]),challenge:String(v.cr),action:`/harvest?helianaHunt=${hunt}&helianaVariant=${variantId}`});
   for(const [hunt,name,levels] of [['broodmother','Праматерь',[5,11,17]],['koboldzilla','Кобольдзилла',[7,14,20]]] as const)for(const level of levels)add({id:`${hunt}:${level}`,section:'monsters',name:`${name} · охота ${level}-го уровня`,aliases:hunt==='broodmother'?'Broodmother Slkvol':'Mecha Koboldzilla',kind:hunt==='broodmother'?'аберрация':'конструкт',challenge:String(hunt==='broodmother'?(level===5?6:16):helianaKoboldzillaCr[level as keyof typeof helianaKoboldzillaCr]),source:'heliana-en-v2',action:`/harvest?helianaHunt=${hunt}&helianaLevel=${level}`});
   const huntParents=(hunt:string)=>[...records.values()].filter(r=>r.section==='monsters'&&r.source==='heliana-en-v2'&&r.id.startsWith(hunt+':')).map(r=>r.id);
@@ -84,6 +91,7 @@ export async function loadPlayerCatalog(): Promise<{ records: PlayerRecord[]; er
     if(kobold){const id=`heliana:koboldzilla:${kobold.part}`;ingredients.set(id,{id,name:records.get('materials:'+id)?.name??kobold.part});}
     for(const [part,link] of Object.entries(helianaBroodmotherRecipeLinks))if(link.recipeId===r.id){const id=`heliana:broodmother:${part}`;ingredients.set(id,{id,name:records.get('materials:'+id)?.name??part});}
     for(const section of ['items','recipes']){const entry=records.get(`${section}:${r.id}`);if(entry)entry.ingredients=[...ingredients.values()];}
+  }
   }
   return {records:[...records.values()],errors};
 }

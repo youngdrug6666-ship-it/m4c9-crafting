@@ -44,7 +44,7 @@ function validLine(value: unknown): value is InventoryLine {
   const personal = value.ruleSetId === 'hamund-v1' && value.sourceBookId === 'hamund-v1-ru' && typeof value.materialId === 'string' && value.materialId.startsWith('hamund-v1-');
   const heliana = value.ruleSetId === 'heliana' && value.sourceBookId === 'heliana-en-v2' &&
     typeof value.materialId === 'string' && /^heliana:[a-z]+:[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value.materialId);
-  return Boolean((known || personal || vol2 || vol3 || heliana || (value.ruleSetId === 'kibbles' && value.sourceBookId === 'kibbles-ru' && typeof value.materialId === 'string' && value.materialId.startsWith('kibbles-'))) && typeof value.unit === 'string' && value.unit.length > 0 && finiteNonnegative(value.quantity) && (value.note === undefined || typeof value.note === 'string') && (value.materialName === undefined || typeof value.materialName === 'string'));
+  return Boolean((known || personal || vol2 || vol3 || heliana || (value.ruleSetId === 'gm-decision' && value.sourceBookId === 'user-created' && typeof value.materialId === 'string' && value.materialId.startsWith('user-material:') && typeof value.materialName==='string' && value.materialName.trim().length>0) || (value.ruleSetId === 'kibbles' && value.sourceBookId === 'kibbles-ru' && typeof value.materialId === 'string' && value.materialId.startsWith('kibbles-'))) && typeof value.unit === 'string' && value.unit.length > 0 && finiteNonnegative(value.quantity) && (value.note === undefined || typeof value.note === 'string') && (value.materialName === undefined || typeof value.materialName === 'string'));
 }
 
 function validHelianaCarrier(instance: unknown, materialId: unknown): boolean {

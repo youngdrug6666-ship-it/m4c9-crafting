@@ -5,7 +5,7 @@ export type Section = 'items' | 'monsters' | 'materials' | 'recipes';
 export type CatalogRecord = Item | Monster | Material | Recipe;
 export const collections = { items, monsters, materials, recipes };
 export const normalize = (value: string) => value.toLocaleLowerCase('ru').replaceAll('ё', 'е').trim();
-export const sourceName = (bookId: string) => books.find(x => x.id === bookId)?.name.ru ?? ({ 'hamund-v1-ru': 'Хамунд · том 1 · личная база', 'hamund-v2-ru': 'Хамунд · том 2 · личная база', 'hamund-v3-ru': 'Хамунд · том 3 · личная база', 'kibbles-ru': 'Кибблз · личная база', 'heliana-en-v2': 'Heliana · v2.01 · личная база' }[bookId] ?? 'Неизвестный источник');
+export const sourceName = (bookId: string) => books.find(x => x.id === bookId)?.name.ru ?? ({ 'hamund-v1-ru': 'Хамунд · том 1 · личная база', 'hamund-v2-ru': 'Хамунд · том 2 · личная база', 'hamund-v3-ru': 'Хамунд · том 3 · личная база', 'kibbles-ru': 'Кибблз · общедоступный каталог', 'heliana-en-v2': 'Heliana · v2.01 · личная база' }[bookId] ?? (bookId==='public-reference'?'M4C9 · справочник существ':bookId==='user-created'?'По решению мастера':bookId==='srd51'?'SRD 5.1 · CC BY 4.0':'Неизвестный источник'));
 export const byId = {
   item: (id: string) => items.find(x => x.id === id),
   monster: (id: string) => monsters.find(x => x.id === id),

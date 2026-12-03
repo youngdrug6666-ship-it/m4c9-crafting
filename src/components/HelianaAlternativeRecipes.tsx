@@ -5,7 +5,7 @@ import { loadHelianaRecipeText, parseHelianaRecipeCatalog, type HelianaRecipeRec
 import { helianaDisplayName } from '../data/dndsu2014';
 import { listV2Recipes } from '../private/hamundV2Recipes';
 import { loadV3Recipes } from '../private/hamundV3Catalog';
-import { listPersonalRecipes } from '../private/recipeBatch';
+import { listAvailableRecipes as listPersonalRecipes } from '../private/recipeBatch';
 
 const sources = {
   kibbles: { label: 'Кибблз', query: 'personalRecipe', load: listPersonalRecipes },

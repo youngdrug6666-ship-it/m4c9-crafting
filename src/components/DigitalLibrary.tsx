@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
 import {Link} from 'react-router-dom';
-import {listPersonalRecipes} from '../private/recipeBatch';
+import {listAvailableRecipes as listPersonalRecipes} from '../private/recipeBatch';
 import {importDigitalBundle,listDigitalBundles,parseDigitalBundle,type DigitalBundle,type DigitalRecord} from '../private/digitalCatalog';
 const statusLabels={'raw-import':'Извлечено','structurally-valid':'Структура проверена','blocked':'Заблокировано'};
 function Requirements({value,materials}:{value:unknown;materials:Record<string,string>}){

@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "reviewed": "2026-12-03",
+  "datasets": [
+    {
+      "id": "kibbles-verified-210",
+      "records": 210,
+      "author": "KibblesTasty Homebrew",
+      "basis": "Author permission: game apps and attributed translations; no resale of translated content",
+      "url": "https://www.kthomebrew.com/permissions",
+      "license": "Author permission, not blanket CC BY"
+    },
+    {
+      "id": "srd51-identities",
+      "records": 354,
+      "author": "Wizards of the Coast LLC",
+      "license": "CC-BY-4.0",
+      "url": "https://media.dndbeyond.com/compendium-images/srd/5.1/SRD_CC_v5.1.pdf",
+      "scope": "Existing verified identity references only; no new book integration"
+    },
+    {
+      "id": "creature-reference-index",
+      "records": 64,
+      "basis": "Factual names and links only; no copied statblocks, descriptions or loot tables",
+      "url": "https://5e14.dnd.su/"
+    }
+  ],
+  "privateOnly": [
+    "Hamund I",
+    "Hamund II",
+    "Hamund III",
+    "Heliana author-specific tables",
+    "Personal campaigns, inventory, history, OCR and backups"
+  ]
+}

@@ -4,7 +4,7 @@ import {hamundConditionText,hamundSourceNote} from '../rulesets/sourceCorrection
 import {useEffect,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {loadHarvestCatalog} from '../private/harvestBatch';
-import {listPersonalRecipes} from '../private/recipeBatch';
+import {listAvailableRecipes as listPersonalRecipes} from '../private/recipeBatch';
 import {personalMaterialRecord} from '../private/materialRecord';
 
 export default function PersonalMaterialDetail({id}:{id:string}){
