@@ -1,2 +1,2 @@
 import {Link} from 'react-router-dom';
-export default function PrivateSourceNotice(){return <section className="panel"><h2>Личные книжные материалы</h2><p>Этот движок сохранён в приложении. Его книжные таблицы не включены в общедоступный каталог без разрешения правообладателя. Их можно добровольно подключить в личной библиотеке.</p><Link className="action-button" to="/library">Открыть личную библиотеку</Link></section>;}
+export default function PrivateSourceNotice(){return <section className="panel"><h2>Личные книжные материалы</h2><p>Для этого способа нужны ваши книжные материалы. Подключите их в личной библиотеке; доступные общие рецепты уже открыты в мастерской.</p><Link className="action-button" to="/library">Открыть личную библиотеку</Link></section>;}

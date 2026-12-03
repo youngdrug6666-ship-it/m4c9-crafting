@@ -358,7 +358,7 @@ export default function HelianaCatalogEnchantment({ recipe, materials, initialSc
         Мастер подтверждает расход одного мешочка зубов на бусину
       </label>}
       {scroll && <label className="roll-field">Заклинание выбранной школы и уровня<input name="spellName" required onChange={event => setSpellTerm(event.target.value)}/></label>}
-      {scroll && dndsu2014Spell(spellTerm) && <p><a href={dndsu2014Spell(spellTerm)!.url}>{dndsu2014Spell(spellTerm)!.name} · {dndsu2014Spell(spellTerm)!.englishName} · dnd.su 2014</a></p>}
+      {scroll && dndsu2014Spell(spellTerm) && <p><a href={dndsu2014Spell(spellTerm)!.url}>{dndsu2014Spell(spellTerm)!.name} · {dndsu2014Spell(spellTerm)!.englishName}</a></p>}
       {scroll && forgePotion && <label><input name="forgeKnownSpell" type="checkbox" required/> Изготовитель знает заклинание · PDF 112</label>}
       {isCandle && <fieldset>
         <legend>Донор списываемого жира</legend>

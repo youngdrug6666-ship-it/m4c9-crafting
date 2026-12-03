@@ -80,7 +80,7 @@ export default function HelianaAlternativeRecipes({ recipeId }: { recipeId: stri
     {recipeId === 'helm-of-brilliance' && <p>Рецепт Кибблза рассчитан на шлем со всеми камнями.</p>}
     {recipeId === 'iron-flask' && <p>Рецепт Кибблза создаёт пустую флягу.</p>}
     {recipeId === 'bag-of-tricks-any' && <p>Оба рецепта относятся к семейству «Сумка фокусов». Рецепт Кибблза не задаёт цвет.</p>}
-    {recipeId === 'philter-of-love' && <p>Сопоставление названия в Хамунде III подтверждено решением мастера.</p>}
+    {recipeId === 'philter-of-love' && <p>В Хамунде III этот вариант применяется по решению мастера.</p>}
     {links.length > 0 && <ul>{links.map(link => <li key={link.id}><Link to={link.to}>{link.title}</Link></li>)}</ul>}
     {readFailed && <p role="status">Часть личных каталогов не удалось прочитать.</p>}
   </div>;

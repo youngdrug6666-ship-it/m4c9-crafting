@@ -1,8 +1,2 @@
-export default function DataRights(){return <details className="panel"><summary>Источники, авторство и доступность данных</summary>
- <p>Кибблз: 210 ранее проверенных рецептов и 327 ингредиентов. Автор — KibblesTasty Homebrew. Набор используется бесплатно для игры по <a href="https://www.kthomebrew.com/permissions">разрешению автора</a>, включая перенос в приложения и переводы с указанием источника, без перепродажи. Это разрешение автора, а не заявление, что весь Crafting Compendium выпущен под CC BY.</p>
- <p>Справочник существ содержит 64 ранее сопоставленных названия и ссылки на <a href="https://5e14.dnd.su/">dnd.su 5e14</a>. Статблоки, описания и таблицы добычи этих карточек не копируются. Отсутствующие параметры не выдумываются.</p>
- <p>Получение добычи по решению мастера — собственный режим M4C9. Количество и проверки вводит мастер; он не подменяет правила книг и не устанавливает совместимость ингредиентов разных систем.</p>
- <p>Хамунд I–III и авторские таблицы Heliana остаются добровольными личными импортами: разрешение на их общедоступное распространение не подтверждено. Для открытия автоматической книжной базы потребуется разрешение правообладателей либо отдельно обозначенный открытый набор. Наличие PDF или лицензии SRD не даёт разрешения на всю книгу.</p>
- <p>Общедоступные сведения об идентичностях официальных предметов связаны с SRD 5.1. This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.</p>
- <p>Личные кампании, запасы и импортированные материалы сохраняются только в вашем браузере. Их экспорт и восстановление доступны выше. Публичное обновление не заменяет личные записи.</p>
- </details>;}
+import {Link} from 'react-router-dom';
+export default function DataRights(){return <p><Link className="text-link" to="/about">О проекте и источниках</Link></p>;}

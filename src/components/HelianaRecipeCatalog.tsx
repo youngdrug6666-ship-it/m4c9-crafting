@@ -91,7 +91,7 @@ export default function HelianaRecipeCatalog() {
         <option value="srd51">Есть ссылка на SRD 5.1</option>
         <option value="srd-rarity">SRD 5.1 · изменена редкость</option>
         <option value="appendix">Heliana · Appendix A</option>
-        <option value="other">Карточка без сопоставления</option>
+        <option value="other">Другие предметы</option>
       </select></label>
       <p>Найдено {filtered.length} из {records.length}. Обычное зачарование доступно для {standardCount} записей в текущем разделе.</p>
       <label className="roll-field">Рецепт<select value={selected?.id ?? ''} onChange={event => setId(event.target.value)}>
@@ -102,7 +102,7 @@ export default function HelianaRecipeCatalog() {
       </select></label>
       {selected && <div>
         <h3>{helianaDisplayName(selected)} · {selected.name}</h3>
-        {dndsu2014Item(selected.id) && <p><a href={dndsu2014Item(selected.id)!.url}>dnd.su · D&D 2014{dndsu2014Item(selected.id)!.family ? ' · базовое семейство предмета' : ''}</a></p>}
+        {dndsu2014Item(selected.id) && <p><a href={dndsu2014Item(selected.id)!.url}>Свойства предмета{dndsu2014Item(selected.id)!.family ? ' · варианты' : ''}</a></p>}
         {selected.russianName && <p>{selected.russianName} · русский перевод, PDF {selected.russianPdfPage}</p>}
         {selected.localizedName && !selected.russianName && <p>{selected.localizedName}</p>}
         <p>Английский PDF {selected.pdfPage} · <span title={selected.itemType}>{helianaItemTypeLabel(selected.itemType)}</span></p>
