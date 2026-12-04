@@ -1,9 +1,29 @@
+import SystemAccess from './SystemAccess';
 import {hasRuleData} from '../privateRuntime/tables';
 import PrivateSourceNotice from './PrivateSourceNotice';
 import HamundV3Craft from './HamundV3Craft';
 import HamundV2Craft from './HamundV2Craft';
-import {useEffect,useState} from 'react';
 import {useSearchParams} from 'react-router-dom';
 import BookCraft from './BookCraft';
 import HamundCraft from './HamundCraft';
-export default function BookWorkshop(){const [params,setParams]=useSearchParams();const v2Requested=params.get('hamundV2Recipe');const requested=params.get('hamundRecipe');const explicit=params.get('craftSystem');const [system,setSystem]=useState(explicit==='hamund3'?'hamund3':explicit==='hamund2'||v2Requested?'hamund2':explicit==='hamund'||explicit!=='kibbles'&&requested?'hamund':'kibbles');useEffect(()=>{if(explicit==='hamund3'||explicit==='hamund2'||explicit==='hamund'||explicit==='kibbles')setSystem(explicit);else if(v2Requested)setSystem('hamund2');else if(requested)setSystem('hamund');else if(params.get('personalRecipe'))setSystem('kibbles');},[requested,v2Requested,explicit,params]);return <><label className="roll-field">Система книжного крафта<select aria-label="Система книжного крафта" value={system} onChange={e=>{const next=e.target.value;setSystem(next);setParams(current=>{const copy=new URLSearchParams(current);copy.set('craftSystem',next);return copy;},{replace:true});}}><option value="kibbles">Кибблз</option><option value="hamund">Хамунд · том1</option><option value="hamund2">Хамунд · том2</option><option value="hamund3">Хамунд · том III</option></select></label><div hidden={system!=='kibbles'}><BookCraft/></div><div hidden={system!=='hamund'}>{hasRuleData()?<HamundCraft/>:<PrivateSourceNotice/>}</div><div hidden={system!=='hamund2'}>{hasRuleData()?<HamundV2Craft/>:<PrivateSourceNotice/>}</div>{system==='hamund3'&&(hasRuleData()?<HamundV3Craft/>:<PrivateSourceNotice/>)}</>;}
+export default function BookWorkshop() {
+  const [params, setParams] = useSearchParams();
+  const explicit = params.get('craftSystem');
+  const system = explicit === 'kibbles' || explicit === 'hamund' || explicit === 'hamund2' || explicit === 'hamund3'
+    ? explicit : params.has('hamundV3Recipe') ? 'hamund3'
+      : params.has('hamundV2Recipe') ? 'hamund2' : params.has('hamundRecipe') ? 'hamund' : 'kibbles';
+  return <>
+    <label className="roll-field">Система книжного крафта
+      <select aria-label="Система книжного крафта" value={system} onChange={event => setParams({activity:'books', craftSystem:event.target.value})}>
+        <option value="kibbles">Кибблз</option>
+        <option value="hamund">Хамунд · том I</option>
+        <option value="hamund2">Хамунд · том II</option>
+        <option value="hamund3">Хамунд · том III</option>
+      </select>
+    </label>
+    <SystemAccess system={system === 'kibbles' ? 'kibbles' : 'hamund'}>
+      {system === 'kibbles' ? <BookCraft/> : !hasRuleData() ? <PrivateSourceNotice/>
+        : system === 'hamund' ? <HamundCraft/> : system === 'hamund2' ? <HamundV2Craft/> : <HamundV3Craft/>}
+    </SystemAccess>
+  </>;
+}

@@ -6,7 +6,8 @@ import { parseV3Quests, questKey, v3QuestRewardTotal, type Quest } from '../priv
 import { saveDiskBackup } from '../private/sessionBackup';
 import type { VerifiedV3Row } from '../private/hamundV3Catalog';
 
-export default function HamundV3Quests({ rows, onMonster, onImport }: {
+export default function HamundV3Quests({ rows, onMonster, onImport, manageSources = false }: {
+  manageSources?: boolean;
   rows: readonly VerifiedV3Row[];
   onMonster: (id: string) => void;
   onImport: (quests: Quest[]) => void;
@@ -30,9 +31,7 @@ export default function HamundV3Quests({ rows, onMonster, onImport }: {
   const source = quest && rows.find(row => row.id === quest.candidateHarvestIds[0] &&
     row.source.pdfPage === quest.harvestPdfPage && row.unit === quest.harvestUnit);
 
-  return <details>
-    <summary>Задания на добычу · PDF 146–163</summary>
-    <label className="roll-field">Локальный файл заданий
+  const importControl = <label className="roll-field">Локальный файл заданий
       <input type="file" accept=".json,application/json" onChange={async event => {
         const file = event.target.files?.[0];
         event.target.value = '';
@@ -47,7 +46,12 @@ export default function HamundV3Quests({ rows, onMonster, onImport }: {
           await saveDiskBackup();
         } catch { setError('Не удалось открыть сверенный пакет заданий тома III.'); }
       }}/>
-    </label>
+    </label>;
+  if (manageSources) return <details><summary>Импорт заданий</summary>{importControl}{error && <p role="alert">{error}</p>}</details>;
+
+  return <details>
+    <summary>Задания на добычу · PDF 146–163</summary>
+    {manageSources && importControl}
     {error && <p role="alert">{error}</p>}
     {quest && <>
       <label className="roll-field">Цель задания

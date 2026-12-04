@@ -15,8 +15,8 @@ import { dndsu2014Item, helianaDisplayName } from '../data/dndsu2014';
 const srd51Sources: Readonly<Partial<Record<string, { name: string; page: number; family?: boolean }>>> = srd51Items;
 const attunementLabels: Readonly<Partial<Record<string, string>>> = privateTable<Readonly<Partial<Record<string, string>>>>("src/components/HelianaRecipeCatalog.tsx#attunementLabels@fe9272ba4370");
 
-export default function HelianaRecipeCatalog() {
-  const [params] = useSearchParams();
+export default function HelianaRecipeCatalog({manageSources = false}: {manageSources?: boolean} = {}) {
+  const [params, setParams] = useSearchParams();
   const componentName = params.get('helianaComponent');
   const creatureType = params.get('helianaType');
   const requestedId = params.get('helianaRecipe');
@@ -75,14 +75,24 @@ export default function HelianaRecipeCatalog() {
     finally { setBusy(false); }
   }
 
-  return <details className="panel" open={component || requestedId ? true : undefined}>
-    <summary>Heliana · каталог рецептов</summary>
-    <label className="roll-field">Локальный каталог Heliana (.json)<input type="file" accept=".json,application/json" disabled={busy}
+  if (manageSources) return <><section className="panel stack">
+    <h2>Импорт таблиц</h2>
+<label className="roll-field">Локальный каталог Heliana (.json)<input type="file" accept=".json,application/json" disabled={busy}
       onChange={event => {
         const file = event.target.files?.[0];
         if (file) void importFile(file);
         event.target.value = '';
       }}/></label>
+    <p>После импорта откройте бестиарий или мастерскую.</p>
+  </section>{error && <p role="alert">{error}</p>}</>;
+  return <details className="panel" open={component || requestedId ? true : undefined}>
+    <summary>Heliana · каталог рецептов</summary>
+    {manageSources && <label className="roll-field">Локальный каталог Heliana (.json)<input type="file" accept=".json,application/json" disabled={busy}
+      onChange={event => {
+        const file = event.target.files?.[0];
+        if (file) void importFile(file);
+        event.target.value = '';
+      }}/></label>}
     {error && <p className="error-banner" role="alert">{error}</p>}
     {!!records.length && <>
       {component && <p>{component.creatureType} · {component.name}. Совпадение по типу и названию. Метаусловия проверяются отдельно. <Link to="/workshop">Все рецепты</Link></p>}
@@ -95,7 +105,19 @@ export default function HelianaRecipeCatalog() {
         <option value="other">Другие предметы</option>
       </select></label>
       <p>Найдено {filtered.length} из {records.length}. Обычное зачарование доступно для {standardCount} записей в текущем разделе.</p>
-      <label className="roll-field">Рецепт<select value={selected?.id ?? ''} onChange={event => setId(event.target.value)}>
+      <label className="roll-field">Рецепт<select value={selected?.id ?? ''} onChange={event => {
+        const next = event.target.value;
+        setId(next);
+        if (!component && !manageSources) {
+          setParams(current => {
+            const updated = new URLSearchParams(current);
+            updated.set('activity','heliana');
+            if (next) updated.set('helianaRecipe',next);
+            else updated.delete('helianaRecipe');
+            return updated;
+          });
+        }
+      }}>
         <option value="">Выберите рецепт</option>
         {filtered.map(record => <option key={record.id} value={record.id}>
           {`${helianaDisplayName(record)} · ${record.name}`}

@@ -16,9 +16,9 @@ import { hamundProfessionNames, hamundRarityNames } from './HamundCraft';
 import HamundV3CurseCheck from './HamundV3CurseCheck';
 import { basicCrafting2014Source, v3MundaneArmorTerms } from '../rulesets/hamundV3Mundane';
 
-export default function HamundV3Craft() {
+export default function HamundV3Craft({manageSources = false}: {manageSources?: boolean} = {}) {
   const { selected, saving } = useWorkspace();
-  const [params] = useSearchParams();
+  const [params,setParams]=useSearchParams();
   const showBlocked = params.get('hamundV3Status') === 'blocked';
   const [recipes, setRecipes] = useState<VerifiedV3Recipe[]>([]);
   const [harvest, setHarvest] = useState<VerifiedV3Row[]>([]);
@@ -54,18 +54,41 @@ export default function HamundV3Craft() {
   }
 
   const recipe = recipes.find(row => row.id === recipeId);
-  return <section className="panel">
-    <h2>Книжный крафт · Хамунд, том III</h2>
-    <details className="panel"><summary>Свои данные · необязательно</summary><label className="roll-field">Проверенный пакет рецептов тома III
+  if (manageSources) return <><section className="panel stack">
+    <h2>Импорт таблиц</h2>
+<details className="panel"><summary>Свои данные · необязательно</summary><label className="roll-field">Проверенный пакет рецептов тома III
       <input type="file" accept=".json,application/json" disabled={busy || saving} onChange={event => {
         const file = event.target.files?.[0];
         event.target.value = '';
         if (file) void importRecipeFile(file);
       }}/>
     </label></details>
+    <p>После импорта откройте бестиарий или мастерскую.</p>
+  </section>{error && <p role="alert">{error}</p>}</>;
+  return <section className="panel">
+    <h2>Изготовление · Хамунд, том III</h2>
+    {manageSources && <details className="panel"><summary>Свои данные · необязательно</summary><label className="roll-field">Проверенный пакет рецептов тома III
+      <input type="file" accept=".json,application/json" disabled={busy || saving} onChange={event => {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        if (file) void importRecipeFile(file);
+      }}/>
+    </label></details>}
     {error && <p role="alert">{error}</p>}
     <label className="roll-field">Рецепт тома III
-      <select value={recipeId} disabled={busy || saving} onChange={event => setRecipeId(event.target.value)}>
+      <select value={recipeId} disabled={busy || saving} onChange={event => {
+      const next = event.target.value;
+      if (!next) return;
+      setRecipeId(next);
+      if (!manageSources && next !== params.get('hamundV3Recipe')) {
+        setParams(current => {
+          const updated = new URLSearchParams(current);
+          updated.set('craftSystem','hamund3');
+          updated.set('hamundV3Recipe',next);
+          return updated;
+        });
+      }
+    }}>
         <option value="">Выберите рецепт</option>
         {recipes.map(row => <option key={row.id} value={row.id}>{linkedRecipeDisplayName(row.id, row.name)}</option>)}
       </select>

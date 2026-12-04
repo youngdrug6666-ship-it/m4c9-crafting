@@ -1,15 +1,26 @@
+import {helianaFoodEffect} from '../rulesets/helianaFoodEffects';
+import {helianaBossMealEffect} from '../rulesets/helianaCooking';
 import {availableHelianaHarvestText as loadHelianaHarvestText} from '../publicData/library';
 import { privateTable } from "../privateRuntime/tables";
 import { helianaComponentLabel, helianaCreatureTypeLabel } from '../data/helianaLabels';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import {parseHelianaTypeHarvest} from '../private/helianaHarvestCatalog';
-import { confirmHelianaCooking, consumeHelianaMeal, helianaCookingDc, helianaCookingFlawLabel, helianaCookingTiers, helianaDishes, helianaEdibleKind } from '../rulesets/helianaCooking';
+import { confirmHelianaCooking, consumeHelianaMeal, helianaCookingDc, helianaCookingFlawLabel, helianaCookingTiers, helianaDishes, helianaEdibleKind, helianaDishKey } from '../rulesets/helianaCooking';
 import { useWorkspace } from '../storage/WorkspaceProvider';
 import HelianaPetitFours from './HelianaPetitFours';
 
-export default function HelianaCooking() {
+export default function HelianaCooking({ dishId, expanded=false }: {dishId?:string;expanded?:boolean} = {}) {
   const { selected, commit, saving, loading } = useWorkspace();
-  const [index, setIndex] = useState(0);
+  const pending = useRef(false);
+  const eatersId = useId();
+  const [index, setIndex] = useState(() => Math.max(0,helianaDishes.findIndex(dish=>helianaDishKey(dish)===dishId)));
+  const [previewTier,setPreviewTier] = useState(0);
+  const [previewIngredients,setPreviewIngredients] = useState<Record<number,string>>({});
+  const [dishSearch, setDishSearch] = useState('');
+  const [dishCategory, setDishCategory] = useState('');
+  const [ingredientKind, setIngredientKind] = useState('');
+  const [availableOnly, setAvailableOnly] = useState(false);
+  const [availableTier,setAvailableTier] = useState('');
   const [replaceTrophy, setReplaceTrophy] = useState(false);
   const [rows, setRows] = useState<ReturnType<typeof parseHelianaTypeHarvest>>([]);
   const [message, setMessage] = useState('');
@@ -20,6 +31,14 @@ export default function HelianaCooking() {
   const meals = selected?.entries.filter(line => line.ruleSetId === 'heliana' &&
     line.materialId.startsWith('heliana:meal:') && line.instance) ?? [];
   const chosenMeal = meals.find(line => line.instance?.id === mealChoice) ?? meals[0];
+  const normalize = (value:string) => value.toLocaleLowerCase('ru').replaceAll('ё','е');
+  const matchingDishes = helianaDishes.map((item,position)=>({item,position})).filter(({item})=>
+    (!dishCategory || (dishCategory==='hunt') === !!item.boss) &&
+    (!ingredientKind || item.slots.some(slot=>slot===ingredientKind)) &&
+    (!dishSearch.trim() || normalize([item.name,dishLabels[item.name],...item.slots.map(slot=>ingredientLabels[slot])].join(' ')).includes(normalize(dishSearch.trim()))) &&
+    (!availableOnly || (helianaCookingTiers.some(tier=>(!availableTier || tier===availableTier) && stock.some(line=>line.materialId===`heliana:essence:${tier}`)) &&
+      (!item.boss || stock.some(line=>line.materialId===item.boss)))));
+
   useEffect(() => {
     let active = true;
     loadHelianaHarvestText().then(text => {
@@ -30,12 +49,13 @@ export default function HelianaCooking() {
 
   async function cook(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selected || loading || saving) return;
+    if (!selected || loading || saving || pending.current) return;
     const data = new FormData(event.currentTarget);
     const essence = helianaCookingTiers.find(tier => tier === data.get('essence'));
     if (!essence) return;
     const operationId = crypto.randomUUID();
     const helper = String(data.get('helper') ?? '').trim();
+    pending.current = true;
     const saved = await commit(state => confirmHelianaCooking(state, selected.id, operationId, dish, rows, {
       ingredients: dish.slots.map((_, position) => position === 0 && dish.boss && !replaceTrophy
         ? dish.boss : String(data.get(`ingredient-${position}`) ?? '') || null),
@@ -46,39 +66,62 @@ export default function HelianaCooking() {
       allowBossSubstitution: replaceTrophy,
       ...(helper ? { helper: { proficiency: Number(helper), proficient: data.has('helperProficient') } } : {}),
     }, new Date().toISOString()));
+    pending.current = false;
     if (saved) setMessage('Блюдо и расход записаны в кампанию.');
   }
 
   async function eat(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selected || loading || saving) return;
+    if (!selected || loading || saving || pending.current) return;
     const form = event.currentTarget;
     const data = new FormData(form);
     const operationId = crypto.randomUUID();
+    pending.current = true;
     const saved = await commit(state => consumeHelianaMeal(state, selected.id, operationId, String(data.get('meal')), {
       eater: String(data.get('eater')), size: data.get('size') === 'large' ? 'large' : 'medium-or-smaller',
       minutesBeforeEating: Number(data.get('wait')),
       delayedRolls: { 5: Number(data.get('flawDelay5')) || undefined, 6: Number(data.get('flawDelay6')) || undefined },
     }, new Date().toISOString()));
+    pending.current = false;
     if (saved) {
       form.reset();
       setMessage('Употребление записано в кампанию.');
     }
   }
 
-  return <details className="panel">
+  return <details className="panel" open={expanded || undefined}>
     <summary>Heliana · волшебная кулинария</summary>
-    <HelianaPetitFours />
+    <details><summary>Отдельные угощения</summary><HelianaPetitFours/></details>
+    <details className="panel"><summary>Найти блюдо · {matchingDishes.length}</summary>
+      <label className="roll-field">Название или ингредиент<input type="search" value={dishSearch} onChange={event=>setDishSearch(event.target.value)}/></label>
+      <label className="roll-field">Вид блюда<select value={dishCategory} onChange={event=>setDishCategory(event.target.value)}><option value="">Все блюда</option><option value="ordinary">Обычные</option><option value="hunt">Особые блюда охот</option></select></label>
+      <label className="roll-field">Тип ингредиента<select value={ingredientKind} onChange={event=>setIngredientKind(event.target.value)}><option value="">Любой</option>{Object.entries(ingredientLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+      <label><input type="checkbox" checked={availableOnly} disabled={!selected} onChange={event=>setAvailableOnly(event.target.checked)}/> Есть эссенция и обязательный трофей</label>
+      <label className="roll-field">Редкость доступной эссенции<select value={availableTier} disabled={!availableOnly || !selected} onChange={event=>setAvailableTier(event.target.value)}><option value="">Любая</option>{helianaCookingTiers.map(tier=><option key={tier} value={tier}>{essenceLabels[tier]}</option>)}</select></label>
+      <p>Обычные ингредиенты допускают немагическую замену без эффекта. Инструменты и условия приготовления проверяются отдельно. Редкость блюда определяется выбранной эссенцией.</p>
+      {!matchingDishes.length && <p>Подходящих блюд нет. Измените условия поиска.</p>}
+    </details>
     <label className="roll-field">Рецепт<select value={index} onChange={event => {
-      setIndex(Number(event.target.value)); setMessage(''); setReplaceTrophy(false);
+      setIndex(Number(event.target.value)); setMessage(''); setReplaceTrophy(false); setPreviewIngredients({});
     }}>
-      {helianaDishes.map((item, position) => <option key={item.name} value={position}>
+      {!matchingDishes.some(entry=>entry.position===index) && <option value={index}>{dishLabels[dish.name] ?? dish.name} · выбранное блюдо вне фильтра</option>}
+      {matchingDishes.map(({item, position}) => <option key={item.name} value={position}>
         {dishLabels[item.name] ? `${dishLabels[item.name]} · ${item.name}` : item.name}
       </option>)}
     </select></label>
-    <p>PDF 142–144, 152 · 1 ч · СЛ {helianaCookingDc(dish)} · Телосложение (кухонная утварь).</p>
+    <p>1 ч · СЛ {helianaCookingDc(dish)} · Телосложение (кухонная утварь).</p>
     <p>{privateTable<string>("src/components/HelianaCooking.tsx#text@421dca94008b4fcc")}</p>
-    {!rows.length && <p>Для выбора обычных ингредиентов загрузите приватную таблицу разделки Heliana.</p>}
+    <details className="panel cooking-effect-preview"><summary>Эффекты и редкость ингредиентов</summary>
+      <p>Справочный расчёт без расхода запасов. При успешном приготовлении эффект зависит от типа каждого компонента и эссенции. Немагическая замена не даёт эффекта. Приём пищи — 10 минут; эффект — 8 часов.</p>
+      <label className="roll-field">Эссенция для справочного расчёта<select value={previewTier} onChange={event=>setPreviewTier(Number(event.target.value))}>{helianaCookingTiers.map((tier,position)=><option value={position} key={tier}>{essenceLabels[tier]}</option>)}</select></label>
+      {dish.slots.map((slot,position)=>{
+        if(position===0 && dish.boss) return <p key={position}>{helianaBossMealEffect(dish,helianaCookingTiers[previewTier]) ?? 'Особый эффект описан в условиях охоты.'}</p>;
+        const ingredient=rows.find(row=>row.materialId===previewIngredients[position]);
+        const effect=ingredient && helianaFoodEffect(slot,ingredient.creatureType,previewTier);
+        return <div key={position} className="stack"><label className="roll-field">{ingredientLabels[slot]}<select value={previewIngredients[position] ?? ''} onChange={event=>setPreviewIngredients(current=>({...current,[position]:event.target.value}))}><option value="">Немагическая замена</option>{rows.filter(row=>helianaEdibleKind(row)===slot).map(row=><option key={row.materialId} value={row.materialId}>{helianaComponentLabel(row.name)} · {helianaCreatureTypeLabel(row.creatureType)}</option>)}</select></label><p>{effect?.description ?? (ingredient ? 'Для этого сочетания отдельный эффект не установлен.' : 'Без магического эффекта.')}</p></div>;
+      })}
+    </details>
+    {!rows.length && <p>Не удалось открыть список компонентов. Проверьте доступность источника в библиотеке.</p>}
     <form key={index} onSubmit={event => void cook(event)}>
       {dish.boss && <label><input type="checkbox" checked={replaceTrophy} onChange={event => setReplaceTrophy(event.target.checked)}/>
         Мастер разрешает заменить трофей компонентом той же категории. Эффект охоты пропадёт · PDF 146
@@ -132,7 +175,8 @@ export default function HelianaCooking() {
             {line.materialName} · осталось {line.instance!.helianaMeal?.remaining ?? 4}
           </option>)}
         </select></label>
-        <label className="roll-field">Кто ест<input name="eater" required/></label>
+        <label className="roll-field">Кто ест<input name="eater" list={eatersId} required/></label>
+        <datalist id={eatersId}>{selected?.characters?.map(character=><option key={character.id} value={character.name}/>)}</datalist>
         <label className="roll-field">Размер<select name="size">
           <option value="medium-or-smaller">Средний или меньше</option><option value="large">Большой</option>
         </select></label>
@@ -151,4 +195,4 @@ export default function HelianaCooking() {
 }
 const ingredientLabels = privateTable<{ blood: string; bone: string; brain: string; egg: string; eye: string; fat: string; flesh: string; heart: string; liver: string; spice: string; }>("src/components/HelianaCooking.tsx#ingredientLabels@9de8dfffbaeb");
 const essenceLabels = privateTable<{ frail: string; robust: string; potent: string; mythic: string; }>("src/components/HelianaCooking.tsx#essenceLabels@a4a00c5ffe23");
-const dishLabels: Readonly<Partial<Record<string, string>>> = privateTable<Readonly<Partial<Record<string, string>>>>("src/components/HelianaCooking.tsx#dishLabels@9d99beaae7c7");
+export const dishLabels: Readonly<Partial<Record<string, string>>> = privateTable<Readonly<Partial<Record<string, string>>>>("src/components/HelianaCooking.tsx#dishLabels@9d99beaae7c7");

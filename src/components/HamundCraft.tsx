@@ -13,8 +13,8 @@ export const hamundProfessionNames:Record<string,string>=privateTable<Record<str
 const tools:Record<string,string>=privateTable<Record<string,string>>("src/components/HamundCraft.tsx#tools@a32936bc86b7");
 const qualifications:Record<string,string>=privateTable<Record<string,string>>("src/components/HamundCraft.tsx#qualifications@af4137aadadd");
 const number=(text:string)=>text.trim()===''?undefined:Number(text);
-export default function HamundCraft(){
- const {state,selected,commit,saving}=useWorkspace();const [params]=useSearchParams();const requested=params.get('hamundRecipe');
+export default function HamundCraft({manageSources = false}: {manageSources?: boolean} = {}){
+ const {state,selected,commit,saving}=useWorkspace();const [params,setParams]=useSearchParams();const requested=params.get('hamundRecipe');
  const [catalog,setCatalog]=useState<HamundRecipe[]>([]);const [harvest,setHarvest]=useState<HarvestCatalog>();const [recipeId,setRecipeId]=useState('');
  const [query,setQuery]=useState('');const [held,setHeld]=useState(false);const [error,setError]=useState('');const [notice,setNotice]=useState('');
  const [id,setId]=useState(()=>crypto.randomUUID());const [proficient,setProficient]=useState(false);const [slot,setSlot]=useState(false);const [patron,setPatron]=useState(false);
@@ -31,13 +31,30 @@ export default function HamundCraft(){
  const result=recipe?evaluateHamundCraft(recipe,state,selected?.id??'',attempt):undefined;
  async function load(file?:File){if(!file)return;try{const batch=parseHamundRecipeBatch(await file.text());const parts=await loadHarvestCatalog();const report=await importHamundRecipes(batch,parts);setCatalog(await listHamundRecipes());setHarvest(parts);setRecipeId(batch.recipes.find(r=>r.status==='available')?.id??batch.recipes[0].id);reset();setNotice(`Хамунд: добавлено ${report.added}; уже было ${report.unchanged}${report.corrected?`; исправлено ${report.corrected}`:""}`);setError('');await saveDiskBackup();}catch(e){setError(String(e));}}
  async function confirm(){if(!selected||!recipe||saved)return;await commit(current=>confirmHamundCraft(current,selected.id,id,recipe,attempt,harvest,new Date().toISOString()));}
- return <section className="panel"><h2>Книжный крафт · Хамунд, том 1</h2>
-  <details className="panel"><summary>Свои данные · необязательно</summary><label className="roll-field">Проверенный пакет крафта Хамунда<input aria-label="Проверенный пакет крафта Хамунда" type="file" accept=".json" onChange={e=>{const f=e.target.files?.[0];e.target.value='';void load(f);}}/></label></details>
+ if (manageSources) return <><section className="panel stack">
+    <h2>Импорт таблиц</h2>
+<details className="panel"><summary>Свои данные · необязательно</summary><label className="roll-field">Проверенный пакет крафта Хамунда<input aria-label="Проверенный пакет крафта Хамунда" type="file" accept=".json" onChange={e=>{const f=e.target.files?.[0];e.target.value='';void load(f);}}/></label></details>
+    <p>После импорта откройте бестиарий или мастерскую.</p>
+  </section>{error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}</>;
+  return <section className="panel"><h2>Изготовление · Хамунд, том I</h2>
+  {manageSources && <details className="panel"><summary>Свои данные · необязательно</summary><label className="roll-field">Проверенный пакет крафта Хамунда<input aria-label="Проверенный пакет крафта Хамунда" type="file" accept=".json" onChange={e=>{const f=e.target.files?.[0];e.target.value='';void load(f);}}/></label></details>}
   {notice&&<p role="status">{notice}</p>}{error&&<p role="alert">{error}</p>}
   <p>Доступно для изготовления: {catalog.filter(r=>r.status==='available').length}. Ожидают механики или источника: {catalog.filter(r=>r.status==='blocked').length}.</p>
   <label className="roll-field">Поиск рецептов Хамунда<input type="search" aria-label="Поиск рецептов Хамунда" value={query} onChange={e=>setQuery(e.target.value)}/></label>
   <label className="checkbox-label"><input type="checkbox" checked={held} onChange={e=>setHeld(e.target.checked)}/>Показать заблокированные рецепты</label>
-  <label className="roll-field">Предмет и вариант Хамунда<select aria-label="Предмет и вариант Хамунда" value={filtered.some(r=>r.id===recipeId)?recipeId:''} onChange={e=>{if(e.target.value)setRecipeId(e.target.value);}}><option value="">Выберите предмет</option>{filtered.map(r=><option key={r.id} value={r.id}>{r.name}{r.variant?' · '+r.variant:''}{r.status==='blocked'?' · заблокировано':''}</option>)}</select></label>
+  <label className="roll-field">Предмет и вариант Хамунда<select aria-label="Предмет и вариант Хамунда" value={filtered.some(r=>r.id===recipeId)?recipeId:''} onChange={event => {
+      const next = event.target.value;
+      if (!next) return;
+      setRecipeId(next);
+      if (!manageSources && next !== params.get('hamundRecipe')) {
+        setParams(current => {
+          const updated = new URLSearchParams(current);
+          updated.set('craftSystem','hamund');
+          updated.set('hamundRecipe',next);
+          return updated;
+        });
+      }
+    }}><option value="">Выберите предмет</option>{filtered.map(r=><option key={r.id} value={r.id}>{r.name}{r.variant?' · '+r.variant:''}{r.status==='blocked'?' · заблокировано':''}</option>)}</select></label>
   {recipe&&<><h3>{recipe.name}{recipe.variant?' · '+recipe.variant:''}</h3><p><strong>{hamundRarityNames[recipe.rarity??'']??'Редкость не установлена'}</strong> · Хамунд, том1 · PDF{recipe.pdfPage} / печатная{recipe.printedPage} · {hamundProfessionNames[profession]??'Профессия не установлена'}</p>
   <Link className="text-link" to={`/recipes/${recipe.id}`}>Предмет, рецепт и источники компонентов →</Link>
   {recipe.status==='blocked'&&<p role="alert" className="missing">Изготовление заблокировано: {recipe.blockedReason}</p>}

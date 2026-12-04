@@ -1,3 +1,4 @@
+import { gameSystems } from '../features/gameSystems';
 import { isV3ChargeRoll, v3InitialChargeDie, v3InitialItemCharges, v3InitialItemUses } from '../rulesets/hamundV3ItemCharges';
 import { materials } from '../data/demo';
 import type { CampaignInventory, InventoryLine, OperationRecord, WorkspaceState } from '../types/catalog';
@@ -155,7 +156,7 @@ function validOperation(value: unknown): value is OperationRecord {
     const d=value.craftingDetails;
     if(!object(d)||!value.craftedResult||d.ruleSetId!==(value.craftedResult as Record<string,unknown>).ruleSetId||!finiteNonnegative(d.workweeks)||d.workweeks===0||!finiteNonnegative(d.costGp)||(d.npcFeeGp!==undefined&&!finiteNonnegative(d.npcFeeGp))||(d.componentDeductionGp!==undefined&&!finiteNonnegative(d.componentDeductionGp))||typeof d.profession!=='string'||!Array.isArray(d.sourceRulePages)||d.sourceRulePages.join(',')!==(value.shieldReworkSourceId!==undefined?'66,67,71':d.ruleSetId==='hamund-v3-crafting'?'100,101,102':d.ruleSetId==='hamund-v2-crafting'?'66,67,68':'147,148,149'))return false;
   }
-  return typeof value.id === 'string' && value.id.length > 0 && ['harvest', 'craft', 'material-use', 'hag-disease'].includes(String(value.kind)) && typeof value.campaignId === 'string' && typeof value.subjectId === 'string' && ['success', 'failure', 'partial'].includes(String(value.outcome)) && typeof value.timestamp === 'string' && typeof value.summary === 'string' && Array.isArray(value.changes) && value.changes.every(change => object(change) && typeof change.materialId === 'string' && typeof change.quantity === 'number' && Number.isFinite(change.quantity) && typeof change.unit === 'string' && validMusk(change.instance,change.materialId) && validHelianaBreathSac(change.instance,change.materialId) && validHelianaMeal(change.instance,change.materialId) && validHelianaCraftStages(change.instance, change.materialId) && validHelianaSocket(change.instance, change.materialId) && validHelianaCarrier(change.instance, change.materialId) && (change.materialName === undefined || typeof change.materialName === 'string'));
+  return typeof value.id === 'string' && value.id.length > 0 && ['harvest', 'craft', 'material-use', 'hag-disease', 'transfer', 'trade'].includes(String(value.kind)) && typeof value.campaignId === 'string' && typeof value.subjectId === 'string' && ['success', 'failure', 'partial'].includes(String(value.outcome)) && typeof value.timestamp === 'string' && typeof value.summary === 'string' && Array.isArray(value.changes) && value.changes.every(change => object(change) && typeof change.materialId === 'string' && typeof change.quantity === 'number' && Number.isFinite(change.quantity) && typeof change.unit === 'string' && validMusk(change.instance,change.materialId) && validHelianaBreathSac(change.instance,change.materialId) && validHelianaMeal(change.instance,change.materialId) && validHelianaCraftStages(change.instance, change.materialId) && validHelianaSocket(change.instance, change.materialId) && validHelianaCarrier(change.instance, change.materialId) && (change.materialName === undefined || typeof change.materialName === 'string'));
 }
 export function parseWorkspace(input: string): WorkspaceState {
   let raw: unknown;
@@ -171,9 +172,25 @@ export function parseWorkspace(input: string): WorkspaceState {
     if (!value.entries.every(validLine) || !value.history.every(validOperation)) throw new Error('Повреждённый материал или история');
     const entries = value.entries as InventoryLine[];
     if (new Set(entries.map(lineKey)).size !== entries.length) throw new Error('Повторяется материал инвентаря');
-    const looseInstances = new Set(entries.flatMap(line => line.instance ? [line.instance.id] : []));
+    if (value.archived !== undefined && value.archived !== true) throw new Error('Повреждён статус архива кампании');
+    const enabledSystems = value.gameSystems;
+    if (enabledSystems !== undefined && (!Array.isArray(enabledSystems) ||
+      !enabledSystems.every(system=>gameSystems.some(known=>known===system)) ||
+      new Set(enabledSystems).size !== enabledSystems.length)) throw new Error('Повреждены настройки игровых систем');
+    const characters = value.characters;
+    if (characters !== undefined && (!Array.isArray(characters) || !characters.every(character =>
+      object(character) && typeof character.id === 'string' && !!character.id.trim() &&
+      typeof character.name === 'string' && !!character.name.trim() && Array.isArray(character.entries) &&
+      character.entries.every(validLine) && new Set(character.entries.map(lineKey)).size === character.entries.length
+    ) || new Set(characters.map(character => character.id)).size !== characters.length)) throw new Error('Повреждены персонажи или их запасы');
+    const allEntries = [...entries, ...(characters ?? []).flatMap(character => character.entries)];
+    const instanceIds = allEntries.flatMap(line => line.instance ? [line.instance.id] : []);
+    const looseInstances = new Set(instanceIds);
+    if (looseInstances.size !== instanceIds.length && characters?.some(character => character.entries.some((line: InventoryLine) => line.instance))) {
+      throw new Error('Один экземпляр записан в нескольких запасах');
+    }
     const socketedInstances = new Set<string>();
-    for (const line of entries) {
+    for (const line of allEntries) {
       const insert = line.instance?.helianaSocket?.item.instance;
       if (!insert) continue;
       if (looseInstances.has(insert.id) || socketedInstances.has(insert.id)) throw new Error('Одна вставка Heliana записана несколько раз');
@@ -227,10 +244,10 @@ export function parseWorkspace(input: string): WorkspaceState {
         assigned.set(key, characters);
       }
     }
-    campaigns.push({ id: value.id, name: value.name.trim(), entries: entries.map(x => ({ ...x })), history: history.map(x => ({ ...x, changes: x.changes.map(c => ({ ...c })) })), ...(divineSupplies === undefined ? {} : { divineSupplies }), ...(hamundV3Trophies === undefined ? {} : { hamundV3Trophies }) });
+    campaigns.push({ id: value.id, name: value.name.trim(), entries: entries.map(x => ({ ...x })), history: history.map(x => ({ ...x, changes: x.changes.map(c => ({ ...c })) })), ...(value.archived === true ? { archived: true } : {}), ...(enabledSystems === undefined ? {} : { gameSystems: enabledSystems }), ...(characters === undefined ? {} : { characters }), ...(divineSupplies === undefined ? {} : { divineSupplies }), ...(hamundV3Trophies === undefined ? {} : { hamundV3Trophies }) });
   }
   if (raw.selectedCampaignId !== undefined && (typeof raw.selectedCampaignId !== 'string' || !campaignIds.has(raw.selectedCampaignId))) throw new Error('Выбранная кампания не найдена');
-  return { version: 1, campaigns, selectedCampaignId: raw.selectedCampaignId as string | undefined };
+  return { version: 1, campaigns, selectedCampaignId: campaigns.find(campaign=>campaign.id===raw.selectedCampaignId && !campaign.archived)?.id };
 }
 export function exportWorkspace(state: WorkspaceState): string { return JSON.stringify(parseWorkspace(JSON.stringify(state)), null, 2); }
 function openDatabase(): Promise<IDBDatabase> {

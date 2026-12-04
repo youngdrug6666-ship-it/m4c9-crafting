@@ -1,3 +1,4 @@
+import { matches } from '../player/itemMatches';
 import {availableHelianaRecipeText as loadHelianaRecipeText,availableV2Recipes as listV2Recipes,availableV3Recipes as loadV3Recipes} from '../publicData/library';
 import { privateTable } from "../privateRuntime/tables";
 import { useEffect, useState } from 'react';
@@ -26,7 +27,7 @@ const recipeFamilies = {
     .map(bead => `prayer-bead-${bead}`),
 };
 const prayerNecklaceId = 'kibbles-enchanting-0f9282e1fc21';
-const matches: Readonly<Partial<Record<string, Partial<Record<System, readonly string[]>>>>> = privateTable<Readonly<Partial<Record<string, Partial<Record<System, readonly string[]>>>>>>("src/components/HelianaAlternativeRecipes.tsx#matches@e4caa1a29b48");
+
 
 export function LinkToHelianaRecipe({ system, recipeId }: { system: System; recipeId: string }) {
   const helianaId = Object.keys(matches).find(id => matches[id]?.[system]?.includes(recipeId));

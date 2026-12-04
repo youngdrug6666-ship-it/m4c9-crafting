@@ -3,7 +3,7 @@ import { privateTable } from "../privateRuntime/tables";
 import {saveHelianaWeaponText} from '../private/helianaWeaponCatalog';
 import { helianaArmourManufacturing, helianaConsumableBases, helianaCustomManufacturing, helianaManufacturingCategories, type HelianaCustomManufacturing, type HelianaConsumableBase, helianaTommybowModel, helianaTommybowPurchaseGp, helianaToolAbilities, helianaWeaponAvailable, parseHelianaWeaponTable, type HelianaManufacturingTool, type HelianaWeaponRow } from '../rulesets/helianaManufacturing';
 import { useEffect, useState, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { lineKey, updateLine } from '../features/engine';
 import { confirmHelianaSteelLongsword, helianaAlloyStock, helianaSmithArmour, helianaSteelIngots,
   type HelianaLongswordAlloy, type HelianaArmour, helianaOrdinaryArmour, helianaArmourName } from '../rulesets/helianaManufacturingInventory';
@@ -12,8 +12,9 @@ import { confirmHelianaFlameTongue } from '../rulesets/helianaFlameTongueInvento
 import { helianaWeaponLabel, helianaRawMaterialLabel, helianaAbilityLabel, helianaToolLabel } from '../data/helianaLabels';
 import {confirmHelianaAlloyGathering,confirmHelianaGathering,confirmHelianaRefinement,helianaGatheringStock,helianaAlloyGatheringUnits,helianaAlloyTerrainDc,helianaGatheringTerms,parseHelianaGatheringTable,saveHelianaGatheringText} from '../rulesets/helianaMundaneGathering';
 
-export default function HelianaWorkshop() {
+export default function HelianaWorkshop({manageSources = false}: {manageSources?: boolean} = {}) {
   const [params] = useSearchParams();
+  const requestedResource = params.get('helianaResource');
   const requestedAlloy = params.get('helianaAlloy');
   const alloyFromLink = requestedAlloy === 'mithral' || requestedAlloy === 'adamantine' ? requestedAlloy : undefined;
   const { selected, commit, saving, loading } = useWorkspace();
@@ -59,7 +60,7 @@ export default function HelianaWorkshop() {
       if (text && active) {
         const rows = parseHelianaGatheringTable(text);
         setGatheringRows(rows);
-        setGatheringName(rows[0].name);
+        setGatheringName(current => current || rows[0]?.name || '');
       }
     }).catch(error => { if (active) setNotice(String(error)); });
     loadHelianaWeaponText().then(text => {
@@ -67,6 +68,10 @@ export default function HelianaWorkshop() {
     }).catch(error => { if (active) setNotice(String(error)); });
     return () => { active = false; };
   }, []);
+  useEffect(() => {
+    const match = gatheringRows.find(row => row.name === requestedResource);
+    if (match) setGatheringName(match.name);
+  }, [requestedResource, gatheringRows]);
   const key = lineKey(helianaSteelIngots);
   const stock = selected?.entries.find(entry => lineKey(entry) === key)?.quantity ?? 0;
   const refinedStock = alloy ? helianaAlloyStock(alloy) : undefined;
@@ -165,11 +170,9 @@ export default function HelianaWorkshop() {
     } finally { setPending(false); }
   }
 
-  return <details className="panel" open={alloyFromLink ? true : undefined}>
-    <summary>Heliana · изготовление</summary>
-    <details>
-      <summary>Добыча волокон, руды и древесины · PDF 103–104</summary>
-      <label className="roll-field">Приватная таблица сырья
+  if (manageSources) return <><section className="panel stack">
+    <h2>Импорт таблиц</h2>
+<label className="roll-field">Таблица сырья
         <input type="file" accept=".json,application/json" onChange={event => {
           const file = event.target.files?.[0];
           event.target.value = '';
@@ -181,6 +184,38 @@ export default function HelianaWorkshop() {
           }).catch(error => setNotice(String(error)));
         }}/>
       </label>
+<label className="roll-field">Приватная таблица оружия · PDF 110–111
+        <input type="file" accept=".json" onChange={async event => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (!file) return;
+          try {
+            setWeapons(await saveHelianaWeaponText(await file.text()));
+            setWeaponId('');
+            setTool(undefined);
+            setNotice('Приватная таблица оружия сохранена.');
+          } catch (error) { setNotice(String(error)); }
+        }}/>
+      </label>
+    <p>После импорта откройте бестиарий или мастерскую.</p>
+  </section>{notice && <p role="status">{notice}</p>}</>;
+  return <details className="panel" open={alloyFromLink || requestedResource ? true : undefined}>
+    <summary>Heliana · изготовление</summary>
+    <details open={requestedResource ? true : undefined}>
+      <summary>Добыча волокон, руды и древесины · PDF 103–104</summary>
+      {manageSources && <label className="roll-field">Таблица сырья
+        <input type="file" accept=".json,application/json" onChange={event => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (!file) return;
+          void file.text().then(saveHelianaGatheringText).then(rows => {
+            setGatheringRows(rows);
+            setGatheringName(rows[0].name);
+            setNotice('');
+          }).catch(error => setNotice(String(error)));
+        }}/>
+      </label>}
+      {!manageSources && !gatheringRows.length && <p>Таблица сырья недоступна. <Link to="/library">Открыть библиотеку</Link></p>}
       {gatheringRow && gatheringTerms && <form onSubmit={event => void submit(event, 'gather-table')}>
         <label className="roll-field">Сырьё<select value={gatheringName} onChange={event => setGatheringName(event.target.value)}>
           {gatheringRows.map(row => <option key={row.name} value={row.name}>{helianaRawMaterialLabel(helianaGatheringStock(row).raw.materialId, row.name)}</option>)}
@@ -252,7 +287,7 @@ export default function HelianaWorkshop() {
         <label className="roll-field">{forgeFlameTongue ? 'Итог Силы (Выживание)' : 'Итог зачарования'}<input type="number" name="check" required/></label>
         <button className="primary" disabled={pending || saving || loading || (!forgeFlameTongue && !bases.length) || !sacs.length || !essences.length}>Подтвердить зачарование</button>
       </form>
-      <label className="roll-field">Приватная таблица оружия · PDF 110–111
+      {manageSources && <label className="roll-field">Приватная таблица оружия · PDF 110–111
         <input type="file" accept=".json" onChange={async event => {
           const file = event.target.files?.[0];
           event.target.value = '';
@@ -264,7 +299,7 @@ export default function HelianaWorkshop() {
             setNotice('Приватная таблица оружия сохранена.');
           } catch (error) { setNotice(String(error)); }
         }}/>
-      </label>
+      </label>}
       <label className="roll-field">Материал изделия
         <select value={alloy ?? ''} onChange={event => {
           const value = event.target.value;
@@ -313,7 +348,14 @@ export default function HelianaWorkshop() {
       {!weapon && !alloy && <p>PDF {manufacturingType ? '107, 109' : armour ? '109' : '107, 116'} · {base.gp} зм сырья · {base.hours} ч · СЛ {base.dc}.</p>}
       {refinedStock && <>
         <p>PDF {armour ? '109, ' : ''}126 · {base.gp} зм обычного сырья и {base.pounds} очищенных слитков ·
-          в запасе {refinedQuantity} шт. · {base.hours} ч · результат common</p>
+          {selected ? 'в запасе '+refinedQuantity+' шт.' : 'запас кампании не выбран'} · {base.hours} ч · обычный предмет</p>
+        {selected && refinedQuantity < base.pounds && <div className="action-row">
+          <span>Не хватает слитков: {base.pounds-refinedQuantity} шт.</span>
+          <Link className="text-link" to={'/materials?entry='+encodeURIComponent(refinedStock.materialId)}>Где получить</Link>
+          <Link className="text-link" to={'/trade?'+new URLSearchParams({
+            material:refinedStock.materialId, quantity:String(base.pounds-refinedQuantity),
+          })}>Купить недостающие слитки</Link>
+        </div>}
         <form key={alloy} onSubmit={event => void submit(event, 'alloy-stock')}>
           <label className="roll-field">Фактический запас очищенных слитков
             <input name="stock" type="number" min="0" step="1" required/>

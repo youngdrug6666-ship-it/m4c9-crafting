@@ -28,3 +28,39 @@ label.roll-field{max-width:none;width:100%}.catalog-toolbar input,.catalog-toolb
 .component-choices{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.component-choices>button{flex:1 1 150px;min-width:0}form>div:has(>button){display:flex;flex-wrap:wrap;gap:8px}
 
 .panel a:not([class]){color:#d5ae6b;text-decoration:underline;text-underline-offset:3px}
+
+.sidebar { overflow-y: auto; }
+.sidebar .brand { padding-bottom: 20px; }
+.sidebar nav > div + div { margin-top: 15px; }
+.sidebar .side-caption { margin-bottom: 4px; }
+.sidebar .nav-link { padding-block: 8px; }
+.campaign-topbar { justify-content: flex-start; gap: 16px; }
+.campaign-topbar .campaign-picker { margin: 0; min-width: 0; max-width: 100%; }
+.campaign-topbar .campaign-picker label, .campaign-topbar select { min-width: 0; max-width: 100%; }
+@media (min-width: 801px) {
+  .shell-collapsed .sidebar { display: none; }
+  .shell-collapsed .main { margin-left: 0; }
+}
+@media (max-width: 800px) {
+  .desktop-menu { display: none; }
+  .sidebar:not(.open) { visibility: hidden; }
+}
+
+.campaign-topbar { font-size: 12px; letter-spacing: normal; }
+.master-actions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.master-actions .tile { min-height: 76px; padding: 14px; justify-content: space-between; font-size: 14px; font-weight: 650; }
+.master-actions .tile span:nth-child(2) { flex: none; }
+@media (max-width: 1100px) {
+  .master-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 390px) {
+  .master-actions .tile { padding: 10px; font-size: 13px; gap: 6px; }
+}
+
+/* Rarity remains readable as text; color is a secondary cue across all screens. */
+.rarity{display:inline-flex;align-items:center;padding:4px 8px;border:1px solid #625960;border-radius:5px;font-size:.8rem;color:#ddd5dc;background:#302c32;line-height:1.4}
+.rarity[data-rarity="uncommon"]{color:#a6e2b9;background:#23392e;border-color:#416b4f}
+.rarity[data-rarity="rare"]{color:#b4ceff;background:#26344a;border-color:#4b658d}
+.rarity[data-rarity="very-rare"]{color:#dfbaff;background:#392a49;border-color:#71508c}
+.rarity[data-rarity="legendary"]{color:#ffdc95;background:#44341f;border-color:#937136}
+.rarity[data-rarity="artifact"]{color:#ffb5ad;background:#46252a;border-color:#9c535c}

@@ -28,10 +28,10 @@ import HamundV2Appraisal from './HamundV2Appraisal';
 import { recordV3ClockworkLifecycle,recordV3ClockworkSalvage,v3Clockworks } from '../rulesets/hamundV3Clockwork';
 import { v3CorpseKeys } from '../rulesets/hamundV3Corpse';
 
-export default function BookHarvestV3(){
+export default function BookHarvestV3({ fixedMonsterId, manageSources = false }: { fixedMonsterId?: string; manageSources?: boolean } = {}){
  const {selected,commit,saving}=useWorkspace();
  const [params]=useSearchParams();
- const requestedMonster=params.get('hamundV3Monster');
+ const requestedMonster=fixedMonsterId ?? params.get('hamundV3Monster') ?? params.get('personalMonster');
  const [rows,setRows]=useState<VerifiedV3Row[]>([]);
  const [recipes,setRecipes]=useState<VerifiedV3Recipe[]>([]);
  const [quests,setQuests]=useState<Quest[]>([]);
@@ -41,7 +41,7 @@ export default function BookHarvestV3(){
  useEffect(()=>{let active=true;Promise.all([loadV3HarvestRows(),loadV3Recipes(),loadV3Quests()]).then(([data,craft,orders])=>{
   if(active){
    setRows(data);setRecipes(craft);setQuests(orders);
-   setMonster(data.some(row=>row.monsterId===requestedMonster)?requestedMonster!:data[0]?.monsterId??'');
+   setMonster(requestedMonster ?? data[0]?.monsterId ?? '');
   }
  }).catch(e=>{if(active)setError(String(e));});return()=>{active=false;};},[requestedMonster]);
  const monsters=new Map(rows.map(row=>[row.monsterId,row.monsterName]));
@@ -50,10 +50,9 @@ export default function BookHarvestV3(){
  const craftingRows=monsterRows.map(row=>({
   row, matches:recipes.filter(recipe=>recipe.ingredients.some(ingredient=>ingredient.materialId===row.id)),
  })).filter(entry=>entry.matches.length);
- return <><section className="panel">
-  <h2>Разделка по Хамунду · том III</h2>
-  <HamundV3UnlistedPart key={selected?.id}/>
-  <details className="panel"><summary>Свои данные · необязательно</summary><label className="roll-field">Проверенный пакет разделки тома III
+ if (manageSources) return <><section className="panel stack">
+    <h2>Импорт таблиц</h2>
+<details className="panel"><summary>Свои данные · необязательно</summary><label className="roll-field">Проверенный пакет разделки тома III
    <input type="file" accept=".json,application/json" disabled={fileBusy} onChange={async e=>{
     const file=e.target.files?.[0];e.target.value='';if(!file)return;
     setFileBusy(true);setError('');
@@ -63,11 +62,27 @@ export default function BookHarvestV3(){
     }catch(error){setError(String(error));}finally{setFileBusy(false);}
    }}/>
   </label></details>
+    <p>После импорта откройте бестиарий или мастерскую.</p>
+  </section><HamundV3Trinkets manageSources/><HamundV3Quests manageSources rows={rows} onMonster={setMonster} onImport={setQuests}/>{error && <p role="alert">{error}</p>}</>;
+  return <><section className="panel">
+  <h2>Разделка по Хамунду · том III</h2>
+  <HamundV3UnlistedPart key={selected?.id}/>
+  {manageSources && <details className="panel"><summary>Свои данные · необязательно</summary><label className="roll-field">Проверенный пакет разделки тома III
+   <input type="file" accept=".json,application/json" disabled={fileBusy} onChange={async e=>{
+    const file=e.target.files?.[0];e.target.value='';if(!file)return;
+    setFileBusy(true);setError('');
+    try{
+     const merged=await importV3HarvestRows(parseV3HarvestRows(await file.text()));
+     setRows(merged);setMonster(monster||merged[0].monsterId);await saveDiskBackup();
+    }catch(error){setError(String(error));}finally{setFileBusy(false);}
+   }}/>
+  </label></details>}
   {error&&<p role="alert">{error}</p>}
   {rows.length>0&&<>
-   <label className="roll-field">Монстр тома III<select value={monster} onChange={e=>setMonster(e.target.value)}>
+   {!fixedMonsterId && <label className="roll-field">Монстр тома III<select value={monster} onChange={e=>setMonster(e.target.value)}>
+   {!monsters.has(monster) && <option value={monster}>Существо не найдено. Выберите другое.</option>}
     {[...monsters].map(([id,name])=><option key={id} value={id}>{name}</option>)}
-   </select></label>
+   </select></label>}
    {extraWeapon && <p className="condition">Дополнительная добыча по решению мастера: {extraWeapon.name}.
     Готовое оружие владыки демонов · английский оригинал, PDF {extraWeapon.englishPdfPage}.</p>}
    {craftingRows.length>0&&<details>
@@ -89,7 +104,7 @@ export default function BookHarvestV3(){
     divineSupplies={selected.divineSupplies??[]} vialStock={selected.entries.find(isV3Vial)?.quantity}
     paperStock={selected.entries.find(e=>e.materialId===v3PaperId&&e.ruleSetId==='hamund-v3'&&e.sourceBookId==='hamund-v3-ru'&&e.unit==='лист'&&!e.instance)?.quantity??0}/>}
   </>}
- </section><section className="panel"><HamundV3Trinkets/><HamundV3Quests rows={rows} onMonster={setMonster} onImport={setQuests}/></section></>;
+ </section>{!fixedMonsterId && <section className="panel"><HamundV3Trinkets manageSources={manageSources}/><HamundV3Quests manageSources={manageSources} rows={rows} onMonster={setMonster} onImport={setQuests}/></section>}</>;
 }
 
 function ClockworkForm({campaignId,monster}:{campaignId:string;monster:string}){

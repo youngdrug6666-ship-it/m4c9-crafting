@@ -1,10 +1,12 @@
+import { useEffect, useState } from 'react';
+import { loadPlayerCatalog } from '../player/catalog';
 import PrivateDetailFallback from '../components/PrivateDetailFallback';
 import HamundV3MaterialDetail from '../components/HamundV3MaterialDetail';
 import HamundV2RecipeDetail from '../components/HamundV2RecipeDetail';
 import HamundV2MaterialDetail from '../components/HamundV2MaterialDetail';
 import HamundRecipeDetail from '../components/HamundRecipeDetail';
 import PersonalMaterialDetail from '../components/PersonalMaterialDetail';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, BookOpen, FlaskConical, Shield, Sparkles } from 'lucide-react';
 import { byId, harvestForMaterial, harvestForMonster, itemsForMonster, materialsForMonster, recipesForItem, recipesForMaterial, sourceName, type Section } from '../data/catalog';
 import HarvestPanel from '../components/HarvestPanel';
@@ -36,4 +38,25 @@ function RecipeDetail({ recipe }: { recipe: Recipe }) { const item = byId.item(r
     return monster ? <RefLink key={entry.id} section="monsters" id={monster.id} title={monster.name.ru} subtitle="Источник добычи"/> : <Broken key={entry.id} type="монстр" id={entry.monsterId}/>;
   })}{!harvestForMaterial(material.id).length && <Missing text="Источник добычи не указан."/>}</div></> : <Broken type="материал" id={ingredient.materialId}/>}</div>;
 })}</SectionPanel></div></>; }
-export default function DetailPage() { const { section, id } = useParams(); if(section==='materials'&&id?.startsWith('hamund-v3-'))return <HamundV3MaterialDetail key={id} id={id}/>; if((section==='recipes'||section==='items')&&id&&(id.startsWith('hamund-v2-craft-')||id.startsWith('hamund-v2-item-')))return <HamundV2RecipeDetail id={id}/>; if(section==='materials'&&id?.startsWith('hamund-v2-'))return <HamundV2MaterialDetail id={id}/>; if((section==='recipes'||section==='items')&&id&&(id.startsWith('hamund-v1-craft-')||id.startsWith('hamund-v1-item-')))return <HamundRecipeDetail id={id}/>; if(section==='materials'&&id&&(id.startsWith('hamund-v1-')||id.startsWith('kibbles-')))return <PersonalMaterialDetail id={id}/>; const valid = ['items', 'monsters', 'materials', 'recipes'].includes(section ?? ''); if (!valid || !id) return <div className="page"><h1 className="page-title">Страница не найдена</h1><Link to="/">На главную</Link></div>; const record = section === 'items' ? byId.item(id) : section === 'monsters' ? byId.monster(id) : section === 'materials' ? byId.material(id) : byId.recipe(id); if (!record) return <PrivateDetailFallback key={`${section}:${id}`} section={section as Section} id={id}/>; return <div className="page">{section === 'items' ? <ItemDetail item={record as Item}/> : section === 'monsters' ? <MonsterDetail monster={record as Monster}/> : section === 'materials' ? <MaterialDetail material={record as Material}/> : <RecipeDetail recipe={record as Recipe}/>}</div>; }
+export default function DetailPage() {
+  const {section,id} = useParams();
+  const [lookup,setLookup] = useState<{section?:string;id?:string;found:boolean}>();
+  const hasSpecializedDetail = !!id && (
+    (section === 'materials' && /^hamund-v[123]-/.test(id)) ||
+    ((section === 'recipes' || section === 'items') && /^hamund-v[12]-(craft|item)-/.test(id))
+  );
+  const valid = !!id && !hasSpecializedDetail && ['items','recipes','materials','monsters'].includes(section ?? '');
+  useEffect(()=>{
+    if (!valid) return;
+    let active = true;
+    loadPlayerCatalog().then(({records})=>{
+      if(active) setLookup({section,id,found:records.some(record=>record.section===section&&record.id===id)});
+    }).catch(()=>{if(active) setLookup({section,id,found:false});});
+    return ()=>{active=false;};
+  },[valid,section,id]);
+  if (valid && (!lookup || lookup.section!==section || lookup.id!==id)) return <p className="page" role="status">Открываем карточку…</p>;
+  if (valid && lookup?.found) return <Navigate replace to={'/'+section+'?entry='+encodeURIComponent(id!)}/>;
+  return <LegacyDetailPage/>;
+}
+
+function LegacyDetailPage() { const { section, id } = useParams(); if(section==='materials'&&id?.startsWith('hamund-v3-'))return <HamundV3MaterialDetail key={id} id={id}/>; if((section==='recipes'||section==='items')&&id&&(id.startsWith('hamund-v2-craft-')||id.startsWith('hamund-v2-item-')))return <HamundV2RecipeDetail id={id}/>; if(section==='materials'&&id?.startsWith('hamund-v2-'))return <HamundV2MaterialDetail id={id}/>; if((section==='recipes'||section==='items')&&id&&(id.startsWith('hamund-v1-craft-')||id.startsWith('hamund-v1-item-')))return <HamundRecipeDetail id={id}/>; if(section==='materials'&&id&&(id.startsWith('hamund-v1-')||id.startsWith('kibbles-')))return <PersonalMaterialDetail id={id}/>; const valid = ['items', 'monsters', 'materials', 'recipes'].includes(section ?? ''); if (!valid || !id) return <div className="page"><h1 className="page-title">Страница не найдена</h1><Link to="/">На главную</Link></div>; const record = section === 'items' ? byId.item(id) : section === 'monsters' ? byId.monster(id) : section === 'materials' ? byId.material(id) : byId.recipe(id); if (!record) return <PrivateDetailFallback key={`${section}:${id}`} section={section as Section} id={id}/>; return <div className="page">{section === 'items' ? <ItemDetail item={record as Item}/> : section === 'monsters' ? <MonsterDetail monster={record as Monster}/> : section === 'materials' ? <MaterialDetail material={record as Material}/> : <RecipeDetail recipe={record as Recipe}/>}</div>; }

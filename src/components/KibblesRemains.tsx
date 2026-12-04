@@ -1,0 +1,60 @@
+import { exoticTypes, kibblesExotic } from '../rulesets/kibblesExotic';
+import {useState} from 'react';
+import {Link,useSearchParams} from 'react-router-dom';
+import {useWorkspace} from '../storage/WorkspaceProvider';
+import {recordKibblesLoot, kibblesRemains, remainsTypes, remainsBandLabels, parseRemainsBand} from '../rulesets/kibblesRemains';
+
+export default function KibblesRemains() {
+  const {selected, state, commit, saving} = useWorkspace();
+  const [params] = useSearchParams();
+  const creature = params.get('creature')?.trim();
+  const [mode, setMode] = useState(params.get('method') === 'exotic' ? 'exotic' : 'remains');
+  const [exoticType, setExoticType] = useState(() => exoticTypes.find(value => value === params.get('type')) ?? exoticTypes[0]);
+  const [check, setCheck] = useState('');
+  const [amount, setAmount] = useState('');
+  const [type, setType] = useState(() => remainsTypes.find(value => value === params.get('type')) ?? remainsTypes[0]);
+  const [band, setBand] = useState(() => parseRemainsBand(params.get('band')));
+  const [roll, setRoll] = useState('');
+  const [id, setId] = useState(() => crypto.randomUUID());
+  const saved = state.campaigns.some(c => c.history.some(h => h.id === id));
+  const total = Number(roll);
+  const rolled = Number.isInteger(total) && total >= 1 && total <= 100;
+  const exotic = kibblesExotic(exoticType, band, check.trim() ? Number(check) : NaN, total);
+  const failed = !!check.trim() && Number.isFinite(Number(check)) && Number(check) < exotic.dc;
+  const loot = mode === 'exotic' ? exotic.drop : rolled ? kibblesRemains(type, band, total) : null;
+  const die = mode === 'exotic' ? exotic.drop?.die : undefined;
+  const count = die ? Number(amount) : 1;
+  const valid = mode === 'remains' ? rolled : failed || exotic.valid && (!die || Number.isInteger(count) && count >= 1 && count <= die);
+  return <section className="panel stack">
+    <h2>Добыча · Кибблз</h2>
+    {creature && <p><strong>{creature}</strong></p>}
+    {mode === 'remains' ? <p>Годится для существ, от которых остались только магические следы. Сбор занимает минуту и не требует проверки навыка.</p> : <p>Обычно 10 минут. Мастер подтверждает пригодность туши и навык. Для драконов и монстров используется Медицина, для конструктов и подходящей нежити — Магия, для растений — Природа. При второй разделке той же туши введите итог с учётом помехи.</p>}
+    <fieldset disabled={saved || saving}>
+      <legend>Существо</legend>
+      <label className="roll-field">Способ<select value={mode} onChange={e => { setMode(e.target.value); setRoll(''); setAmount(''); }}>
+        <option value="remains">Экзотические останки</option><option value="exotic">Экзотическая разделка</option>
+      </select></label>
+      {mode === 'exotic' ? <label className="roll-field">Тип<select value={exoticType} onChange={e => {setAmount(''); setExoticType(exoticTypes.find(value=>value===e.target.value) ?? exoticTypes[0]);}}>
+        {exoticTypes.map(value => <option key={value}>{value}</option>)}
+      </select></label> :
+      <label className="roll-field">Тип<select value={type} onChange={e => setType(e.target.value as typeof type)}>
+        {remainsTypes.map(value => <option key={value}>{value}</option>)}
+      </select></label>}
+      <label className="roll-field">Показатель опасности<select value={band} onChange={e => setBand(parseRemainsBand(e.target.value))}>
+        {Object.entries(remainsBandLabels).map(([value,label]) => <option key={value} value={value}>{label}</option>)}
+      </select></label>
+      {mode === 'exotic' && <label className="roll-field">Итог проверки · СЛ {exotic.dc}<input type="number" value={check} onChange={e => setCheck(e.target.value)}/></label>}
+      {!((mode === 'exotic') && failed) && <><label className="roll-field">Результат к100<input type="number" min="1" max="100" step="1" value={roll} onChange={e => setRoll(e.target.value)}/></label>
+      <button className="quiet-button" onClick={() => setRoll(String(1+Math.floor(Math.random()*100)))}>Бросить к100</button></>}
+      {die && <label className="roll-field">{loot?.name} · количество (1к{die})<input type="number" min="1" max={die} value={amount} onChange={e => setAmount(e.target.value)}/><button className="quiet-button" onClick={() => setAmount(String(1+Math.floor(Math.random()*die)))}>Бросить к{die}</button></label>}
+    </fieldset>
+    {valid && <p role="status">{loot ? <Link className="text-link" to={'/materials?entry='+loot.id}>{loot.name} · {count} шт.</Link> : 'Добычи нет.'}</p>}
+    {!selected && <p>Выберите кампанию для сохранения результата.</p>}
+    <div className="action-row">
+      <button className="action-button" disabled={!valid || !selected || saved || saving} onClick={() => {
+        if (selected) void commit(current => recordKibblesLoot(current,selected.id,id,'kibbles-'+mode,[creature, mode==='exotic'?'Экзотическая разделка · '+exoticType:'Экзотические останки · '+type].filter(Boolean).join(' · '),mode==='exotic'?'10 минут':'1 минута',new Date().toISOString(),loot,count));
+      }}>{saved ? 'Результат сохранён' : 'Подтвердить сбор'}</button>
+      {saved && <button className="quiet-button" onClick={() => { setId(crypto.randomUUID()); setRoll(''); setCheck(''); setAmount(''); }}>Новое существо</button>}
+    </div>
+  </section>;
+}

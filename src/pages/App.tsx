@@ -1,41 +1,69 @@
-import AboutPage from './AboutPage';
-import OverviewPage from './OverviewPage';
-import HarvestPage from './HarvestPage';
-import PlayerCatalogPage from './PlayerCatalogPage';
-import { useLayoutEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useLayoutEffect, useState } from 'react';
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
-import { Archive, ArrowRight, BookOpen, ChevronRight, FlaskConical, Hammer, Menu, Search, Shield, Sparkles, X } from 'lucide-react';
-import { items, materials, monsters, recipes } from '../data/demo';
-import CatalogPage from './CatalogPage';
-import DetailPage from './DetailPage';
-import InventoryPage from './InventoryPage';
-import PrivateLibraryPage from './PrivateLibraryPage';
-import WorkshopPage from './WorkshopPage';
+import { Menu } from 'lucide-react';
 import { useWorkspace } from '../storage/WorkspaceProvider';
-import type { BaseRecord } from '../types/catalog';
+import CampaignPicker from '../components/CampaignPicker';
+import OverviewPage from './OverviewPage';
 
-type Entry = BaseRecord & { section: string; kind: string; rarity?: string; challenge?: string };
-const all: Entry[] = [
-  ...items.map(x => ({ ...x, section: 'items' })),
-  ...monsters.map(x => ({ ...x, section: 'monsters' })),
-  ...materials.map(x => ({ ...x, section: 'materials', kind: x.category })),
+const GameSystemsPage = lazy(() => import('./GameSystemsPage'));
+const CampaignsPage = lazy(() => import('./CampaignsPage'));
+const AboutPage = lazy(() => import('./AboutPage'));
+const HarvestPage = lazy(() => import('./HarvestPage'));
+const PlayerCatalogPage = lazy(() => import('./PlayerCatalogPage'));
+const DetailPage = lazy(() => import('./DetailPage'));
+const InventoryPage = lazy(() => import('./InventoryPage'));
+const PrivateLibraryPage = lazy(() => import('./PrivateLibraryPage'));
+const WorkshopPage = lazy(() => import('./WorkshopPage'));
+
+const navigation = [
+  { title: 'Основное', links: [['/', 'Главная'], ['/harvest', 'Разделка и добыча'], ['/workshop', 'Мастерская'], ['/kitchen', 'Кухня'], ['/trade', 'Торговля'], ['/inventory', 'Инвентарь']] },
+  { title: 'Энциклопедия', links: [['/monsters', 'Бестиарий'], ['/items', 'Предметы и рецепты'], ['/materials', 'Материалы']] },
+  { title: 'Управление', links: [['/campaigns', 'Кампании и персонажи'], ['/systems', 'Игровые системы'], ['/library', 'Библиотека и сохранения']] },
+  { title: 'Дополнительно', links: [['/about', 'О проекте и источниках']] },
 ];
-const nav = [
-  { to: '/', label: 'Обзор', icon: BookOpen },
-  { to: '/items', label: 'Предметы', icon: Sparkles },
-  { to: '/monsters', label: 'Бестиарий', icon: Shield },
-  { to: '/materials', label: 'Материалы', icon: FlaskConical },
-  { to: '/recipes', label: 'Рецепты', icon: BookOpen },
-  { to: '/workshop', label: 'Мастерская', icon: Hammer },
-  { to: '/inventory', label: 'Инвентарь', icon: Archive },
-  { to: '/library', label: 'Личная библиотека', icon: BookOpen },
-  { to: '/about', label: 'О проекте и источниках', icon: BookOpen },
-];
-const normalize = (s: string) => s.toLocaleLowerCase('ru').replaceAll('ё', 'е');
-const label = (section: string) => section === 'items' ? 'Предмет' : section === 'monsters' ? 'Чудовище' : 'Материал';
-function EntryCard({ entry }: { entry: Entry }) { return <Link to={`/${entry.section}/${entry.id}`} className="entry-card"><span className="entry-icon">{entry.section === 'items' ? <Sparkles size={22}/> : entry.section === 'monsters' ? <Shield size={22}/> : <FlaskConical size={22}/>}</span><span className="entry-body"><span className="eyebrow">{label(entry.section)} · DEMO</span><strong>{entry.name.ru}</strong><small>{entry.name.en} · {entry.kind}</small></span><ChevronRight size={18} className="arrow"/></Link> }
-function Header({ onMenu }: { onMenu: () => void }) { return <header className="topbar"><button className="icon-button mobile-menu" onClick={onMenu} aria-label="Открыть меню"><Menu size={22}/></button><span className="topbar-path">СПРАВОЧНИК <ChevronRight size={13}/> <span>МАСТЕРСКАЯ МАСТЕРА</span></span><div className="topbar-right"><span className="demo-badge">ВЕРСИЯ 204.3</span><span className="avatar">M</span></div></header> }
-function Sidebar({ open, close }: { open: boolean; close: () => void }) { return <><div className={open ? 'scrim active' : 'scrim'} onClick={close}/><aside className={open ? 'sidebar open' : 'sidebar'}><Link to="/" className="brand" onClick={close}><span className="brand-mark">✦</span><span><strong>M4C9</strong><small>CRAFTING</small></span></Link><div className="side-caption">НАВИГАЦИЯ</div><nav>{nav.map(({ to, label: title, icon: Icon }) => <NavLink key={to} to={to} end={to === '/'} onClick={close} className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}><Icon size={19}/><span>{title}</span></NavLink>)}</nav><div className="sidebar-bottom"><div className="side-caption">M4C9 CRAFTING</div><div className="source-mini"><span className="source-dot"/> Инструменты мастера</div><p>Каталог готов к игре. Ваши кампании и запасы сохраняются в этом браузере.</p></div></aside></> }
-function Home() { const [query, setQuery] = useState(''); const results = useMemo(() => all.filter(x => normalize(`${x.name.ru} ${x.name.en ?? ''} ${x.kind}`).includes(normalize(query))).slice(0, 6), [query]); return <div className="page"><div className="heading-row"><div><div className="eyebrow gold">ИНСТРУМЕНТ МАСТЕРА · D&D 5E</div><h1>Ваш следующий<br/><em>великий артефакт</em><br/>начинается здесь.</h1><p className="lead">Найдите предмет, проследите путь к его материалам и подготовьте приключение. Правила каждого источника остаются отдельными.</p></div><div className="crest" aria-hidden="true"><div className="crest-inner">✦</div></div></div><section className="search-panel"><label htmlFor="global-search">ПОИСК ПО СПРАВОЧНИКУ</label><div className="search-box"><Search size={22}/><input id="global-search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Предмет, чудовище или материал..."/><kbd>DEMO</kbd></div><div className="search-results">{query ? (results.length ? results.map(x => <EntryCard key={x.id} entry={x}/>) : <p className="empty">Ничего не найдено. Попробуйте другое название.</p>) : <div className="search-hint"><span>Попробуйте: <button onClick={() => setQuery('лук')}>лунный лук</button>, <button onClick={() => setQuery('виверна')}>виверна</button>, <button onClick={() => setQuery('пыльца')}>пыльца</button></span><span>RU / EN поиск</span></div>}</div></section><div className="section-title"><div><span className="eyebrow gold">БЫСТРЫЙ ДОСТУП</span><h2>Откройте нужный раздел</h2></div></div><div className="tiles"><Link to="/items" className="tile"><span className="tile-icon purple"><Sparkles/></span><span><strong>Предметы</strong><small>От цели к рецепту</small></span><ArrowRight/></Link><Link to="/monsters" className="tile"><span className="tile-icon red"><Shield/></span><span><strong>Бестиарий</strong><small>От существа к добыче</small></span><ArrowRight/></Link><Link to="/materials" className="tile"><span className="tile-icon green"><FlaskConical/></span><span><strong>Материалы</strong><small>Источники и применение</small></span><ArrowRight/></Link><Link to="/recipes" className="tile"><span className="tile-icon gold-bg"><BookOpen/></span><span><strong>Рецепты</strong><small>Путь к созданию</small></span><ArrowRight/></Link></div><div className="lower-grid"><section className="panel"><div className="panel-head"><div><span className="eyebrow gold">В ЦЕНТРЕ ВНИМАНИЯ</span><h2>Избранное из базы</h2></div><Link to="/items">Все предметы <ArrowRight size={16}/></Link></div><div className="featured">{all.slice(0, 3).map(x => <EntryCard key={x.id} entry={x}/>)}</div></section><section className="panel stats"><span className="eyebrow gold">СОСТОЯНИЕ КАТАЛОГА</span><h2>Сейчас в справочнике</h2><div className="stat-row"><span>Предметы</span><strong>{items.length}</strong></div><div className="stat-row"><span>Чудовища</span><strong>{monsters.length}</strong></div><div className="stat-row"><span>Материалы</span><strong>{materials.length}</strong></div><div className="stat-row"><span>Рецепты</span><strong>{recipes.length}</strong></div><p className="note">Это демонстрационные записи. Книжные данные ещё не внесены.</p></section></div></div> }
-function ScrollToTop() { const { pathname } = useLocation(); useLayoutEffect(() => { window.scrollTo(0, 0); }, [pathname]); return null; }
-export default function App() { const [menu, setMenu] = useState(false); const { error, dismissError } = useWorkspace(); return <div className="shell"><ScrollToTop/><Sidebar open={menu} close={() => setMenu(false)}/><div className="main"><Header onMenu={() => setMenu(true)}/>{error && <div className="error-banner global-error" role="alert">{error}<button onClick={dismissError} aria-label="Закрыть сообщение">×</button></div>}<Routes><Route path="/about" element={<AboutPage/>}/><Route path="/harvest" element={<HarvestPage/>}/><Route path="/" element={<OverviewPage/>}/><Route path="/items" element={<PlayerCatalogPage key="items" section="items"/>}/><Route path="/monsters" element={<PlayerCatalogPage key="monsters" section="monsters"/>}/><Route path="/materials" element={<PlayerCatalogPage key="materials" section="materials"/>}/><Route path="/recipes" element={<PlayerCatalogPage key="recipes" section="recipes"/>}/><Route path="/library" element={<PrivateLibraryPage/>}/><Route path="/:section/:id" element={<DetailPage/>}/><Route path="/workshop" element={<WorkshopPage/>}/><Route path="/inventory" element={<InventoryPage/>}/></Routes></div></div> }
+
+export default function App() {
+  const [menu, setMenu] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return localStorage.getItem('m4c9-sidebar-collapsed') === 'true'; }
+    catch { return false; }
+  });
+  function toggleSidebar() {
+    setCollapsed(current => {
+      const next = !current;
+      try { localStorage.setItem('m4c9-sidebar-collapsed',String(next)); } catch {}
+      return next;
+    });
+  }
+  const { pathname } = useLocation();
+  const { error, dismissError } = useWorkspace();
+  useLayoutEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+
+  return <div className={collapsed ? 'shell shell-collapsed' : 'shell'}>
+    <div className={menu ? 'scrim active' : 'scrim'} onClick={() => setMenu(false)}/>
+    <aside className={menu ? 'sidebar open' : 'sidebar'} id="main-navigation">
+      <Link to="/" className="brand" onClick={() => setMenu(false)}><span className="brand-mark">✦</span><span><strong>M4C9</strong><small>CRAFTING</small></span></Link>
+      <nav aria-label="Разделы приложения">
+        {navigation.map(group => <div key={group.title}>
+          <p className="side-caption">{group.title}</p>
+          {group.links.map(([to, title]) => <NavLink key={to} to={to} end={to === '/'} onClick={() => setMenu(false)} className="nav-link">{title}</NavLink>)}
+        </div>)}
+      </nav>
+    </aside>
+    <div className="main">
+      <header className="topbar campaign-topbar">
+        <button className="icon-button mobile-menu" aria-controls="main-navigation" aria-expanded={menu} aria-label="Меню" onClick={() => setMenu(!menu)}><Menu size={22}/></button>
+        <button className="icon-button desktop-menu" aria-controls="main-navigation" aria-expanded={!collapsed} aria-label="Боковое меню" onClick={toggleSidebar}><Menu size={22}/></button>
+        <CampaignPicker compact/>
+      </header>
+      {error && <div className="error-banner global-error" role="alert">{error}<button onClick={dismissError} aria-label="Закрыть сообщение">×</button></div>}
+      <Suspense fallback={<div className="page"><p role="status">Открываем раздел…</p></div>}>
+      <Routes><Route path="/systems" element={<GameSystemsPage/>}/>
+  <Route path="/kitchen" element={<WorkshopPage key="kitchen" dedicatedActivity="cooking"/>}/>
+  <Route path="/trade" element={<WorkshopPage key="trade" dedicatedActivity="trade"/>}/>
+  <Route path="/campaigns" element={<CampaignsPage/>}/>
+<Route path="/about" element={<AboutPage/>}/><Route path="/harvest" element={<HarvestPage/>}/><Route path="/" element={<OverviewPage/>}/><Route path="/items" element={<PlayerCatalogPage key="items" section="items"/>}/><Route path="/monsters" element={<PlayerCatalogPage key="monsters" section="monsters"/>}/><Route path="/materials" element={<PlayerCatalogPage key="materials" section="materials"/>}/><Route path="/recipes" element={<PlayerCatalogPage key="recipes" section="recipes"/>}/><Route path="/library" element={<PrivateLibraryPage/>}/><Route path="/:section/:id" element={<DetailPage/>}/><Route path="/workshop" element={<WorkshopPage key="workshop"/>}/><Route path="/inventory" element={<InventoryPage/>}/></Routes>
+      </Suspense>
+    </div>
+  </div>;
+}

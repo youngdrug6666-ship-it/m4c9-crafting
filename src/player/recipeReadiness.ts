@@ -1,0 +1,64 @@
+import { isSystemEnabled, systemForBook } from '../features/gameSystems';
+import type { CampaignInventory } from '../types/catalog';
+import type { PlayerRecord } from './catalog';
+import { lineKey } from '../features/engine';
+
+export type MissingIngredient = {id?:string; name:string; unit:string; quantity:number};
+type IngredientStock = Omit<MissingIngredient,'quantity'> & {amount:number; held:number};
+
+const rulesBySource: Record<string, string> = {
+  'hamund-v1-ru': 'hamund-v1',
+  'hamund-v2-ru': 'hamund-v2',
+  'hamund-v3-ru': 'hamund-v3',
+  'kibbles-ru': 'kibbles',
+};
+
+export function rankBookIngredients(records: readonly PlayerRecord[], campaign: CampaignInventory) {
+  const stock = new Map(campaign.entries.filter(line => !line.instance).map(line => [lineKey(line), line.quantity]));
+  const helianaBases = new Map<string, number>();
+  for (const line of campaign.entries) {
+    if (line.ruleSetId === 'heliana' && line.sourceBookId === 'heliana-en-v2' &&
+        line.unit === 'шт.' && line.instance && line.quantity === 1) {
+      helianaBases.set(line.materialId, (helianaBases.get(line.materialId) ?? 0) + 1);
+    }
+  }
+  const results = records.flatMap(recipe => {
+    const system = systemForBook(recipe.source);
+    if (system && !isSystemEnabled(campaign,system)) return [];
+    if (recipe.section !== 'recipes' || recipe.blocked) return [];
+    if (recipe.enchantmentStock) {
+      const {baseIds, baseCount, variants} = recipe.enchantmentStock;
+      const baseHeld = baseIds.reduce((sum, id) => sum + (helianaBases.get(id) ?? 0), 0);
+      const options = variants.map(variant => {
+        const lines: IngredientStock[] = variant.ingredients.map(part => ({
+          id:part.id, name:part.name, unit:'шт.', amount:part.quantity,
+          held:stock.get(lineKey({materialId:part.id, ruleSetId:'heliana', sourceBookId:'heliana-en-v2', unit:'шт.'})) ?? 0,
+        }));
+        lines.push({ name:'Подходящая готовая основа', unit:'шт.', amount:baseCount, held:baseHeld });
+        return { recipe, lines, hasStock:lines.some(line => line.held > 0),
+          missing:lines.filter(line => line.amount > line.held).map(line => ({...line, quantity:line.amount - line.held})) };
+      });
+      const best = options.find(option => !option.missing.length) ?? options.find(option => option.hasStock && option.missing.length === 1)
+        ?? options.reduce<(typeof options)[number] | undefined>((best, option) => !best || option.missing.length < best.missing.length ? option : best, undefined);
+      return best ? [best] : [];
+    }
+    const ruleSetId = rulesBySource[recipe.source];
+    if (recipe.section !== 'recipes' || !ruleSetId || recipe.blocked || !recipe.ingredients?.length) return [];
+    const needs = new Map<string, IngredientStock>();
+    for (const ingredient of recipe.ingredients) {
+      if (!ingredient.unit || ingredient.quantity === undefined || !Number.isFinite(ingredient.quantity) || ingredient.quantity <= 0) return [];
+      if (ingredient.id === 'hamund-v2-cranium-rat-swarm-mind') return [];
+      const key = lineKey({materialId:ingredient.id, ruleSetId, sourceBookId:recipe.source, unit:ingredient.unit});
+      const previous = needs.get(key)?.amount ?? 0;
+      needs.set(key, { id:ingredient.id, name:ingredient.name, unit:ingredient.unit, amount:previous + ingredient.quantity, held:stock.get(key) ?? 0 });
+    }
+    const lines = [...needs.values()];
+    const missing = lines.filter(line => line.amount - line.held > 4 * Number.EPSILON * Math.max(line.amount, line.held));
+    return [{ recipe, lines, missing: missing.map(line => ({ ...line, quantity:line.amount - line.held })), hasStock:lines.some(line => line.held > 0) }];
+  });
+  return {
+    all: results,
+    ready: results.filter(row => !row.missing.length),
+    almost: results.filter(row => row.hasStock && row.missing.length === 1),
+  };
+}

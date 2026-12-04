@@ -2,6 +2,7 @@
 export function playerText(value: string): string {
   const citation = /PDF\s*(?:с\.?\s*)?\d|печатная\s*\d/i.test(value);
   const result = value
+    .replace(/Сок Зомби/g, 'Сок зомби')
     .replace(/https?:\/\/media\.wizards\.com\/\S*#page=\d+/gi, 'официальный источник')
     .replace(/(?:\s*[·,;—–]\s*)?(?:(?:EN|RU|английский|русский)\s+)?PDF\s*(?:с\.?\s*)?\d+(?:\s*[-–—,/]\s*\d+(?!\d)(?!\s*(?:зм|см|мм|ч|мин|шт\.?|фнт\.?|gp|sp|cp|lb)(?=\s|[.,;:]|$)))*(?:\s*\/\s*печатная\s*\d+)?/gi, '')
     .replace(/(?:\s*[·,;—–/]\s*)?печатная\s*\d+/gi, '')
@@ -40,6 +41,12 @@ export function playerProps(type: unknown, props: unknown) {
   const view = { ...props } as Record<string, unknown>;
   if ('children' in view) view.children = playerChildren(view.children);
   if (typeof type !== 'string') return view;
+  if (typeof view.className === 'string' && view.className.split(/\s+/).includes('rarity')) {
+    const label = (Array.isArray(view.children) ? view.children.join('') : String(view.children ?? '')).trim().toLocaleLowerCase('ru');
+    const rarities: Record<string,string> = {'обычный':'common','common':'common','необычный':'uncommon','uncommon':'uncommon','редкий':'rare','rare':'rare','очень редкий':'very-rare','very rare':'very-rare','легендарный':'legendary','legendary':'legendary','артефакт':'artifact','artifact':'artifact'};
+    if (rarities[label]) view['data-rarity'] = rarities[label];
+  }
+
   for (const key of ['title', 'aria-label', 'placeholder']) {
     if (typeof view[key] === 'string') view[key] = playerText(view[key] as string);
   }

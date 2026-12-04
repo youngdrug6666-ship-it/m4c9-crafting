@@ -49,7 +49,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     queue.current = task.then(() => undefined);
     return task;
   };
-  const selected = state.campaigns.find(x => x.id === state.selectedCampaignId);
+  const selected = state.campaigns.find(x => x.id === state.selectedCampaignId && !x.archived);
   return <Context.Provider value={{ state, selected, loading, saving, error, dismissError: () => setError(undefined), commit, replace: next => commit(() => next) }}>{children}</Context.Provider>;
 }
 export function useWorkspace() {
