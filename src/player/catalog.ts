@@ -1,3 +1,4 @@
+import {hamundCraftReference} from './hamundCraftReference';
 import { availableHelianaGatheringText } from '../publicData/library';
 import { helianaGatheringStock, helianaGatheringTerms, parseHelianaGatheringTable } from '../rulesets/helianaMundaneGathering';
 import { helianaRawMaterialLabel } from '../data/helianaLabels';
@@ -64,12 +65,12 @@ export async function loadPlayerCatalog(): Promise<{ records: PlayerRecord[]; er
   const read = async <T,>(label: string, fn: () => Promise<T>, apply: (data:T)=>void) => {
     try { apply(await fn()); } catch { errors.push(`Не удалось загрузить ${label}. Повторите открытие раздела.`); }
   };
-  const recipe = (r: {id:string;itemId?:string;name:string;bookId?:string;rarity?:string;blockedReason?:string;status?:string;priceGp?:number;hours?:number;dc?:number;tool?:string;requirementOriginal?:string;specialConditions?:readonly string[];ingredients:readonly {materialId:string;name?:string;quantity?:number;unit?:string}[]}, system:string, query:string) => {
+  const recipe = (r: {id:string;itemId?:string;name:string;bookId?:string;rarity?:string;kind?:string;profession?:string;blockedReason?:string;status?:string;priceGp?:number;hours?:number;dc?:number;tool?:string;requirementOriginal?:string;specialConditions?:readonly string[];ingredients:readonly {materialId:string;name?:string;quantity?:number;unit?:string}[]}, system:string, query:string) => {
     const source=r.bookId ?? 'kibbles-ru';
     const ingredients=r.ingredients.map(i=>({id:i.materialId,name:i.name??i.materialId,quantity:i.quantity,unit:i.unit}));
     const action=`/workshop?${new URLSearchParams({craftSystem:system,[query]:r.id})}`;
     const name=linkedRecipeDisplayName(r.id,r.name);
-    const data={name,aliases:linkedRecipeItemInfo(r.id)?.englishName, searchAliases:r.name,source,rarity:r.rarity,blocked:!!r.blockedReason||r.status==='blocked',note:[r.blockedReason,r.requirementOriginal,...(r.specialConditions??[])].filter(Boolean).join(' '),facts:[...(r.priceGp!==undefined?[{label:'Стоимость в рецепте',value:`${r.priceGp} зм`}]:[]),...(r.hours!==undefined?[{label:'Время',value:`${r.hours} ч`}]:[]),...(r.dc!==undefined?[{label:'Сложность',value:`СЛ ${r.dc}`}]:[]),...(r.tool?[{label:'Инструменты',value:r.tool}]:[])],ingredients,action};
+    const data={name,aliases:linkedRecipeItemInfo(r.id)?.englishName, searchAliases:r.name,source,rarity:r.rarity,blocked:!!r.blockedReason||r.status==='blocked',note:[r.blockedReason,r.requirementOriginal,...(r.specialConditions??[])].filter(Boolean).join(' '),facts:[...hamundCraftReference(r),...(r.priceGp!==undefined?[{label:'Стоимость в рецепте',value:`${r.priceGp} зм`}]:[]),...(r.hours!==undefined?[{label:'Время',value:`${r.hours} ч`}]:[]),...(r.dc!==undefined?[{label:'Сложность',value:`СЛ ${r.dc}`}]:[]),...(r.tool?[{label:'Инструменты',value:r.tool}]:[])],ingredients,action};
     add({...data,id:r.id,section:'recipes'});add({...data,id:(!hasRuleData()?publicItemIdentity(r.id):undefined)??r.itemId??r.id,section:'items',related:[r.id]});
     for (const i of ingredients) if(i.name!==i.id) add({id:i.id,section:'materials',name:i.name,source,unit:i.unit});
   };
