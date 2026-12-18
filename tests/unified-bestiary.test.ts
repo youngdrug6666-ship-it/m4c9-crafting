@@ -63,3 +63,20 @@ test('Все профили проверены по таблицам, подтв
  expect(profiles['hamund-v1-specter'].parts.bone[0]).toBe('excluded');
  expect(profiles['hamund-v1-ankheg'].parts.chitin[0]).toBe('confirmed');
 },30000);
+test('Быстрый расчёт Хелианы и запись дают одинаковую добычу, повтор исключён',async()=>{
+ globalThis.indexedDB=new IDBFactory();
+ installPublicRuntime();
+ const {emptyWorkspace,createCampaign}=await import('../src/features/engine');
+ const {availableHelianaHarvestText}=await import('../src/publicData/library');
+ const {parseHelianaTypeHarvest}=await import('../src/private/helianaHarvestCatalog');
+ const {confirmHelianaTypeHarvest}=await import('../src/rulesets/helianaHarvestInventory');
+ const rows=parseHelianaTypeHarvest((await availableHelianaHarvestText())!);
+ const attempt:Parameters<typeof confirmHelianaTypeHarvest>[3]={creatureName:'Анхег',creatureType:'monstrosity',size:'large',challenge:2,orderedMaterialIds:['heliana:monstrosity:chitin','heliana:monstrosity:eye'],assessment:10,carving:10,helpers:[],secondsAfterDeath:60,interrupted:false,diedOnHomePlane:true,diedInMagicCircle:false};
+ const now='2026-01-01T00:00:00Z';
+ const initial=createCampaign(emptyWorkspace(),'test','Тест');
+ const saved=confirmHelianaTypeHarvest(initial,'test','body',attempt,rows,now);
+ expect(saved.campaigns[0].entries.map(r=>r.materialId)).toEqual([attempt.orderedMaterialIds[0]]);
+ expect(confirmHelianaTypeHarvest(saved,'test','body',attempt,rows,now)).toBe(saved);
+ expect(confirmHelianaTypeHarvest(initial,'test','late',{...attempt,secondsAfterDeath:61},rows,now).campaigns[0].entries).toEqual([]);
+ expect(initial.campaigns[0].history).toHaveLength(0);
+});

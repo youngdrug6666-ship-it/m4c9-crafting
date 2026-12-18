@@ -6,7 +6,7 @@ const normalizeType=(s:string)=>s.trim().toLowerCase().replaceAll('ё','е');
 export function harvestType(label?:string){
  if(!label)return;
  const normalized=normalizeType(label);
- return Object.keys(helianaHarvestSkills).find(k=>k===normalized||normalizeType(helianaCreatureTypeLabel(k))===normalized);
+ return (Object.keys(helianaHarvestSkills) as (keyof typeof helianaHarvestSkills)[]).find(k=>k===normalized||normalizeType(helianaCreatureTypeLabel(k))===normalized);
 }
 
 // A harvested organ is evidence of anatomy only. No cross-book inventory or quantity conversion.

@@ -1,3 +1,4 @@
+import QuickHeliana from '../components/QuickHeliana';
 import CreatureAnatomy from '../components/CreatureAnatomy';
 import {anatomyStatus} from '../encyclopedia/anatomyStatus';
 import {catalogPreview} from '../encyclopedia/catalogPreview';
@@ -94,7 +95,7 @@ function creatureHarvestOptions(row: PlayerRecord) {
   const fixedSource = hasInlineHarvest(row.source) ? row.source : undefined;
   const type=harvestType(row.creatureType);
   const sizeLabel = normalize(row.size ?? '');
-  const size = sizeLabel && Object.keys(sizeLabels).find(key =>
+  const size = sizeLabel && (Object.keys(sizeLabels) as Parameters<typeof QuickHeliana>[0]["size"][]).find(key =>
     normalize(key) === sizeLabel || normalize(sizeLabels[key]) === sizeLabel);
   const [numerator, denominator = '1'] = row.challenge?.split('/') ?? [];
   const rating = numerator ? Number(numerator) / Number(denominator) : NaN;
@@ -376,6 +377,9 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
       {helianaHarvest && <Link className="quiet-button" to={'/harvest?' + helianaHarvest}>Подготовить разделку Хелианы</Link>}
       {helianaHarvest&&<details>
         <summary>Хелиана · компоненты по анатомии</summary>
+        {creatureType&&creatureSize&&<details><summary>Быстрая разделка без кампании</summary>
+         <QuickHeliana key={entry.id} donor={entry} records={records} type={creatureType} size={creatureSize} challenge={challengeNumber}/>
+        </details>}
         <CreatureAnatomy donor={entry} records={records} query={helianaHarvest}/>
       </details>}
       {kibblesHarvest && <Link className="quiet-button" to={'/harvest?' + kibblesHarvest}>Подготовить добычу по Кибблзу</Link>}
