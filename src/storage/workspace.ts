@@ -99,6 +99,12 @@ function validHelianaMeal(instance: unknown, materialId: unknown): boolean {
 }
 function validOperation(value: unknown): value is OperationRecord {
   if (!object(value)) return false;
+  if(value.harvestBody!==undefined){
+    const stamp=value.harvestBody;
+    if(value.kind!=='harvest'||!object(stamp)||typeof stamp.system!=='string'||!['hamund','heliana','kibbles'].includes(String(stamp.system))||
+      ![stamp.body,stamp.donor,stamp.method].every(x=>typeof x==='string'&&x.trim())||
+      (stamp.override!==undefined&&stamp.override!==true))return false;
+  }
   if (value.hamundV3SpellHarvest !== undefined) {
     const spell = value.hamundV3SpellHarvest;
     if (value.kind !== 'harvest' || typeof value.subjectId !== 'string' || !value.subjectId.startsWith('hamund-v3-') || !object(spell) ||

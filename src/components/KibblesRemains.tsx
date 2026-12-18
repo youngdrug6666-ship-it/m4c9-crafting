@@ -4,9 +4,10 @@ import {Link,useSearchParams} from 'react-router-dom';
 import {useWorkspace} from '../storage/WorkspaceProvider';
 import {recordKibblesLoot, kibblesRemains, remainsTypes, remainsBandLabels, parseRemainsBand} from '../rulesets/kibblesRemains';
 
-export default function KibblesRemains() {
+export default function KibblesRemains({preset}:{preset?:URLSearchParams}) {
   const {selected, state, commit, saving} = useWorkspace();
-  const [params] = useSearchParams();
+  const [search] = useSearchParams();
+  const params=preset??search;
   const creature = params.get('creature')?.trim();
   const [mode, setMode] = useState(params.get('method') === 'exotic' ? 'exotic' : 'remains');
   const [exoticType, setExoticType] = useState(() => exoticTypes.find(value => value === params.get('type')) ?? exoticTypes[0]);
@@ -31,16 +32,16 @@ export default function KibblesRemains() {
     {mode === 'remains' ? <p>Годится для существ, от которых остались только магические следы. Сбор занимает минуту и не требует проверки навыка.</p> : <p>Обычно 10 минут. Мастер подтверждает пригодность туши и навык. Для драконов и монстров используется Медицина, для конструктов и подходящей нежити — Магия, для растений — Природа. При второй разделке той же туши введите итог с учётом помехи.</p>}
     <fieldset disabled={saved || saving}>
       <legend>Существо</legend>
-      <label className="roll-field">Способ<select value={mode} onChange={e => { setMode(e.target.value); setRoll(''); setAmount(''); }}>
+      <label className="roll-field">Способ<select disabled={!!preset} value={mode} onChange={e => { setMode(e.target.value); setRoll(''); setAmount(''); }}>
         <option value="remains">Экзотические останки</option><option value="exotic">Экзотическая разделка</option>
       </select></label>
-      {mode === 'exotic' ? <label className="roll-field">Тип<select value={exoticType} onChange={e => {setAmount(''); setExoticType(exoticTypes.find(value=>value===e.target.value) ?? exoticTypes[0]);}}>
+      {mode === 'exotic' ? <label className="roll-field">Тип<select disabled={!!preset} value={exoticType} onChange={e => {setAmount(''); setExoticType(exoticTypes.find(value=>value===e.target.value) ?? exoticTypes[0]);}}>
         {exoticTypes.map(value => <option key={value}>{value}</option>)}
       </select></label> :
-      <label className="roll-field">Тип<select value={type} onChange={e => setType(e.target.value as typeof type)}>
+      <label className="roll-field">Тип<select disabled={!!preset} value={type} onChange={e => setType(e.target.value as typeof type)}>
         {remainsTypes.map(value => <option key={value}>{value}</option>)}
       </select></label>}
-      <label className="roll-field">Показатель опасности<select value={band} onChange={e => setBand(parseRemainsBand(e.target.value))}>
+      <label className="roll-field">Показатель опасности<select disabled={!!preset} value={band} onChange={e => setBand(parseRemainsBand(e.target.value))}>
         {Object.entries(remainsBandLabels).map(([value,label]) => <option key={value} value={value}>{label}</option>)}
       </select></label>
       {mode === 'exotic' && <label className="roll-field">Итог проверки · СЛ {exotic.dc}<input type="number" value={check} onChange={e => setCheck(e.target.value)}/></label>}
@@ -54,7 +55,7 @@ export default function KibblesRemains() {
       <button className="action-button" disabled={!valid || !selected || saved || saving} onClick={() => {
         if (selected) void commit(current => recordKibblesLoot(current,selected.id,id,'kibbles-'+mode,[creature, mode==='exotic'?'Экзотическая разделка · '+exoticType:'Экзотические останки · '+type].filter(Boolean).join(' · '),mode==='exotic'?'10 минут':'1 минута',new Date().toISOString(),loot,count));
       }}>{saved ? 'Результат сохранён' : 'Подтвердить сбор'}</button>
-      {saved && <button className="quiet-button" onClick={() => { setId(crypto.randomUUID()); setRoll(''); setCheck(''); setAmount(''); }}>Новое существо</button>}
+      {saved && !preset && <button className="quiet-button" onClick={() => { setId(crypto.randomUUID()); setRoll(''); setCheck(''); setAmount(''); }}>Новое существо</button>}
     </div>
   </section>;
 }

@@ -6,6 +6,7 @@ import { loadWorkspace, saveWorkspace } from './workspace';
 import {saveDiskBackup} from '../private/sessionBackup';
 
 interface WorkspaceContextValue {
+  previewOnly?: boolean;
   state: WorkspaceState;
   selected?: CampaignInventory;
   loading: boolean;
@@ -15,7 +16,7 @@ interface WorkspaceContextValue {
   commit(update: (current: WorkspaceState) => WorkspaceState): Promise<boolean>;
   replace(next: WorkspaceState): Promise<boolean>;
 }
-const Context = createContext<WorkspaceContextValue | null>(null);
+export const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<WorkspaceState>(emptyWorkspace);
   const current = useRef<WorkspaceState>(emptyWorkspace());
@@ -50,10 +51,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     return task;
   };
   const selected = state.campaigns.find(x => x.id === state.selectedCampaignId && !x.archived);
-  return <Context.Provider value={{ state, selected, loading, saving, error, dismissError: () => setError(undefined), commit, replace: next => commit(() => next) }}>{children}</Context.Provider>;
+  return <WorkspaceContext.Provider value={{ state, selected, loading, saving, error, dismissError: () => setError(undefined), commit, replace: next => commit(() => next) }}>{children}</WorkspaceContext.Provider>;
 }
 export function useWorkspace() {
-  const value = useContext(Context);
+  const value = useContext(WorkspaceContext);
   if (!value) throw new Error('WorkspaceProvider отсутствует');
   return value;
 }

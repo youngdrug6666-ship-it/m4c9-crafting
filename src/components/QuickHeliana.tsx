@@ -29,10 +29,10 @@ export default function QuickHeliana(props:Props){
  return rows?<Calculator {...props} rows={rows}/>:<p>{error||'Открываем таблицу…'}</p>;
 }
 function Calculator({donor,records,type,size,challenge,rows}:Props&{rows:Rows}){
- const {selected,commit,saving,error}=useWorkspace();
+ const {selected,commit,saving,error,previewOnly}=useWorkspace();
  const [plan,setPlan]=useState<string[]>([]),[choice,setChoice]=useState('');
  const [solo,setSolo]=useState(false),[context,setContext]=useState('');
- const [body,setBody]=useState(()=>crypto.randomUUID());
+ const [body]=useState(()=>crypto.randomUUID());
  const [result,setResult]=useState<Result>(),[notice,setNotice]=useState('');
  const procedure=helianaHarvestProcedure(type,size,solo);
  const planar=type==='celestial'||type==='fiend';
@@ -113,10 +113,9 @@ function Calculator({donor,records,type,size,challenge,rows}:Props&{rows:Rows}){
  <button className="quiet-button" onClick={()=>navigator.clipboard.writeText(loot).then(()=>setNotice('Скопировано'),()=>setNotice('Выделите список и скопируйте вручную.'))}>Скопировать добычу</button></>}
  {selected&&<button className="action-button" disabled={saving||already} onClick={async()=>{
   const ok=await commit(state=>confirmHelianaTypeHarvest(state,selected.id,body,result.attempt,rows,result.timestamp));
-  if(ok)setNotice('Результат сохранён');
- }}>{already?'Уже учтено':'Записать в кампанию · '+selected.name}</button>}
+  if(ok)setNotice('Результат учтён');
+ }}>{already?'Уже учтено':previewOnly?'Учесть в расчёте':'Записать в кампанию · '+selected.name}</button>}
  {error&&<p role="alert">{playerText(error)}</p>}
- <button className="quiet-button" onClick={()=>{reset();setBody(crypto.randomUUID());setSolo(false);setContext('');setPlan([]);setChoice('')}}>Следующее тело</button>
  </div>}
  </section>;
 }
