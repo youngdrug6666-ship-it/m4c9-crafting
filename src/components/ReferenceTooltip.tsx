@@ -3,7 +3,7 @@ import {createPortal} from 'react-dom';
 import {Info} from 'lucide-react';
 
 /** Fixed positioning keeps reference help outside clipped tables and narrow cards. */
-export default function ReferenceTooltip({label,children,card=false,linkAnchor}:{label:string;children:string|(()=>string);card?:boolean;linkAnchor?:HTMLAnchorElement}){
+export default function ReferenceTooltip({label,children,card=false,titleButton=false,linkAnchor}:{label:string;children:string|(()=>string);card?:boolean;titleButton?:boolean;linkAnchor?:HTMLAnchorElement}){
  const id=useId(),anchor=useRef<HTMLButtonElement>(null),tip=useRef<HTMLSpanElement>(null);
  const [open,setOpen]=useState(!!linkAnchor),[position,setPosition]=useState({left:8,top:8});
  useLayoutEffect(()=>{
@@ -58,11 +58,11 @@ export default function ReferenceTooltip({label,children,card=false,linkAnchor}:
   document.addEventListener('keydown',key);document.addEventListener('pointerdown',outside);
   return()=>{document.removeEventListener('m4c9:show-help',dismiss);document.removeEventListener('keydown',key);document.removeEventListener('pointerdown',outside);};
  },[open]);
- return <>{!linkAnchor&&<button ref={anchor} type="button" className="reference-info" aria-label={'Пояснение: '+label}
+ return <>{!linkAnchor&&<button ref={anchor} type="button" className={titleButton?'reference-title-help':'reference-info'} aria-label={titleButton?label:'Пояснение: '+label}
   aria-describedby={open?id:undefined} onFocus={()=>setOpen(true)} onBlur={()=>setOpen(false)}
   onPointerEnter={event=>{if(event.pointerType==='mouse')setOpen(true);}}
   onPointerLeave={event=>{if(!card&&event.pointerType==='mouse'&&document.activeElement!==anchor.current)setOpen(false);}}
-  onClick={()=>setOpen(true)}><Info size={14} aria-hidden="true"/></button>}
-  {open&&createPortal(<span id={id} role="tooltip" ref={tip} className={card||linkAnchor?'reference-tooltip catalog-tip':'reference-tooltip'} style={position}>{typeof children==='function'?children():children}</span>,document.body)}
+  onClick={()=>setOpen(true)}>{titleButton&&label}<Info size={14} aria-hidden="true"/></button>}
+  {open&&createPortal(<span id={id} role="tooltip" ref={tip} className={card||titleButton||linkAnchor?'reference-tooltip catalog-tip':'reference-tooltip'} style={position}>{typeof children==='function'?children():children}</span>,document.body)}
  </>;
 }

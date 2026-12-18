@@ -9,6 +9,8 @@ test('Предпросмотр использует каталог без кам
  const {catalogPreview}=await import('../src/encyclopedia/catalogPreview');
  const {records}=await loadPlayerCatalog();
  const get=(section:string,id:string)=>catalogPreview(records.find(r=>r.section===section&&r.id===id)!,records,s=>s);
+ const dagger=get('recipes','hamund-v1-craft-life-stealing-dagger');
+ for(const word of ['Необычный','Нужна настройка','20 на к20','5 урона','конструкт','нежить','× 2 шт'])expect(dagger).toContain(word);
  const bracers=get('items','bracers-of-defense');
  for(const word of ['хитин','эссенция','+2','настройка','Редкий'])expect(bracers).toContain(word);
  const braid=get('materials','hamund-v1-hobgoblin-captain-braid');

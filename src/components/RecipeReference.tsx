@@ -1,3 +1,4 @@
+import {catalogPreview} from '../encyclopedia/catalogPreview';
 import {ingredientOrigin,distinctRecipeNote} from '../encyclopedia/recipeDisplay';
 import {findItemDescription} from '../encyclopedia/descriptions';
 import {useState} from 'react';
@@ -20,7 +21,9 @@ export default function RecipeReference({record,records,showItem=false,standalon
  const suffix=choice?('beads' in choice?'&beads='+choice.beads:
    '&tier='+choice.tier+(choice.time?'&time='+choice.time:'')):'';
  return <article className="recipe-reference">
-  {!standalone&&<header><div><h3>{record.name}</h3><span className="recipe-source">{playerSourceName(record.source)}</span></div>
+  {!standalone&&<header><div><h3>{showItem?<ReferenceTooltip titleButton label={record.name}>{()=>catalogPreview(
+    variant?{...record,referenceVariants:[variant]}:record,records,size=>size
+   )}</ReferenceTooltip>:record.name}</h3><span className="recipe-source">{playerSourceName(record.source)}</span></div>
    {record.rarity&&!variant&&!(showItem&&findItemDescription(record.id,record.aliases,record.related)?.variantIds?.length)&&<span className="rarity">{referenceRarity(record.rarity)}</span>}</header>}
   {showItem&&<ItemPropertyDetails shownSource={standalone?undefined:record.source} key={record.id} id={record.id} englishName={record.aliases} related={record.related} compact/>}
   {variants.length>1&&<label className="reference-variant">Вариант
