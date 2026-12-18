@@ -212,6 +212,6 @@ label.roll-field{max-width:none;width:100%}.catalog-toolbar input,.catalog-toolb
 }
 .rule-diagram{margin-top:12px}.rule-diagram select{width:100%;min-width:0}.rule-diagram strong{overflow-wrap:anywhere}
 
-.recipe-reference .reference-title-help{font:inherit;text-align:left;color:inherit;padding:0;min-height:24px;border:0;background:transparent;overflow-wrap:anywhere;white-space:normal;display:inline}
-.reference-title-help svg{vertical-align:middle;margin-left:6px;color:#dfbb81}
+.recipe-reference .reference-title-help{font:inherit;text-align:left;color:inherit;padding:0;min-height:24px;border:0;background:transparent;overflow-wrap:anywhere;white-space:normal;display:inline-flex;align-items:center;max-width:100%}
+.reference-title-help svg{flex:none;margin-left:6px;color:#dfbb81}
 .reference-title-help:hover,.reference-title-help:focus-visible{color:#dfbb81}
