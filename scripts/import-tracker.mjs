@@ -1,0 +1,145 @@
+import {readFileSync as read, writeFileSync as write} from 'node:fs';
+import {join} from 'node:path';
+import {gunzipSync} from 'node:zlib';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+import {createServer} from 'vite';
+import {IDBFactory} from 'fake-indexeddb';
+
+// node scripts/import-tracker.mjs TRACKER_ROOT RUNTIME_SNAPSHOT PRIVATE_REPORT
+// Only public species metadata and anatomical evidence. No actor state or prose.
+const [root,snapshot,report]=process.argv.slice(2);
+assert(root&&snapshot&&report,'Supply tracker checkout, clean bestiary snapshot and private report path');
+const json=file=>JSON.parse(read(join(root,file),'utf8').replace(/^\uFEFF/,''));
+const hash=value=>createHash('sha256').update(value).digest('hex');
+const manifest=json('foundry-data.json');
+assert(manifest.files.every(x=>/^data\/foundry-\d+\.b64$/.test(x)));
+const bytes=gunzipSync(Buffer.from(manifest.files.map(x=>read(join(root,x),'utf8')).join(''),'base64'));
+assert.equal(hash(bytes),manifest.sha256);
+const raw=JSON.parse(bytes).monsters;
+assert.equal(raw.length,manifest.monsters);
+const exported=Object.groupBy(json('monsters_full_export.json'),m=>m.name);
+const live=JSON.parse(read(snapshot,'utf8')).rows;
+const base=live.filter(r=>!r.pack);
+const supplements=json('strahd-supplements.json').monsters;
+const sizes={tiny:'tiny',sm:'small',med:'medium',lg:'large',huge:'huge',grg:'gargantuan','средний':'medium','большой':'large','огромный':'huge','маленький':'small'};
+const types={'монстр':'monstrosity','чудовище':'monstrosity','животное':'beast','зверь':'beast','нежить':'undead','гуманоид':'humanoid','исчадие':'fiend','элементаль':'elemental','конструкт':'construct','конструкция':'construct','слизь':'ooze','великан':'giant','растение':'plant','фея':'fey','аберрация':'aberration','небожитель':'celestial','дракон':'dragon','среднее исчадье (демон)':'fiend','средний демон (оборотень)':'fiend','средний рой крошечной нежити':'undead','средний рой крошечных зверей':'beast'};
+const type=s=>types[s?.toLowerCase()]??(Object.values(types).includes(s)?s:undefined);
+const size=s=>sizes[s?.toLowerCase()]??s;
+const norm=s=>s?.toLowerCase().replace(/ +\(legacy\)$/,'').replaceAll('ё','е').replace(/[^\p{L}\p{N}]+/gu,'');
+const cr=s=>{const [a,b=1]=String(s).replace(',','.').split('/');return Number(a)/Number(b)};
+const server=await createServer({configFile:false,optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true},appType:'custom'});
+globalThis.indexedDB=new IDBFactory();
+try{
+ const runtime=await server.ssrLoadModule('/src/privateRuntime/tables.ts');runtime.installPublicRuntime();
+ const {loadPlayerCatalog}=await server.ssrLoadModule('/src/player/catalog.ts');
+ const {records,errors}=await loadPlayerCatalog();assert.deepEqual(errors,[]);
+ const craft=records.filter(r=>r.section==='monsters'&&r.source!=='tracker');
+ const nameIndex=new Map();
+ for(const c of craft)for(const text of [c.name,c.aliases]){const k=norm(text);if(!k)continue;if(!nameIndex.has(k))nameIndex.set(k,[]);nameIndex.get(k).push(c)}
+ const cards=[],byHash=new Map(),unresolved=[],ambiguous=[];
+ const variants=Object.groupBy(raw,m=>m.name);
+ for(const m of [...raw,...supplements]){
+  const extra=!m.uuid;
+  const uuid=m.uuid??'strahd-'+hash(m.name).slice(0,20);
+  let rows=extra?[m]:exported[m.name];
+  assert(rows?.length,m.name);
+  if(rows.length>1){
+   for(const test of [x=>x.cr===m.cr&&x.hp===m.hp,x=>Object.keys(m.stats).every(k=>x.stats?.[k]?.score===m.stats[k].score),x=>JSON.stringify(x.actions?.map(a=>a.name))===JSON.stringify(m.actions?.map(a=>a.name))]){
+    const matches=rows.filter(test);if(matches.length)rows=matches;
+   }
+  }
+  const unique=k=>new Set(rows.map(x=>x[k])).size===1?rows[0][k]:undefined;
+  const resolved=base.find(r=>r.uuid===uuid);
+  const originalType=unique('type')||(!extra&&variants[m.name].length===1?resolved?.type:undefined);
+  const [name,...aliases]=m.name.split(' / ');
+  const card={id:'tracker-'+uuid.split('.').at(-1),uids:[uuid],name,aliases,book:extra?m._supplementPack:m.source.book,edition:m.source?.rules,cr:m.cr,size:size(unique('size')),type:type(originalType),detail:originalType&&originalType.includes(' ')?originalType:undefined};
+  if(extra&&m.baseName&&name!==m.baseName)card.aliases.push(m.baseName);
+  if(!extra){
+   for(const alt of live.filter(r=>r.pack&&r.uuid===uuid)){
+    assert.equal(alt.cr,m.cr);card.aliases.push(alt.name);
+   }
+  }
+  // Same title alone is insufficient. Collapse only identical mechanical records.
+  const {uuid:ignored,source,...body}=m;
+  const fingerprint=hash(JSON.stringify([body,card.size,card.type,card.edition,card.book]));
+  if(byHash.has(fingerprint)){byHash.get(fingerprint).uids.push(uuid);continue}
+  byHash.set(fingerprint,card);
+  if(!card.type||!card.size||!Number.isFinite(card.cr))unresolved.push(card.id);
+  const matches=[...new Set([name,...aliases].flatMap(a=>nameIndex.get(norm(a))??[]))].filter(c=>norm(c.name)===norm(name)||aliases.some(alias=>norm(alias)&&norm(alias)===norm(c.aliases)));
+  const compatible=matches.filter(c=>card.edition==='2014'&&card.type&&type(c.creatureType)===card.type&&size(c.size)===card.size&&cr(c.challenge)===card.cr);
+  if(compatible.length===1)card.match=compatible[0].id;
+  else if(matches.length)ambiguous.push([card.id,matches.map(x=>x.id)]);
+  cards.push(card);
+ }
+ for(const [id,group] of Object.entries(Object.groupBy(cards.filter(c=>c.match),c=>c.match))){
+  if(group.length===1)continue;
+  const classic=group.filter(c=>['MM','VGM','MTF','MToF'].includes(c.book));
+  for(const c of group)if(classic.length!==1||classic[0]!==c){delete c.match;ambiguous.push([c.id,[id]])}
+ }
+ const known=new Set(cards.flatMap(c=>c.uids));
+ assert.equal(known.size,raw.length+supplements.length);
+ assert(base.every(r=>known.has(r.uuid)));
+ assert.equal(new Set(cards.map(c=>c.id)).size,cards.length);
+ const summary={tracker:live.length,raw:raw.length,extra:supplements.length,aliases:live.filter(r=>r.uuid&&r.pack).length,identical:known.size-cards.length,matched:cards.filter(r=>r.match).length,uncertain:ambiguous.length,missingMetadata:unresolved.length,craft:craft.length,total:craft.length+cards.filter(r=>!r.match).length};
+ const {anatomyEvidence,harvestType}=await server.ssrLoadModule('/src/encyclopedia/anatomy.ts');
+ const components=records.filter(r=>r.section==='materials'&&r.source==='heliana-en-v2'&&r.creatureType);
+ const tables=Object.groupBy(components,c=>c.creatureType);
+ const proof=new Map(components.map(c=>[c.id,anatomyEvidence(c,craft,records)]));
+ const byUuid=new Map(raw.map(m=>[m.uuid,m]));
+ for(const m of supplements)byUuid.set('strahd-'+hash(m.name).slice(0,20),m);
+ const attached=new Map(cards.map(c=>[c.match??c.id,c]));
+ const profiles={},counts={},exceptions=[];
+ const attackParts={'когти':'pouch-of-claws','коготь':'pouch-of-claws','щупальце':'tentacle','щупальца':'tentacle','жало':'stinger','бивни':'tusk','клюв':'beak','рога':'horn','рог':'horn','клешня':'pincer','клешни':'pincer','язык':'tongue'};
+ // Explicit animal forms only. Never infer an organ from creature type, flight, AC or damage.
+ const anatomyGroups=[
+  ['furred',/^(wolf|fox|dog|mastiff|cat|tiger|saber-toothed tiger|lion|panther|weasel|badger|bear|brown bear|black bear|polar bear|hyena|jackal|rat|rabbit|hare|boar|elk|deer|goat|mule|ox|horse|pony|draft horse|riding horse|warhorse|bat|ape|baboon|camel|mammoth|rhinoceros|bison|sheep|cow|pig|leopard|mouse|squirrel|sloth|otter|worg)$/,
+   'eye hair flesh phial-of-blood bone fat pouch-of-teeth heart liver pelt','egg pouch-of-feathers chitin beak antenna fin pincer stinger tentacle pouch-of-scales'],
+  ['bird',/^(eagle|hawk|falcon|owl|raven|vulture|chicken|goose|swan|albatross|peacock|parrot|crane|blood hawk|axe beak)$/,
+   'eye flesh phial-of-blood bone beak heart liver pouch-of-feathers','pelt hair antenna pincer chitin tentacle stinger'],
+  ['arthropod',/^(spider|wolf spider|scorpion|crab|centipede|beetle|fire beetle|wasp|ant|lobster|tick)$/,
+   'chitin','bone horn antler pouch-of-feathers tusk pelt'],
+  ['snake',/^(snake|constrictor snake|poisonous snake|venomous snake|coral snake|viper|python|cobra)$/,
+   'eye flesh phial-of-blood bone heart liver pouch-of-scales','pelt pouch-of-feathers antenna pincer chitin tentacle talon antler pouch-of-claws'],
+  ['marine',/^(killer whale|dolphin|whale|sperm whale)$/,
+   'eye flesh phial-of-blood bone fat heart liver fin','egg beak antenna pincer chitin pouch-of-feathers antler tentacle stinger'],
+ ];
+ const groups=anatomyGroups.map(([key,re,yes,no])=>({key,re,yes:new Set(yes.split(' ')),no:new Set(no.split(' '))}));
+ const alwaysAsk=new Set(['egg','poison-gland','instructions','lifespark','soul','psyche','breath-sac']);
+ for(const creature of [...craft,...cards.filter(c=>!c.match)]){
+  const card=attached.get(creature.id);
+  const t=harvestType(creature.creatureType)??card?.type;
+  const source=byUuid.get(card?.uids[0]);
+  const actions=new Set((source?.actions??[]).map(r=>attackParts[r.name?.toLowerCase()]).filter(Boolean));
+  const ghost=source?.features?.some(r=>/^Бестелесное перемещение$/i.test(r.name))&&t==='undead';
+  const skeletal=t==='undead'&&/(?:^| )скелет(?: |$)/i.test(creature.name);
+  const species=(card?.aliases[0]??(typeof creature.aliases==='string'?creature.aliases:'')).toLowerCase().replace(/ \(legacy\)$/,'').replace(/^(giant|dire|armored) /,'');
+  const group=t==='beast'?groups.find(g=>g.re.test(species)):undefined;
+  const profile={type:t,body:group?.key??(ghost?'incorporeal':skeletal?'skeletal':!t?'unknown':t),parts:{}};
+  for(const component of tables[t]??[]){
+   const key=component.id.split(':')[2];
+   const evidence=proof.get(component.id).get(creature.id);
+   let status='unknown',reason='type';
+   if(evidence){status='confirmed';reason=evidence.id}
+   else if(ghost){status=key==='ethereal-ichor'?'plausible':'excluded';reason='incorporeal'}
+   else if(skeletal){
+    status=key==='bone'?'plausible':['eye','phial-of-congealed-blood','rancid-fat','undying-flesh','undying-heart'].includes(key)?'excluded':'decision';
+    reason='skeletal';
+   }else if(actions.has(key)){status='plausible';reason='attack'}
+   else if(group?.yes.has(key)){status='plausible';reason=group.key}
+   else if(group?.no.has(key)){status='excluded';reason=group.key}
+   else if(alwaysAsk.has(key)){status='decision';reason='special'}
+   else if(t==='construct'||t==='elemental'){status='decision';reason=t}
+   profile.parts[key]=[status,reason];
+   counts[status]=(counts[status]??0)+1;
+  }
+  if(!Object.keys(profile.parts).length)exceptions.push(creature.id);
+  profiles[creature.id]=profile;
+ }
+ assert.equal(Object.keys(profiles).length,summary.total);
+ summary.anatomy=counts;summary.noTable=exceptions.length;
+ write('src/encyclopedia/anatomyProfiles.json',JSON.stringify(profiles));
+ write(report,JSON.stringify({summary,unresolved,ambiguous,exceptions},null,2));
+ write('src/encyclopedia/trackerSpecies.json',JSON.stringify(cards));
+ console.log(summary);
+}finally{await server.close()}

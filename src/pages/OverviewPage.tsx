@@ -4,7 +4,7 @@ import { groupEquivalentItems } from '../player/itemMatches';
 import RecipeReadiness from '../components/RecipeReadiness';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { loadPlayerCatalog, type PlayerRecord } from '../player/catalog';
+import { loadUnifiedCatalog, type PlayerRecord } from '../player/catalog';
 import { useWorkspace } from '../storage/WorkspaceProvider';
 import type { OperationRecord } from '../types/catalog';
 
@@ -32,7 +32,7 @@ export default function OverviewPage() {
 
   useEffect(() => {
     let active = true;
-    loadPlayerCatalog().then(result => {
+    loadUnifiedCatalog().then(result => {
       if (!active) return;
       setRecords(result.records);
       setError(result.errors.join(' '));

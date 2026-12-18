@@ -61,6 +61,7 @@ export interface PlayerRecord {
   magicSource?:MagicSource;
   creatureContext?: CreatureContext;
   componentGuide?: ComponentGuide;
+  tracker?:{uids:string[];book?:string;edition?:string;detail?:string};
   familyId?:string;
   referenceVariants?:RecipeReferenceVariant[];
   referenceUrl?:string; id: string; section: Section; name: string; aliases?: string; source: string; kind?: string;
@@ -462,3 +463,25 @@ export async function loadPlayerCatalog(): Promise<{ records: PlayerRecord[]; er
   return {records:[...records.values()],errors};
 }
 export const playerSourceName = sourceName;
+
+
+// Keep book-only inventories, recipe validation and private exports independent of tracker data.
+export async function loadUnifiedCatalog(){
+ const [catalog,{default:species}]=await Promise.all([loadPlayerCatalog(),import('../encyclopedia/trackerSpecies.json')]);
+ const index=new Map(catalog.records.filter(r=>r.section==='monsters').map(r=>[r.id,r]));
+ const fractions:Record<number,string>={0.125:'1/8',0.25:'1/4',0.5:'1/2'};
+ for(const entry of species){
+  const {id,uids,name,aliases,book,edition,detail,cr,size,type,match}=entry;
+  const previous=match?index.get(match):undefined;
+  const tracker={uids,book,edition,detail};
+  const searchAliases=[previous?.searchAliases,name,...aliases,book,detail].filter(Boolean).join(' ');
+  if(previous){
+   previous.tracker=tracker;
+   previous.searchAliases=searchAliases;
+   continue;
+  }
+  catalog.records.push({id,section:'monsters',name,source:'tracker',aliases:aliases[0],searchAliases,
+   challenge:typeof cr==='number'?fractions[cr]??String(cr):undefined,size,creatureType:type,tracker});
+ }
+ return catalog;
+}

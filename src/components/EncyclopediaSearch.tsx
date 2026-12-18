@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Link,useLocation} from 'react-router-dom';
 import {Search,X} from 'lucide-react';
-import {loadPlayerCatalog,type PlayerRecord} from '../player/catalog';
+import {loadUnifiedCatalog,type PlayerRecord} from '../player/catalog';
 import {groupEquivalentItems} from '../player/itemMatches';
 import {createCatalogSearch} from '../encyclopedia/search';
 import {searchReferenceEntries} from '../encyclopedia/referenceSearch';
@@ -17,7 +17,7 @@ export default function EncyclopediaSearch(){
  useEffect(()=>{
   if(!requested)return;
   let active=true;setLoading(true);
-  loadPlayerCatalog().then(result=>{if(active){setRecords(result.records);setError(result.errors.join(' '));}})
+  loadUnifiedCatalog().then(result=>{if(active){setRecords(result.records);setError(result.errors.join(' '));}})
    .catch(()=>{if(active)setError('Не удалось открыть справочник.');})
    .finally(()=>{if(active)setLoading(false);});
   return()=>{active=false;};

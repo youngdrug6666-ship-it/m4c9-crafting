@@ -1,10 +1,12 @@
+import CreatureAnatomy from '../components/CreatureAnatomy';
+import {anatomyStatus} from '../encyclopedia/anatomyStatus';
 import {catalogPreview} from '../encyclopedia/catalogPreview';
 import {componentVariants} from '../encyclopedia/recipeDisplay';
 import {heldHamundUse} from '../encyclopedia/heldHamundUse';
 import {HamundStorage} from '../components/HamundStorage';
 import {huntLoot,huntMaterialAction} from '../encyclopedia/huntLoot';
 import HuntLootReference from '../components/HuntLootReference';
-import {anatomyEvidence,anatomicalComponents,harvestType} from '../encyclopedia/anatomy';
+import {anatomyEvidence,harvestType} from '../encyclopedia/anatomy';
 import {KibblesBaseReferences,kibblesApplications} from '../components/KibblesBaseReferences';
 import {KibblesAcquisition} from '../components/KibblesAcquisition';
 import {exoticChecks,expeditionChecks,requiresGiant,primalEssenceId} from '../encyclopedia/kibblesAcquisition';
@@ -37,7 +39,7 @@ import {remainsBandLabels} from '../rulesets/kibblesRemains';
 import HelianaAlternativeRecipes, { LinkToHelianaRecipe } from '../components/HelianaAlternativeRecipes';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { loadPlayerCatalog, playerSourceName, type PlayerRecord } from '../player/catalog';
+import { loadUnifiedCatalog, playerSourceName, type PlayerRecord } from '../player/catalog';
 import type { Section } from '../data/catalog';
 import { dndsu2014Item, linkedRecipeItemInfo } from '../data/dndsu2014';
 import { helianaItemTypeLabel, helianaRarityLabel, helianaCreatureTypeLabel } from '../data/helianaLabels';
@@ -97,8 +99,9 @@ function creatureHarvestOptions(row: PlayerRecord) {
   const [numerator, denominator = '1'] = row.challenge?.split('/') ?? [];
   const rating = numerator ? Number(numerator) / Number(denominator) : NaN;
   const challenge = Number.isFinite(rating) && rating >= 0 ? rating : undefined;
-  const kibblesTable = fixedSource && type && challenge !== undefined ? kibblesCreatureTables[type] : undefined;
-  const essence = fixedSource && type && size && challenge !== undefined && essenceTiers.length
+  const generic = fixedSource || row.source==='tracker';
+  const kibblesTable = generic && type && challenge !== undefined ? kibblesCreatureTables[type] : undefined;
+  const essence = generic && type && size && challenge !== undefined && essenceTiers.length
     ? helianaEssenceForCr(challenge) : undefined;
   return {fixedSource, type, size, challenge, kibblesTable, essence};
 }
@@ -169,7 +172,7 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
     }
   }, [selected]);
 
-  useEffect(()=>{let active=true;setBusy(true);loadPlayerCatalog().then(data=>{if(active){setRecords(data.records);setErrors(data.errors);setBusy(false);}}).catch(()=>{if(active){setErrors(['Не удалось загрузить библиотеку.']);setBusy(false);}});return()=>{active=false;};},[section]);
+  useEffect(()=>{let active=true;setBusy(true);loadUnifiedCatalog().then(data=>{if(active){setRecords(data.records);setErrors(data.errors);setBusy(false);}}).catch(()=>{if(active){setErrors(['Не удалось загрузить библиотеку.']);setBusy(false);}});return()=>{active=false;};},[section]);
   const all=useMemo(()=>records.filter(r=>r.section===section),[records,section]);
   const {groups,representativeById}=useMemo(()=>groupEquivalentItems(records),[records]);
   const donors = useMemo(() => {
@@ -198,7 +201,7 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
           if (essenceTier && options.essence?.tier !== essenceTier) return false;
           if (harvestSystem === 'hamund' && !options.fixedSource) return false;
           if (harvestSystem === 'kibbles' && !options.kibblesTable) return false;
-          if (harvestSystem === 'heliana' && !(row.source === 'heliana-en-v2' || options.fixedSource && options.type && options.size)) return false;
+          if (harvestSystem === 'heliana' && !(row.source === 'heliana-en-v2' || (options.fixedSource || row.source==='tracker') && options.type && options.size)) return false;
         }
         if (normalize(material) && !donors.has(row.id)) return false;
       }
@@ -260,11 +263,11 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
     : [];
   const {fixedSource, type: creatureType, size: creatureSize, challenge: challengeNumber, kibblesTable, essence} =
     section === 'monsters' && entry ? creatureHarvestOptions(entry) : {};
-  const helianaHarvest = entry && fixedSource && creatureType && creatureSize
+  const helianaHarvest = entry && (fixedSource || entry.source==='tracker') && creatureType && creatureSize
     ? new URLSearchParams({source:'heliana', helianaCreature:entry.name, helianaType:creatureType,
       helianaSize:creatureSize, ...(entry.challenge ? {helianaCr:entry.challenge} : {})})
     : undefined;
-  const organs=entry&&helianaHarvest?anatomicalComponents(entry,loot,records):[];
+
   const kibblesHarvest = entry && kibblesTable && challengeNumber !== undefined
     ? new URLSearchParams({source:'kibbles', ...kibblesTable, creature:entry.name,
       band:challengeNumber < 5 ? 'low' : challengeNumber < 11 ? 'mid' : challengeNumber < 17 ? 'high' : 'epic'})
@@ -273,7 +276,7 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
     ? essenceTiers.find(tier=>entry.id==='heliana:essence:'+tier.tier) : undefined;
   const candidates = section === 'materials' && entry?.source === 'heliana-en-v2' && (entry.creatureType || requestedEssence)
     ? records.filter(row => {
-      if (row.section !== 'monsters' || !hasInlineHarvest(row.source)) return false;
+      if (row.section !== 'monsters' || (!hasInlineHarvest(row.source)&&row.source!=='tracker')) return false;
       const options = creatureHarvestOptions(row);
       return requestedEssence ? options.essence?.tier === requestedEssence.tier : options.type === entry.creatureType;
     }).sort((left,right) => left.name.localeCompare(right.name,'ru')) : [];
@@ -357,7 +360,9 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
       <ul>{entry.enchantmentMethods.map(method => <li key={method}>{method}</li>)}</ul>
       {entry.essences?.map(essence => <Link className="ref-link" key={essence.id} to={'/materials?entry='+encodeURIComponent(essence.id)}>{essence.name} · условия добычи</Link>)}
     </section>}
-    {section==='monsters'&&<HarvestReference bookId={entry.source} creatureType={entry.creatureType??(entry.source==='heliana-en-v2'?entry.kind:undefined)} size={entry.size}/>}
+    {entry.tracker&&<p className="original-name">{[entry.tracker.book,entry.tracker.edition,entry.tracker.detail].filter(Boolean).join(' · ')}</p>}
+    {entry.source==='tracker'&&<p>Индивидуальная добыча Хамунда не сопоставлена.{!creatureType?' Тип существа требует уточнения мастером.':''}</p>}
+    {section==='monsters'&&entry.source!=='tracker'&&<HarvestReference bookId={entry.source} creatureType={entry.creatureType??(entry.source==='heliana-en-v2'?entry.kind:undefined)} size={entry.size}/>}
     {(hunt||loot.length > 0) && <section className="panel reference-loot">
       <h2>Добыча</h2>
       {hunt?<HuntLootReference loot={hunt} records={records}/>:<ReferenceLoot records={loot} source={entry.source}/>}
@@ -369,13 +374,9 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
     {(helianaHarvest || kibblesHarvest) && <section className="panel stack">
       <h2>Другие способы добычи</h2>
       {helianaHarvest && <Link className="quiet-button" to={'/harvest?' + helianaHarvest}>Подготовить разделку Хелианы</Link>}
-      {helianaHarvest&&organs.length>0&&<details>
-        <summary>Компоненты Хелианы по анатомии · {organs.length}</summary>
-        <p>Наличие части тела подтверждает добыча Хамунда. Проверьте пригодность и количество по правилам Хелианы. Запасы двух систем учитываются отдельно.</p>
-        {organs.map(part=><div className="workshop-need anatomy-action" key={part.id}>
-          <Link className="text-link" to={'/materials?entry='+encodeURIComponent(part.id)}>{part.name}</Link>
-          <Link className="text-link" to={'/harvest?'+helianaHarvest+'&helianaComponent='+encodeURIComponent(part.id.split(':')[2])}>Выбрать для сбора</Link>
-        </div>)}
+      {helianaHarvest&&<details>
+        <summary>Хелиана · компоненты по анатомии</summary>
+        <CreatureAnatomy donor={entry} records={records} query={helianaHarvest}/>
       </details>}
       {kibblesHarvest && <Link className="quiet-button" to={'/harvest?' + kibblesHarvest}>Подготовить добычу по Кибблзу</Link>}
       <p>Перед сбором проверьте состояние туши и применимость выбранного способа.</p>
@@ -559,7 +560,8 @@ function DonorList({entry,candidates,records,tier}:{entry:PlayerRecord;candidate
  const evidence=anatomyEvidence(entry,candidates,records);
  const groups=tier?[{label:'Существа подходящего ПО',list:candidates,known:false}]:[
   {label:'Анатомия подтверждена',list:candidates.filter(r=>evidence.has(r.id)),known:true},
-  {label:'Только совпадение типа · решает мастер',list:candidates.filter(r=>!evidence.has(r.id)),known:false}
+  {label:'Есть основания · проверьте наличие',list:candidates.filter(r=>anatomyStatus(r,entry)?.status==='plausible'),known:false},
+  {label:'Только совпадение типа · решает мастер',list:candidates.filter(r=>!evidence.has(r.id)&&!['excluded','plausible'].includes(anatomyStatus(r,entry)?.status??'')),known:false}
  ];
  return <>{groups.map(({label,list,known})=>list.length>0&&<details key={label} open={known||undefined}>
   <summary>{label} · {list.length}</summary>
