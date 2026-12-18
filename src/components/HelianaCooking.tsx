@@ -1,3 +1,6 @@
+import {ingredientLabels,essenceLabels,dishLabels} from '../data/helianaCookingLabels';
+import {referenceEffectText} from '../encyclopedia/referenceText';
+export {dishLabels} from '../data/helianaCookingLabels';
 import {helianaFoodEffect} from '../rulesets/helianaFoodEffects';
 import {helianaBossMealEffect} from '../rulesets/helianaCooking';
 import {availableHelianaHarvestText as loadHelianaHarvestText} from '../publicData/library';
@@ -115,10 +118,10 @@ export default function HelianaCooking({ dishId, expanded=false }: {dishId?:stri
       <p>Справочный расчёт без расхода запасов. При успешном приготовлении эффект зависит от типа каждого компонента и эссенции. Немагическая замена не даёт эффекта. Приём пищи — 10 минут; эффект — 8 часов.</p>
       <label className="roll-field">Эссенция для справочного расчёта<select value={previewTier} onChange={event=>setPreviewTier(Number(event.target.value))}>{helianaCookingTiers.map((tier,position)=><option value={position} key={tier}>{essenceLabels[tier]}</option>)}</select></label>
       {dish.slots.map((slot,position)=>{
-        if(position===0 && dish.boss) return <p key={position}>{helianaBossMealEffect(dish,helianaCookingTiers[previewTier]) ?? 'Особый эффект описан в условиях охоты.'}</p>;
+        if(position===0 && dish.boss) return <p key={position}>{referenceEffectText(helianaBossMealEffect(dish,helianaCookingTiers[previewTier]) ?? 'Особый эффект описан в условиях охоты.')}</p>;
         const ingredient=rows.find(row=>row.materialId===previewIngredients[position]);
         const effect=ingredient && helianaFoodEffect(slot,ingredient.creatureType,previewTier);
-        return <div key={position} className="stack"><label className="roll-field">{ingredientLabels[slot]}<select value={previewIngredients[position] ?? ''} onChange={event=>setPreviewIngredients(current=>({...current,[position]:event.target.value}))}><option value="">Немагическая замена</option>{rows.filter(row=>helianaEdibleKind(row)===slot).map(row=><option key={row.materialId} value={row.materialId}>{helianaComponentLabel(row.name)} · {helianaCreatureTypeLabel(row.creatureType)}</option>)}</select></label><p>{effect?.description ?? (ingredient ? 'Для этого сочетания отдельный эффект не установлен.' : 'Без магического эффекта.')}</p></div>;
+        return <div key={position} className="stack"><label className="roll-field">{ingredientLabels[slot]}<select value={previewIngredients[position] ?? ''} onChange={event=>setPreviewIngredients(current=>({...current,[position]:event.target.value}))}><option value="">Немагическая замена</option>{rows.filter(row=>helianaEdibleKind(row)===slot).map(row=><option key={row.materialId} value={row.materialId}>{helianaComponentLabel(row.name)} · {helianaCreatureTypeLabel(row.creatureType)}</option>)}</select></label><p>{referenceEffectText(effect?.description ?? (ingredient ? 'Для этого сочетания отдельный эффект не установлен.' : 'Без магического эффекта.'))}</p></div>;
       })}
     </details>
     {!rows.length && <p>Не удалось открыть список компонентов. Проверьте доступность источника в библиотеке.</p>}
@@ -193,6 +196,3 @@ export default function HelianaCooking({ dishId, expanded=false }: {dishId?:stri
     {message && <p role="status">{message}</p>}
   </details>;
 }
-const ingredientLabels = privateTable<{ blood: string; bone: string; brain: string; egg: string; eye: string; fat: string; flesh: string; heart: string; liver: string; spice: string; }>("src/components/HelianaCooking.tsx#ingredientLabels@9de8dfffbaeb");
-const essenceLabels = privateTable<{ frail: string; robust: string; potent: string; mythic: string; }>("src/components/HelianaCooking.tsx#essenceLabels@a4a00c5ffe23");
-export const dishLabels: Readonly<Partial<Record<string, string>>> = privateTable<Readonly<Partial<Record<string, string>>>>("src/components/HelianaCooking.tsx#dishLabels@9d99beaae7c7");

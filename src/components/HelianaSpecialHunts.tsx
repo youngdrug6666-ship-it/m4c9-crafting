@@ -68,7 +68,7 @@ export default function HelianaSpecialHunts({ typeCatalog }: { typeCatalog: NonN
     }}>{Object.entries(helianaSpecialHunts).map(([id, row]) => <option key={id} value={id}>{row.name}</option>)}</select></label>
     <p>PDF {table.pdf}{privateTable<string>("src/components/HelianaSpecialHunts.tsx#text@517a9dd7e5120847")}</p>
     {requestedParts.length > 0 && <p>
-      Для рецепта: {requestedParts.map(part => `${helianaComponentLabel(part.replaceAll('-', ' '))} (СЛ ${choices.get(part)?.[0]})`).join(', ')}
+      Из ссылки на сбор: {requestedParts.map(part => `${helianaComponentLabel(part.replaceAll('-', ' '))} (СЛ ${choices.get(part)?.[0]})`).join(', ')}
     </p>}
     {hunt === 'pygmy-rakshasa' && <p>Ошейник сохраняет тело ракшаса для разделки. <Link
       to="/harvest?helianaTrophy=collar-of-the-cat#heliana-loose-trophies">Записать готовый Collar of the Cat</Link>.</p>}
@@ -90,11 +90,11 @@ export default function HelianaSpecialHunts({ typeCatalog }: { typeCatalog: NonN
       </select></label>
       {variant?.huntCr !== undefined && <p>Описание охоты указывает ПО {variant.huntCr}; статблок — {variant.cr}.</p>}
       {procedure && <p>Время разделки: {procedure.minutes} мин · Навык: {helianaCheckLabel(procedure.assessment.skill)}.</p>}
-      <details><summary>Выбрать компоненты</summary><div className="component-choices">{[...choices].map(([id, [difficulty, maximum]]) => <button key={id} type="button"
+      <details open={requestedParts.length>0||undefined}><summary>Выбрать компоненты</summary><div className="component-choices">{[...choices].sort(([a],[b])=>Number(requestedParts.includes(b))-Number(requestedParts.includes(a))).map(([id, [difficulty, maximum]]) => <button key={id} type="button"
         disabled={busy || (maximum !== null && parts.filter(part => part === id).length >= maximum)}
-        onClick={() => setParts([...parts, id])}>{helianaComponentLabel(generic.find(row => row.materialId === id)?.name ?? id.replaceAll('-', ' '))} · СЛ {difficulty}</button>)}</div></details>
+        onClick={() => setParts([...parts, id])}>{requestedParts.includes(id)?'Добавить в очередь · ':''}{helianaComponentLabel(generic.find(row => row.materialId === id)?.name ?? id.replaceAll('-', ' '))} · СЛ {difficulty}</button>)}</div></details>
       {essence && <button type="button" disabled={parts.includes('essence') || busy}
-        onClick={() => setParts([...parts, 'essence'])}>{helianaComponentLabel(essence.name)} · СЛ {essence.componentDc}</button>}
+        onClick={() => setParts([...parts, 'essence'])}>{hunt===openedHunt&&essence.materialId==='heliana:essence:'+params.get('helianaEssence')?'Добавить в очередь · ':''}{helianaComponentLabel(essence.name)} · СЛ {essence.componentDc}</button>}
       <ol>{parts.map((id, index) => {
         const rule = choices.get(id);
         const difficulty = id === 'essence' ? essence?.componentDc : rule?.[0];

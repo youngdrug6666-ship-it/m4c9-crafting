@@ -26,7 +26,15 @@ export default function HelianaBroodmotherHarvest({ typeCatalog }: { typeCatalog
   const [notice, setNotice] = useState('');
   const [preview, setPreview] = useState<ReturnType<typeof resolveHelianaBroodmotherHarvest>>();
   const [plan, setPlan] = useState<Attempt['orderedParts']>([]);
-  const [part, setPart] = useState<Attempt['orderedParts'][number]>('eye');
+  const fromBrood=params.get('helianaHunt')==='broodmother';
+  const requested=fromBrood?params.get('helianaPart'):null;
+  const tier=fromBrood?params.get('helianaEssence'):null;
+  const [part, setPart] = useState<Attempt['orderedParts'][number]>(()=>{
+    if(requested&&Object.hasOwn(options,requested))return requested as keyof typeof options;
+    if(tier&&level!==5&&[false,...(level===17?[true]:[])].some(active=>
+      helianaBroodmotherEssence(level,active)?.materialId==='heliana:essence:'+tier))return 'essence';
+    return 'eye';
+  });
   const essence = helianaBroodmotherEssence(level, mythic);
   const generic = helianaBroodmotherGenericParts(typeCatalog);
   const labels = new Map<string, string>([
@@ -84,9 +92,11 @@ export default function HelianaBroodmotherHarvest({ typeCatalog }: { typeCatalog
       }}><option>5</option><option>11</option><option>17</option></select></label>
       <label><input type="checkbox" checked={rotten} onChange={event => setRotten(event.target.checked)}/> Первая, уже сгнившая туша</label>
       {!rotten && <>
+        {requested==='detached-eye'&&<p className="note">Отделённый глаз забирают отдельно. Отметьте его ниже, если хотите забрать. В очередь разделки добавлять его не нужно.</p>}
         <label><input type="checkbox" name="detached"/> Забрать отделившийся глаз · СЛ 0</label>
         {level === 17 && <label><input type="checkbox" checked={mythic}
           onChange={event => setMythic(event.target.checked)}/> Мифическая черта активировалась</label>}
+        {part==='essence'&&tier&&essence?.materialId!=='heliana:essence:'+tier&&<p className="note" role="status">При выбранных условиях получается другая эссенция. Укажите, сработала ли мифическая черта в этой охоте.</p>}
         <label className="roll-field">Компонент<select value={part} onChange={event => setPart(event.target.value as typeof part)}>
           {[...labels].map(([id, label]) => <option key={id} value={id}>{label}</option>)}
         </select></label>

@@ -36,7 +36,8 @@ export default function HamundV2Appraisal({ volume = 2, onHarvestAdvantage, know
     {volume===3&&<p>{privateTable<string>("src/components/HamundV2Appraisal.tsx#text@41bd23e9312cdb55")}</p>}
     {volume===2&&<label className="checkbox-label"><input type="checkbox" checked={magic} onChange={e=>setMagic(e.target.checked)}/>На тушу применено Выявление Уязвимостей · PDF87</label>}
     {!magic&&<>
-      <p>Оценка занимает одну минуту.{volume===2?' Справочник Хамунда даёт преимущество на оценку (PDF85).':''}</p>
+      {/* Volume II RU5 explicitly gives 1 minute; Volume III original EN5 leaves it unspecified. */}
+      <p>{volume===3?'Длительность оценки в общем правиле не указана.':'Оценка занимает одну минуту. Справочник Хамунда даёт преимущество на оценку (PDF85).'}</p>
       {volume===3&&<label className="checkbox-label">
         <input type="checkbox" checked={usingHandbook} onChange={e=>{setUsingHandbook(e.target.checked);setTotal('');onHarvestAdvantage?.(false);}}/>
         Оценщик использует Справочник Хамунда · PDF133

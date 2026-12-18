@@ -1,11 +1,12 @@
 /** Display-only projection. Source strings, forms, identifiers and stored records are untouched. */
 export function playerText(value: string): string {
-  const citation = /PDF\s*(?:с\.?\s*)?\d|печатная\s*\d/i.test(value);
+  const citation = /PDF\s*(?:с\.?\s*)?\d|печатная\s*(?:с\.\s*)?\d/i.test(value);
   const result = value
+    .replace(/\b[1-9]\d{0,2}(?:,\d{3})+(?=\s+зм(?:\s|[.,;:)]|$))/g, price=>price.replaceAll(',', ' '))
     .replace(/Сок Зомби/g, 'Сок зомби')
     .replace(/https?:\/\/media\.wizards\.com\/\S*#page=\d+/gi, 'официальный источник')
-    .replace(/(?:\s*[·,;—–]\s*)?(?:(?:EN|RU|английский|русский)\s+)?PDF\s*(?:с\.?\s*)?\d+(?:\s*[-–—,/]\s*\d+(?!\d)(?!\s*(?:зм|см|мм|ч|мин|шт\.?|фнт\.?|gp|sp|cp|lb)(?=\s|[.,;:]|$)))*(?:\s*\/\s*печатная\s*\d+)?/gi, '')
-    .replace(/(?:\s*[·,;—–/]\s*)?печатная\s*\d+/gi, '')
+    .replace(/(?:\s*[·,;—–]\s*)?(?:(?:EN|RU|английский|русский)\s+)?PDF\s*(?:с\.?\s*)?\d+(?:\s*[-–—,/]\s*\d+(?!\d)(?!\s*(?:зм|см|мм|ч|мин|шт\.?|фнт\.?|gp|sp|cp|lb)(?=\s|[.,;:]|$)))*(?:\s*\/\s*печатная\s*(?:с\.\s*)?\d+)?/gi, '')
+    .replace(/(?:\s*[·,;—–/]\s*)?печатная\s*(?:с\.\s*)?\d+/gi, '')
     .replace(/\b(?:source-verified|source_verified)\b/g, 'проверено')
     .replace(/dnd\.su(?:\s*(?:5e14|2014))?/gi, 'справочник')
     .replace(/(?:Сопоставление|Проверка)\s+(?:русской\s+)?терминологии[^.!?]*(?:[.!?]|$)/gi, '')

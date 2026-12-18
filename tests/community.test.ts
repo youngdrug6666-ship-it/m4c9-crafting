@@ -6,9 +6,9 @@ it('starts with a real public crafting catalog rather than demo records',async()
  const {loadPlayerCatalog}=await import('../src/player/catalog');globalThis.indexedDB=new IDBFactory();
  const {records,errors}=await loadPlayerCatalog();expect(errors).toEqual([]);
  expect(records.filter(r=>r.section==='recipes')).toHaveLength(1615);
- expect(records.filter(r=>r.section==='materials')).toHaveLength(2209);
+ expect(records.filter(r=>r.section==='materials')).toHaveLength(2243);
  expect(records.find(r=>r.section==='materials'&&r.id==='heliana:raw:mithral-ore')?.action).toBe('/workshop?activity=processing&helianaResource=mithral');
- expect(records.filter(r=>r.section==='monsters')).toHaveLength(555);
+ expect(records.filter(r=>r.section==='monsters')).toHaveLength(569);
  const ankheg = records.find(row => row.section === 'monsters' && row.id === 'hamund-v1-ankheg');
  expect(ankheg).toMatchObject({aliases:'ankheg', source:'hamund-v1-ru', referenceUrl:expect.stringContaining('ankheg/')});
  expect(records.some(r=>r.id.startsWith('demo-'))).toBe(false);expect(hasPrivateLibrary()).toBe(false);expect(hasRuleData()).toBe(true);

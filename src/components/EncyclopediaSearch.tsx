@@ -1,0 +1,61 @@
+import {useEffect,useMemo,useRef,useState} from 'react';
+import {Link,useLocation} from 'react-router-dom';
+import {Search,X} from 'lucide-react';
+import {loadPlayerCatalog,type PlayerRecord} from '../player/catalog';
+import {groupEquivalentItems} from '../player/itemMatches';
+import {createCatalogSearch} from '../encyclopedia/search';
+import {searchReferenceEntries} from '../encyclopedia/referenceSearch';
+
+const sections=[['monsters','Существа'],['items','Предметы'],['materials','Материалы']] as const;
+export default function EncyclopediaSearch(){
+ const [query,setQuery]=useState(''),[open,setOpen]=useState(false);
+ const [records,setRecords]=useState<PlayerRecord[]>([]),[loading,setLoading]=useState(false),[error,setError]=useState('');
+ const [requested,setRequested]=useState(false);
+ const root=useRef<HTMLDivElement>(null),input=useRef<HTMLInputElement>(null);
+ const location=useLocation();
+ useEffect(()=>{setOpen(false);setQuery('');},[location.key]);
+ useEffect(()=>{
+  if(!requested)return;
+  let active=true;setLoading(true);
+  loadPlayerCatalog().then(result=>{if(active){setRecords(result.records);setError(result.errors.join(' '));}})
+   .catch(()=>{if(active)setError('Не удалось открыть справочник.');})
+   .finally(()=>{if(active)setLoading(false);});
+  return()=>{active=false;};
+ },[requested]);
+ useEffect(()=>{
+  const outside=(event:PointerEvent)=>{if(!root.current?.contains(event.target as Node))setOpen(false);};
+  document.addEventListener('pointerdown',outside);return()=>document.removeEventListener('pointerdown',outside);
+ },[]);
+ const search=useMemo(()=>createCatalogSearch(records),[records]);
+ const {representativeById}=useMemo(()=>groupEquivalentItems(records),[records]);
+ const found=useMemo(()=>query.trim()?search(query):[],[search,query]);
+ const extra=useMemo(()=>searchReferenceEntries(query),[query]);
+ const visible=sections.map(([section,label])=>{
+  const seen=new Set<string>();
+  const matches=found.filter(row=>row.record.section===section).flatMap(({record})=>{
+   const id=section==='items'?representativeById.get(record.id)??record.id:record.id;
+   if(seen.has(id))return [];seen.add(id);
+   return [record];
+  });
+  return {section,label,matches};
+ });
+ return <div className="encyclopedia-search" ref={root} onKeyDown={event=>{
+  if(event.key==='Escape'){event.preventDefault();setOpen(false);input.current?.focus();event.stopPropagation();}
+ }}>
+  <div className="encyclopedia-search-field"><Search size={17} aria-hidden="true"/>
+   <input ref={input} type="search" aria-label="Поиск по справочнику" placeholder="Поиск по справочнику"
+    value={query} onFocus={()=>{setRequested(true);setOpen(true);}} onChange={event=>{setRequested(true);setQuery(event.target.value);setOpen(true);}}
+    aria-expanded={open&&!!query.trim()} aria-controls="encyclopedia-search-results"/>
+   {query&&<button type="button" className="icon-button" aria-label="Очистить поиск" onClick={()=>{setQuery('');input.current?.focus();}}><X size={15}/></button>}
+  </div>
+  {open&&query.trim()&&<div id="encyclopedia-search-results" className="encyclopedia-search-results" aria-label="Результаты поиска">
+   {loading?<p role="status">Открываем справочник…</p>:!found.length&&!extra.length&&<p role="status">Ничего не найдено.</p>}
+   {visible.filter(group=>group.matches.length).map(group=><section key={group.section}>
+    <h2>{group.label}</h2>{group.matches.slice(0,5).map(record=><Link key={record.id} to={'/'+group.section+'?entry='+encodeURIComponent(record.id)}>{record.name}</Link>)}
+   </section>)}
+   {(['dishes','rules'] as const).map(group=>extra.some(row=>row.group===group)&&<section key={group}><h2>{group==='dishes'?'Блюда':'Правила'}</h2>
+    {extra.filter(row=>row.group===group).slice(0,5).map(row=><Link key={row.id} to={row.url}>{row.name}</Link>)}</section>)}
+   {error&&<p role="alert">{error}</p>}
+  </div>}
+ </div>;
+}

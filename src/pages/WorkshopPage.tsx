@@ -24,6 +24,8 @@ export default function WorkshopPage({ dedicatedActivity }: { dedicatedActivity?
   useEffect(()=>setOffer(undefined),[selected?.id]);
   const [params, setParams] = useSearchParams();
   const requestedActivity = params.get('activity');
+  const requestedRecipe=params.get('helianaRecipe');
+  const broodRecipe=requestedRecipe==='broodslinger'||requestedRecipe==='tome-of-living-memories'?requestedRecipe:undefined;
   const activity = dedicatedActivity ?? (
     requestedActivity === 'processing' || requestedActivity === 'cooking' ||
     requestedActivity === 'trade' || requestedActivity === 'heliana' || requestedActivity === 'books'
@@ -47,7 +49,11 @@ export default function WorkshopPage({ dedicatedActivity }: { dedicatedActivity?
   async function confirm() { if (!recipe || !result || !selected || saved || result.outcome === 'incomplete') return; await commit(current => applyCraft(current, selected.id, sessionId, recipe, result, { materials }, new Date().toISOString())); }
   return <div className="page workshop-surface"><span className="eyebrow gold">{dedicatedActivity ? null : 'Создание и обработка'}</span><h1 className="page-title">{dedicatedActivity === 'cooking' ? 'Кухня' : dedicatedActivity === 'trade' ? 'Торговля' : 'Мастерская'}</h1>{!dedicatedActivity && <p className="lead narrow">Проверьте материалы, условия и броски.</p>}
     {!dedicatedActivity && <label className="roll-field">Занятие<select value={activity} onChange={event=>setParams({activity:event.target.value})}><option value="books">Изготовление · Хамунд и Кибблз</option><option value="heliana">Изготовление и зачарование · Heliana</option><option value="processing">Материалы, обработка и разбор</option><option value="cooking">Кулинария</option><option value="trade">Торговля</option></select></label>}
-    {!hasRuleData()&&activity!=='books'&&<PrivateSourceNotice/>}{activity==='books'&&<BookWorkshop/>}<SystemAccess system={activity==='books'?undefined:'heliana'}>{hasRuleData()&&activity==='heliana'&&<><HelianaRecipeCatalog/><details className="panel"><summary>Особые предметы Праматери</summary><HelianaBroodmotherWorkshop/></details><details className="panel"><summary>Совместная работа</summary><HelianaLabor/></details></>}
+    {!hasRuleData()&&activity!=='books'&&<PrivateSourceNotice/>}{activity==='books'&&<BookWorkshop/>}<SystemAccess system={activity==='books'?undefined:'heliana'}>{hasRuleData()&&activity==='heliana'&&<>
+      {broodRecipe&&<HelianaBroodmotherWorkshop key={params.toString()} initialRecipe={broodRecipe} tier={params.get('tier')} time={params.get('time')}/>}
+      <HelianaRecipeCatalog/>
+      {!broodRecipe&&<details className="panel"><summary>Особые предметы Праматери</summary><HelianaBroodmotherWorkshop/></details>}
+      <details className="panel"><summary>Совместная работа</summary><HelianaLabor/></details></>}
     {hasRuleData()&&activity==='processing'&&<><HelianaWorkshop/><details className="panel"><summary>Установка вставок</summary><HelianaSocketing/></details><details className="panel"><summary>Разбор и извлечение эссенций</summary><HelianaEssenceSalvage/></details></>}{hasRuleData()&&activity==='cooking'&&<HelianaCooking key={params.get('dish') ?? 'kitchen'} dishId={params.get('dish') ?? undefined} expanded={dedicatedActivity==='cooking'}/>}{hasRuleData()&&activity==='trade'&&<HelianaTrade key={selected?.id} onOffer={setOffer} expanded={dedicatedActivity==='trade'}/>}</SystemAccess>{activity==='trade'&&<MaterialTrade returnRecipe={params.get('recipe')??undefined} key={(selected?.id??'')+':'+(params.get('material')??'')+':'+(params.get('quantity')??'')} initialQuantity={params.get('quantity')??undefined} offer={offer} materialId={params.get('material')??undefined}/>}
     {!dedicatedActivity && params.has('recipe') && recipe?.origin === 'demo' && <details className="panel" open><summary>DEMO-мастерская · демонстрационные данные</summary>
     <label className="mobile-recipe-select"><span>РЕЦЕПТ</span><select value={recipeId} onChange={e => choose(e.target.value)}>{recipes.map(x => <option key={x.id} value={x.id}>{x.name.ru}</option>)}</select></label>

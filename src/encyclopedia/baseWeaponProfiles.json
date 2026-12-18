@@ -1,0 +1,1358 @@
+[
+  {
+    "id": "club",
+    "name": "Дубинка",
+    "englishName": "Club",
+    "category": "simple-melee",
+    "purchasePrice": {
+      "amount": 1,
+      "currency": "sp"
+    },
+    "damage": "1d4",
+    "damageType": "bludgeoning",
+    "weightLb": 2,
+    "properties": [
+      "light"
+    ],
+    "normalRangeFt": null,
+    "longRangeFt": null,
+    "versatileDamage": null,
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "dagger",
+    "name": "Кинжал",
+    "englishName": "Dagger",
+    "category": "simple-melee",
+    "purchasePrice": {
+      "amount": 2,
+      "currency": "gp"
+    },
+    "damage": "1d4",
+    "damageType": "piercing",
+    "weightLb": 1,
+    "properties": [
+      "finesse",
+      "light",
+      "thrown"
+    ],
+    "normalRangeFt": 20,
+    "longRangeFt": 60,
+    "versatileDamage": null,
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "greatclub",
+    "name": "Палица",
+    "englishName": "Greatclub",
+    "category": "simple-melee",
+    "purchasePrice": {
+      "amount": 2,
+      "currency": "sp"
+    },
+    "damage": "1d8",
+    "damageType": "bludgeoning",
+    "weightLb": 10,
+    "properties": [
+      "two-handed"
+    ],
+    "normalRangeFt": null,
+    "longRangeFt": null,
+    "versatileDamage": null,
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "handaxe",
+    "name": "Ручной топор",
+    "englishName": "Handaxe",
+    "category": "simple-melee",
+    "purchasePrice": {
+      "amount": 5,
+      "currency": "gp"
+    },
+    "damage": "1d6",
+    "damageType": "slashing",
+    "weightLb": 2,
+    "properties": [
+      "light",
+      "thrown"
+    ],
+    "normalRangeFt": 20,
+    "longRangeFt": 60,
+    "versatileDamage": null,
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "javelin",
+    "name": "Метательное копьё",
+    "englishName": "Javelin",
+    "category": "simple-melee",
+    "purchasePrice": {
+      "amount": 5,
+      "currency": "sp"
+    },
+    "damage": "1d6",
+    "damageType": "piercing",
+    "weightLb": 2,
+    "properties": [
+      "thrown"
+    ],
+    "normalRangeFt": 30,
+    "longRangeFt": 120,
+    "versatileDamage": null,
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "light-hammer",
+    "name": "Лёгкий молот",
+    "englishName": "Light hammer",
+    "category": "simple-melee",
+    "purchasePrice": {
+      "amount": 2,
+      "currency": "gp"
+    },
+    "damage": "1d4",
+    "damageType": "bludgeoning",
+    "weightLb": 2,
+    "properties": [
+      "light",
+      "thrown"
+    ],
+    "normalRangeFt": 20,
+    "longRangeFt": 60,
+    "versatileDamage": null,
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "mace",
+    "name": "Булава",
+    "englishName": "Mace",
+    "category": "simple-melee",
+    "purchasePrice": {
+      "amount": 5,
+      "currency": "gp"
+    },
+    "damage": "1d6",
+    "damageType": "bludgeoning",
+    "weightLb": 4,
+    "properties": [],
+    "normalRangeFt": null,
+    "longRangeFt": null,
+    "versatileDamage": null,
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "quarterstaff",
+    "name": "Боевой посох",
+    "englishName": "Quarterstaff",
+    "category": "simple-melee",
+    "purchasePrice": {
+      "amount": 2,
+      "currency": "sp"
+    },
+    "damage": "1d6",
+    "damageType": "bludgeoning",
+    "weightLb": 4,
+    "properties": [
+      "versatile"
+    ],
+    "normalRangeFt": null,
+    "longRangeFt": null,
+    "versatileDamage": "1d8",
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "sickle",
+    "name": "Серп",
+    "englishName": "Sickle",
+    "category": "simple-melee",
+    "purchasePrice": {
+      "amount": 1,
+      "currency": "gp"
+    },
+    "damage": "1d4",
+    "damageType": "slashing",
+    "weightLb": 2,
+    "properties": [
+      "light"
+    ],
+    "normalRangeFt": null,
+    "longRangeFt": null,
+    "versatileDamage": null,
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "spear",
+    "name": "Копьё",
+    "englishName": "Spear",
+    "category": "simple-melee",
+    "purchasePrice": {
+      "amount": 1,
+      "currency": "gp"
+    },
+    "damage": "1d6",
+    "damageType": "piercing",
+    "weightLb": 3,
+    "properties": [
+      "thrown",
+      "versatile"
+    ],
+    "normalRangeFt": 20,
+    "longRangeFt": 60,
+    "versatileDamage": "1d8",
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "light-crossbow",
+    "name": "Лёгкий арбалет",
+    "englishName": "Crossbow, light",
+    "category": "simple-ranged",
+    "purchasePrice": {
+      "amount": 25,
+      "currency": "gp"
+    },
+    "damage": "1d8",
+    "damageType": "piercing",
+    "weightLb": 5,
+    "properties": [
+      "ammunition",
+      "loading",
+      "two-handed"
+    ],
+    "normalRangeFt": 80,
+    "longRangeFt": 320,
+    "versatileDamage": null,
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "dart",
+    "name": "Дротик",
+    "englishName": "Dart",
+    "category": "simple-ranged",
+    "purchasePrice": {
+      "amount": 5,
+      "currency": "cp"
+    },
+    "damage": "1d4",
+    "damageType": "piercing",
+    "weightLb": 0.25,
+    "properties": [
+      "finesse",
+      "thrown"
+    ],
+    "normalRangeFt": 20,
+    "longRangeFt": 60,
+    "versatileDamage": null,
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "shortbow",
+    "name": "Короткий лук",
+    "englishName": "Shortbow",
+    "category": "simple-ranged",
+    "purchasePrice": {
+      "amount": 25,
+      "currency": "gp"
+    },
+    "damage": "1d6",
+    "damageType": "piercing",
+    "weightLb": 2,
+    "properties": [
+      "ammunition",
+      "two-handed"
+    ],
+    "normalRangeFt": 80,
+    "longRangeFt": 320,
+    "versatileDamage": null,
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "sling",
+    "name": "Праща",
+    "englishName": "Sling",
+    "category": "simple-ranged",
+    "purchasePrice": {
+      "amount": 1,
+      "currency": "sp"
+    },
+    "damage": "1d4",
+    "damageType": "bludgeoning",
+    "weightLb": null,
+    "properties": [
+      "ammunition"
+    ],
+    "normalRangeFt": 30,
+    "longRangeFt": 120,
+    "versatileDamage": null,
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "battleaxe",
+    "name": "Боевой топор",
+    "englishName": "Battleaxe",
+    "category": "martial-melee",
+    "purchasePrice": {
+      "amount": 10,
+      "currency": "gp"
+    },
+    "damage": "1d8",
+    "damageType": "slashing",
+    "weightLb": 4,
+    "properties": [
+      "versatile"
+    ],
+    "normalRangeFt": null,
+    "longRangeFt": null,
+    "versatileDamage": "1d10",
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "flail",
+    "name": "Цеп",
+    "englishName": "Flail",
+    "category": "martial-melee",
+    "purchasePrice": {
+      "amount": 10,
+      "currency": "gp"
+    },
+    "damage": "1d8",
+    "damageType": "bludgeoning",
+    "weightLb": 2,
+    "properties": [],
+    "normalRangeFt": null,
+    "longRangeFt": null,
+    "versatileDamage": null,
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "glaive",
+    "name": "Глефа",
+    "englishName": "Glaive",
+    "category": "martial-melee",
+    "purchasePrice": {
+      "amount": 20,
+      "currency": "gp"
+    },
+    "damage": "1d10",
+    "damageType": "slashing",
+    "weightLb": 6,
+    "properties": [
+      "heavy",
+      "reach",
+      "two-handed"
+    ],
+    "normalRangeFt": null,
+    "longRangeFt": null,
+    "versatileDamage": null,
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "greataxe",
+    "name": "Секира",
+    "englishName": "Greataxe",
+    "category": "martial-melee",
+    "purchasePrice": {
+      "amount": 30,
+      "currency": "gp"
+    },
+    "damage": "1d12",
+    "damageType": "slashing",
+    "weightLb": 7,
+    "properties": [
+      "heavy",
+      "two-handed"
+    ],
+    "normalRangeFt": null,
+    "longRangeFt": null,
+    "versatileDamage": null,
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "greatsword",
+    "name": "Двуручный меч",
+    "englishName": "Greatsword",
+    "category": "martial-melee",
+    "purchasePrice": {
+      "amount": 50,
+      "currency": "gp"
+    },
+    "damage": "2d6",
+    "damageType": "slashing",
+    "weightLb": 6,
+    "properties": [
+      "heavy",
+      "two-handed"
+    ],
+    "normalRangeFt": null,
+    "longRangeFt": null,
+    "versatileDamage": null,
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "halberd",
+    "name": "Алебарда",
+    "englishName": "Halberd",
+    "category": "martial-melee",
+    "purchasePrice": {
+      "amount": 20,
+      "currency": "gp"
+    },
+    "damage": "1d10",
+    "damageType": "slashing",
+    "weightLb": 6,
+    "properties": [
+      "heavy",
+      "reach",
+      "two-handed"
+    ],
+    "normalRangeFt": null,
+    "longRangeFt": null,
+    "versatileDamage": null,
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "lance",
+    "name": "Длинное копьё",
+    "englishName": "Lance",
+    "category": "martial-melee",
+    "purchasePrice": {
+      "amount": 10,
+      "currency": "gp"
+    },
+    "damage": "1d12",
+    "damageType": "piercing",
+    "weightLb": 6,
+    "properties": [
+      "reach",
+      "special"
+    ],
+    "normalRangeFt": null,
+    "longRangeFt": null,
+    "versatileDamage": null,
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "longsword",
+    "name": "Длинный меч",
+    "englishName": "Longsword",
+    "category": "martial-melee",
+    "purchasePrice": {
+      "amount": 15,
+      "currency": "gp"
+    },
+    "damage": "1d8",
+    "damageType": "slashing",
+    "weightLb": 3,
+    "properties": [
+      "versatile"
+    ],
+    "normalRangeFt": null,
+    "longRangeFt": null,
+    "versatileDamage": "1d10",
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "maul",
+    "name": "Молот",
+    "englishName": "Maul",
+    "category": "martial-melee",
+    "purchasePrice": {
+      "amount": 10,
+      "currency": "gp"
+    },
+    "damage": "2d6",
+    "damageType": "bludgeoning",
+    "weightLb": 10,
+    "properties": [
+      "heavy",
+      "two-handed"
+    ],
+    "normalRangeFt": null,
+    "longRangeFt": null,
+    "versatileDamage": null,
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "morningstar",
+    "name": "Моргенштерн",
+    "englishName": "Morningstar",
+    "category": "martial-melee",
+    "purchasePrice": {
+      "amount": 15,
+      "currency": "gp"
+    },
+    "damage": "1d8",
+    "damageType": "piercing",
+    "weightLb": 4,
+    "properties": [],
+    "normalRangeFt": null,
+    "longRangeFt": null,
+    "versatileDamage": null,
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "pike",
+    "name": "Пика",
+    "englishName": "Pike",
+    "category": "martial-melee",
+    "purchasePrice": {
+      "amount": 5,
+      "currency": "gp"
+    },
+    "damage": "1d10",
+    "damageType": "piercing",
+    "weightLb": 18,
+    "properties": [
+      "heavy",
+      "reach",
+      "two-handed"
+    ],
+    "normalRangeFt": null,
+    "longRangeFt": null,
+    "versatileDamage": null,
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "rapier",
+    "name": "Рапира",
+    "englishName": "Rapier",
+    "category": "martial-melee",
+    "purchasePrice": {
+      "amount": 25,
+      "currency": "gp"
+    },
+    "damage": "1d8",
+    "damageType": "piercing",
+    "weightLb": 2,
+    "properties": [
+      "finesse"
+    ],
+    "normalRangeFt": null,
+    "longRangeFt": null,
+    "versatileDamage": null,
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "scimitar",
+    "name": "Скимитар",
+    "englishName": "Scimitar",
+    "category": "martial-melee",
+    "purchasePrice": {
+      "amount": 25,
+      "currency": "gp"
+    },
+    "damage": "1d6",
+    "damageType": "slashing",
+    "weightLb": 3,
+    "properties": [
+      "finesse",
+      "light"
+    ],
+    "normalRangeFt": null,
+    "longRangeFt": null,
+    "versatileDamage": null,
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "shortsword",
+    "name": "Короткий меч",
+    "englishName": "Shortsword",
+    "category": "martial-melee",
+    "purchasePrice": {
+      "amount": 10,
+      "currency": "gp"
+    },
+    "damage": "1d6",
+    "damageType": "piercing",
+    "weightLb": 2,
+    "properties": [
+      "finesse",
+      "light"
+    ],
+    "normalRangeFt": null,
+    "longRangeFt": null,
+    "versatileDamage": null,
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "trident",
+    "name": "Трезубец",
+    "englishName": "Trident",
+    "category": "martial-melee",
+    "purchasePrice": {
+      "amount": 5,
+      "currency": "gp"
+    },
+    "damage": "1d6",
+    "damageType": "piercing",
+    "weightLb": 4,
+    "properties": [
+      "thrown",
+      "versatile"
+    ],
+    "normalRangeFt": 20,
+    "longRangeFt": 60,
+    "versatileDamage": "1d8",
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "war-pick",
+    "name": "Боевая кирка",
+    "englishName": "War pick",
+    "category": "martial-melee",
+    "purchasePrice": {
+      "amount": 5,
+      "currency": "gp"
+    },
+    "damage": "1d8",
+    "damageType": "piercing",
+    "weightLb": 2,
+    "properties": [],
+    "normalRangeFt": null,
+    "longRangeFt": null,
+    "versatileDamage": null,
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "warhammer",
+    "name": "Боевой молот",
+    "englishName": "Warhammer",
+    "category": "martial-melee",
+    "purchasePrice": {
+      "amount": 15,
+      "currency": "gp"
+    },
+    "damage": "1d8",
+    "damageType": "bludgeoning",
+    "weightLb": 2,
+    "properties": [
+      "versatile"
+    ],
+    "normalRangeFt": null,
+    "longRangeFt": null,
+    "versatileDamage": "1d10",
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "whip",
+    "name": "Кнут",
+    "englishName": "Whip",
+    "category": "martial-melee",
+    "purchasePrice": {
+      "amount": 2,
+      "currency": "gp"
+    },
+    "damage": "1d4",
+    "damageType": "slashing",
+    "weightLb": 3,
+    "properties": [
+      "finesse",
+      "reach"
+    ],
+    "normalRangeFt": null,
+    "longRangeFt": null,
+    "versatileDamage": null,
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "blowgun",
+    "name": "Духовая трубка",
+    "englishName": "Blowgun",
+    "category": "martial-ranged",
+    "purchasePrice": {
+      "amount": 10,
+      "currency": "gp"
+    },
+    "damage": "1",
+    "damageType": "piercing",
+    "weightLb": 1,
+    "properties": [
+      "ammunition",
+      "loading"
+    ],
+    "normalRangeFt": 25,
+    "longRangeFt": 100,
+    "versatileDamage": null,
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "hand-crossbow",
+    "name": "Ручной арбалет",
+    "englishName": "Crossbow, hand",
+    "category": "martial-ranged",
+    "purchasePrice": {
+      "amount": 75,
+      "currency": "gp"
+    },
+    "damage": "1d6",
+    "damageType": "piercing",
+    "weightLb": 3,
+    "properties": [
+      "ammunition",
+      "light",
+      "loading"
+    ],
+    "normalRangeFt": 30,
+    "longRangeFt": 120,
+    "versatileDamage": null,
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "heavy-crossbow",
+    "name": "Тяжёлый арбалет",
+    "englishName": "Crossbow, heavy",
+    "category": "martial-ranged",
+    "purchasePrice": {
+      "amount": 50,
+      "currency": "gp"
+    },
+    "damage": "1d10",
+    "damageType": "piercing",
+    "weightLb": 18,
+    "properties": [
+      "ammunition",
+      "heavy",
+      "loading",
+      "two-handed"
+    ],
+    "normalRangeFt": 100,
+    "longRangeFt": 400,
+    "versatileDamage": null,
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "longbow",
+    "name": "Длинный лук",
+    "englishName": "Longbow",
+    "category": "martial-ranged",
+    "purchasePrice": {
+      "amount": 50,
+      "currency": "gp"
+    },
+    "damage": "1d8",
+    "damageType": "piercing",
+    "weightLb": 2,
+    "properties": [
+      "ammunition",
+      "heavy",
+      "two-handed"
+    ],
+    "normalRangeFt": 150,
+    "longRangeFt": 600,
+    "versatileDamage": null,
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  },
+  {
+    "id": "net",
+    "name": "Сеть",
+    "englishName": "Net",
+    "category": "martial-ranged",
+    "purchasePrice": {
+      "amount": 1,
+      "currency": "gp"
+    },
+    "damage": null,
+    "damageType": null,
+    "weightLb": 3,
+    "properties": [
+      "special",
+      "thrown"
+    ],
+    "normalRangeFt": 5,
+    "longRangeFt": 15,
+    "versatileDamage": null,
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 66
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 65
+      }
+    ]
+  }
+]

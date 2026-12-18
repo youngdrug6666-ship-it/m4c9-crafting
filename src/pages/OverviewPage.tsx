@@ -1,5 +1,5 @@
-import { dishLabels } from '../components/HelianaCooking';
-import { helianaDishes, helianaDishKey } from '../rulesets/helianaCooking';
+import {searchReferenceEntries} from '../encyclopedia/referenceSearch';
+import {createCatalogSearch} from '../encyclopedia/search';
 import { groupEquivalentItems } from '../player/itemMatches';
 import RecipeReadiness from '../components/RecipeReadiness';
 import { useEffect, useMemo, useState } from 'react';
@@ -21,7 +21,6 @@ const actions = [
   ['/kitchen', 'Приготовить блюдо'],
   ['/trade', 'Купить или продать материалы'],
 ];
-const dishIndex = helianaDishes.map(dish => ({id:helianaDishKey(dish), english:dish.name, name:dishLabels[dish.name] ?? dish.name}));
 const normalize = (value: string) => value.trim().toLocaleLowerCase('ru').replaceAll('ё', 'е');
 
 export default function OverviewPage() {
@@ -45,29 +44,31 @@ export default function OverviewPage() {
     return () => { active = false; };
   }, []);
 
-  const index = useMemo(() => records.map(record => ({
-    record,
-    terms: normalize([record.name, record.aliases, record.searchAliases].join(' ')),
-  })), [records]);
+  const search = useMemo(() => createCatalogSearch(records),[records]);
   const term = normalize(query);
-  const dishes = term ? dishIndex.filter(dish => normalize(dish.name+' '+dish.english).includes(term)) : [];
-  const matches = useMemo(() => term ? index.filter(result => result.terms.includes(term)).map(result => result.record) : [], [index, term]);
+  const extra = useMemo(()=>searchReferenceEntries(query),[query]);
+  const dishes=extra.filter(row=>row.group==='dishes');
+  const rulesFound=extra.filter(row=>row.group==='rules');
+  const matches = useMemo(() => term ? search(term).map(result=>result.record) : [],[search,term]);
   const {groups,representativeById} = useMemo(()=>groupEquivalentItems(records),[records]);
-  const itemMatches = [...new Map(matches.filter(record=>record.section==='items').map(record=>{
-    const id = representativeById.get(record.id) ?? record.id;
-    return [id,groups.get(id)?.[0] ?? record] as const;
-  })).values()];
-  const itemIds = new Set(itemMatches.flatMap(record => (groups.get(record.id) ?? [record])
+  const itemMatches = (()=>{
+    const unique=new Map<string,PlayerRecord>();
+    for(const record of matches.filter(row=>row.section==='items')){
+      const id=representativeById.get(record.id)??record.id;if(!unique.has(id))unique.set(id,record);
+    }
+    return [...unique.values()];
+  })();
+  const itemIds = new Set(itemMatches.flatMap(record => (groups.get(representativeById.get(record.id)??record.id) ?? [record])
     .flatMap(item=>[item.id,...(item.related??[])])));
 
   return <div className="page stack">
-    <h1>Стол мастера</h1>
+    <header className="encyclopedia-intro"><p className="eyebrow gold">M4C9 CRAFTING</p><h1>Справочник добычи и крафта</h1><p>Существа, материалы и способы изготовления предметов D&D 5e.</p></header>
     <section className="panel">
       <label className="roll-field">Поиск по всей библиотеке
         <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Название на русском или английском"/>
       </label>
       {term && loading && <p role="status">Загружаем справочник…</p>}
-      {term && !loading && !matches.length && !dishes.length && <p>Ничего не найдено.</p>}
+      {term && !loading && !matches.length && !dishes.length && !rulesFound.length && <p>Ничего не найдено.</p>}
       {sections.map(([section, label]) => {
         const rows = section === 'items' ? itemMatches : matches.filter(record => record.section === section && (section !== 'recipes' || !itemIds.has(record.id)));
         return rows.length > 0 && <div key={section} className="stack">
@@ -79,10 +80,23 @@ export default function OverviewPage() {
       })}
       {dishes.length > 0 && <div className="stack">
         <h2>Блюда</h2>
-        {dishes.slice(0,6).map(dish => <Link className="ref-link" key={dish.id} to={'/kitchen?dish='+encodeURIComponent(dish.id)}>{dish.name}</Link>)}
+        {dishes.slice(0,6).map(dish => <Link className="ref-link" key={dish.id} to={dish.url}>{dish.name}</Link>)}
       </div>}
+      {!!rulesFound.length&&<div className="stack"><h2>Правила</h2>{rulesFound.map(rule=><Link className="ref-link" key={rule.id} to={rule.url}>{rule.name}</Link>)}</div>}
       {error && <p role="alert">{error}</p>}
     </section>
+    <nav className="encyclopedia-categories" aria-label="Разделы справочника">
+      <Link to="/monsters"><strong>Бестиарий</strong><span>Добыча с существ и условия разделки</span></Link>
+      <Link to="/items"><strong>Предметы и крафт</strong><span>Свойства и способы изготовления</span></Link>
+      <Link to="/materials"><strong>Материалы и эссенции</strong><span>Происхождение и применение</span></Link>
+      <Link to="/cooking"><strong>Кулинария</strong><span>Ингредиенты, блюда и эффекты</span></Link>
+    </nav>
+    <section className="encyclopedia-systems" aria-label="Как устроена добыча">
+      <article><h2>Хамунд</h2><p>У каждого существа свой список компонентов с условиями разделки. Найдите существо, чтобы увидеть его добычу и применение.</p></article>
+      <article><h2>Хелиана</h2><p>Компоненты зависят от типа и анатомии существа, а эссенции — от показателя опасности. Начните с нужного материала или предмета.</p></article>
+      <article><h2>Кибблз</h2><p>Добыча материалов, реагентов и эссенций определяется видом сбора, существом или местностью. Откройте материал, чтобы найти его источники.</p></article>
+    </section>
+    <details className="panel encyclopedia-tools"><summary>Дополнительные игровые инструменты</summary>
     <div className="tiles master-actions">{actions.map(([to, label]) =>
       <Link className="tile" key={to} to={to}><span>{label}</span><span aria-hidden="true">→</span></Link>
     )}</div>
@@ -97,5 +111,6 @@ export default function OverviewPage() {
       <p>Справочники доступны без кампании. Создайте кампанию, чтобы сохранять добычу, запасы и результаты изготовления.</p>
       <Link className="quiet-button" to="/campaigns">Открыть кампании</Link>
     </section>}
+    </details>
   </div>;
 }

@@ -1,5 +1,5 @@
 import { resolveKibblesCoverModifier } from '../src/rulesets/kibblesBasic';
-import {beforeEach,beforeAll,it,expect} from 'vitest';
+import {beforeEach,beforeAll,it,expect,vi} from 'vitest';
 import {IDBFactory} from 'fake-indexeddb';
 import {installPublicRuntime} from '../src/privateRuntime/tables';
 import data from '../src/publicData/fiveSystems.json';
@@ -9,7 +9,7 @@ it('loads exact five-system counts without importing or seeding personal stores'
  const {loadPlayerCatalog}=await import('../src/player/catalog');
  const {records,errors}=await loadPlayerCatalog();expect(errors).toEqual([]);
  expect(records.find(row=>row.section==='monsters' && row.id==='hamund-v1-zombie')?.challenge).toBe('1/4');
- const expected:Record<string,number[]>={'hamund-v1-ru':[483,290,924,483],'hamund-v2-ru':[276,96,224,276],'hamund-v3-ru':[160,139,363,226],'heliana-en-v2':[420,30,300,420],'kibbles-ru':[210,0,398,210]};
+ const expected:Record<string,number[]>={'hamund-v1-ru':[483,304,958,483],'hamund-v2-ru':[281,96,224,276],'hamund-v3-ru':[160,139,363,226],'heliana-en-v2':[420,30,300,420],'kibbles-ru':[210,0,398,210]};
  for(const [source,counts] of Object.entries(expected))expect(['items','monsters','materials','recipes'].map(section=>records.filter(r=>r.source===source&&r.section===section).length)).toEqual(counts);
  expect(new Set(records.map(r=>r.section+':'+r.id)).size).toBe(records.length);
  const {captureSession}=await import('../src/private/sessionBackup');const saved=await captureSession();
@@ -35,10 +35,17 @@ it('contains no campaign, OCR or source-book prose payload',()=>{
 it('opens the matching harvest form from each Hamund volume and exposes the myrmidon loot', async () => {
   const {loadPlayerCatalog} = await import('../src/player/catalog');
   const {records} = await loadPlayerCatalog();
+  const referenceMonsters=new Set(['tarrasque','green-hag','sea-hag','night-hag','ochre-jelly','gelatinous-cube',
+    'gray-ooze','black-pudding','troll','empyrean','balor','lich','mephit'].map(id=>'hamund-v1-'+id));
   for (const [volume, key] of [[1, 'personalMonster'], [2, 'personalMonster'], [3, 'hamundV3Monster']] as const) {
     const monsters = records.filter(record => record.section === 'monsters' && record.source === 'hamund-v'+volume+'-ru');
     expect(monsters.length).toBeGreaterThan(0);
     for (const monster of monsters) {
+      if (referenceMonsters.has(monster.id)) {
+        expect(monster.action).toBeUndefined();
+        expect(records.some(row=>row.section==='materials'&&row.related?.includes(monster.id))).toBe(true);
+        continue;
+      }
       const url = new URL(monster.action!, 'https://example.test');
       expect(url.pathname).toBe('/harvest');
       expect(url.searchParams.get(key)).toBe(monster.id);
@@ -195,6 +202,10 @@ it('groups confirmed equivalents without grouping the individual prayer beads or
   expect(groups.get('potion-of-healing-greater')?.map(item=>item.source)).toContain('kibbles-ru');
   expect(groups.has('armor-plus-one')).toBe(false);
   expect(representativeById.has('prayer-bead-bless')).toBe(false);
+  const companion=records.find(row=>row.section==='items'&&row.related?.includes('hamund-v1-craft-golem-companion-clay'))!;
+  const companionGroup=groups.get(representativeById.get(companion.id)!)!;
+  expect(companionGroup).toHaveLength(4);
+  expect(companionGroup.every(item=>item.source==='hamund-v1-ru')).toBe(true);
   for (const [id,items] of groups) for (const item of items) expect(representativeById.get(item.id)).toBe(id);
 });
 
@@ -387,4 +398,101 @@ it('purchases catalogue covers into the same stock as harvested covers',async()=
  expect(bought.campaigns[0].entries).toHaveLength(1);
  expect(bought.campaigns[0].entries[0].quantity).toBe(3);
  expect(bought.campaigns[0].history).toHaveLength(2);
+});
+
+it('exposes source-known reference-only items without resurrecting withdrawn recipes or enabling crafting',async()=>{
+ const {loadPlayerCatalog}=await import('../src/player/catalog');const {records}=await loadPlayerCatalog();
+ for(const id of ['reference-hamund-v2-shadow-hunter-bow','reference-hamund-v2-stone-swimming-armor']){
+  const item=records.find(r=>r.section==='items'&&r.id===id)!;expect(item.blocked).toBe(true);expect(item.action).toBeUndefined();
+  expect(records.some(r=>r.section==='recipes'&&r.id===id)).toBe(false);
+  expect(records.find(r=>r.section==='materials'&&item.related?.includes(r.id))?.related).toContain(id);
+ }
+ const {findItemDescription}=await import('../src/encyclopedia/descriptions');
+ expect(findItemDescription('reference-hamund-v2-shadow-hunter-bow')!.rarity.status).toBe('missing');
+});
+
+it('retains the prepared SRD catalog alongside all five libraries without inventing recipes',async()=>{
+ const {loadPlayerCatalog}=await import('../src/player/catalog');const {publicSrdItems}=await import('../src/publicData/catalog');
+ const {records}=await loadPlayerCatalog();const items=new Set(records.filter(r=>r.section==='items').map(r=>r.id));
+ for(const id of Object.keys(publicSrdItems))expect(items.has(id),id).toBe(true);
+ const ordinary=records.find(r=>r.section==='items'&&r.id==='rod-of-security')!;
+ expect(ordinary).toBeDefined();expect(ordinary.action).toBe('/workshop?helianaRecipe=rod-of-security');
+ expect(new Set(records.map(r=>r.section+':'+r.id)).size).toBe(records.length);
+});
+
+it('retains official reference items when the Heliana source fails to load',async()=>{
+ const library=await import('../src/publicData/library');
+ const unavailable=vi.spyOn(library,'availableHelianaRecipeText').mockRejectedValueOnce(new Error('QA source unavailable'));
+ try {
+  const {loadPlayerCatalog}=await import('../src/player/catalog');const {records,errors}=await loadPlayerCatalog();
+  const {publicSrdItems}=await import('../src/publicData/catalog');
+  const ids=new Set(records.filter(r=>r.section==='items').map(r=>r.id));
+  for(const id of Object.keys(publicSrdItems))expect(ids.has(id),id).toBe(true);
+  expect(errors.length).toBeGreaterThan(0);
+  const fallback=records.find(r=>r.section==='items'&&r.id==='rod-of-security')!;
+  expect(fallback.source).toBe('srd51');expect(fallback.action).toBeUndefined();
+ } finally {unavailable.mockRestore();}
+});
+
+it('localizes exact giant variants without erasing English search names or changing their identity',async()=>{
+ const {helianaDisplayName}=await import('../src/data/dndsu2014');
+ for(const prefix of ['potion','belt'])for(const [giant,ru] of [['hill','холмовой'],['frost','ледяной'],['stone','каменный'],['fire','огненный'],['cloud','облачный'],['storm','штормовой']]){
+  const id=prefix+'-of-giant-strength-'+giant;const name=helianaDisplayName({id,name:prefix+' of Giant Strength: '+giant});
+  expect(name).toContain(ru);expect(name).not.toMatch(/[A-Za-z]/);
+ }
+ const {loadPlayerCatalog}=await import('../src/player/catalog');const {records}=await loadPlayerCatalog();
+ expect(records.find(r=>r.section==='items'&&r.id==='potion-of-giant-strength-hill')?.aliases).toMatch(/Hill/i);
+});
+it('resolves every current author recipe to its own-volume property source without counting partials as complete',async()=>{
+ const {findItemDescription}=await import('../src/encyclopedia/descriptions');
+ for(const [recipes,source,start,end] of [[data.hamundCraft.recipes,'hamund-v1-ru',153,185],[data.hamundCraftV2.recipes,'hamund-v2-ru',70,84]] as const){
+  for(const row of recipes.filter(r=>r.pdfPage>=start&&r.pdfPage<=end)){
+   const properties=findItemDescription(row.id);expect(properties,row.id).toBeDefined();
+   expect(properties!.references[0].bookId,row.id).toBe(source);expect(properties!.references[0].pdfPage,row.id).toBe(row.pdfPage);
+  }
+ }
+});
+it('resolves all reviewed Hamund III recipe variants on pages 104–125 except the documented original-source hold without changing their identities',async()=>{
+ const {findItemDescription}=await import('../src/encyclopedia/descriptions');
+ const reviewed=data.hamundCraftV3.filter(r=>r.pdfPage>=104&&r.pdfPage<=125&&r.id!=='hamund-v3-craft-demonic-fury-helm');
+ expect(reviewed.length).toBeGreaterThan(48);
+ for(const row of reviewed){
+  const d=findItemDescription(row.id);expect(d,row.id).toBeDefined();
+  expect(d!.references[0].bookId,row.id).toBe('hamund-v3-ru');
+  expect(d!.references[0].pdfPage,row.id).toBe(row.pdfPage);
+  expect(d!.references.some(r=>r.bookId==='hamund-v3-en'),row.id).toBe(true);
+ }
+});
+
+it('crafts buoyancy oil and ogre strength from their exact Hamund I harvest materials', async () => {
+  const {availableHamundRecipes,availableHarvestCatalog}=await import('../src/publicData/library');
+  const {HamundHarvestingRuleSet}=await import('../src/rulesets/bookRules');
+  const {confirmHamundCraft}=await import('../src/rulesets/hamundCraftInventory');
+  const [recipes,harvest]=await Promise.all([availableHamundRecipes(),availableHarvestCatalog()]);
+  for(const [suffix,materialId,quantity,workweeks,costGp] of [
+    ['buoyancy-oil','hamund-v1-gas-spore-gas',1,2,200],
+    ['ogre-strength','hamund-v1-half-ogre-blood',5,1,100],
+  ] as const){
+    const recipe=recipes.find(row=>row.id==='hamund-v1-craft-'+suffix+'-held')!;
+    const component=harvest.harvestEntries.find(row=>row.id===materialId)!;
+    const result=new HamundHarvestingRuleSet().evaluate({
+      monsterId:component.monsterId,harvestTotal:10,requiredToolAvailable:true,
+      specialCollectionStartedWithinMinuteConfirmed:true,
+      components:[{...component,conditionSatisfied:true}],
+    });
+    expect(result.loot).toEqual([{id:materialId,quantity,unit:'флакон'}]);
+    const entry={materialId,materialName:component.name.ru,quantity:result.loot[0].quantity,
+      unit:'флакон',sourceBookId:'hamund-v1-ru',ruleSetId:'hamund-v1'};
+    const state={version:1 as const,campaigns:[{id:'qa',name:'Тест',entries:[entry],history:[]}]};
+    const attempt={artisan:{toolProficiencies:['alchemist']},workshopConfirmed:true,
+      specialConditionsConfirmed:true,completedWorkweeks:workweeks,expensesPaidConfirmed:true};
+    const craft=(from:typeof state|ReturnType<typeof confirmHamundCraft>)=>
+      confirmHamundCraft(from,'qa',suffix,recipe,attempt,harvest,'2026-12-11T00:00:00Z');
+    const crafted=craft(state);
+    expect(crafted.campaigns[0].entries[0].quantity).toBe(quantity-1);
+    expect(crafted.campaigns[0].history[0]).toMatchObject({
+      craftedResult:{recipeId:recipe.id,quantity:1},craftingDetails:{workweeks,costGp},
+    });
+    expect(craft(crafted)).toBe(crafted);
+  }
 });

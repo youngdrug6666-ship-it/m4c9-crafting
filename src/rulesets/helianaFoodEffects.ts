@@ -1,4 +1,6 @@
 import { privateTable } from "../privateRuntime/tables";
+import {helianaCreatureTypeLabel} from '../data/helianaLabels';
+import {helianaHarvestSkills} from './helianaHarvesting';
 // EN PDF 147, 150. These descriptions are for the GM's reference.
 const damageByCreature = privateTable<Map<string, string>>("src/rulesets/helianaFoodEffects.ts#damageByCreature@18c1dd5b31be");
 const boneSaves = privateTable<Map<string, string>>("src/rulesets/helianaFoodEffects.ts#boneSaves@7efb04c5d48c");
@@ -29,11 +31,11 @@ function spiceEffect(creature: string, tier: number) {
 }
 
 export function helianaFoodEffect(category: string, creature: string, tier: number) {
-  if (!Number.isInteger(tier) || tier < 0 || tier > 3) return undefined;
+  if (!Number.isInteger(tier) || tier < 0 || tier > 3 || !Object.hasOwn(helianaHarvestSkills,creature)) return undefined;
   const rank = tier + 1;
   const die = ['1d4', '1d6', '1d8', '1d10'][tier];
   if (category === 'blood' && creature !== 'elemental') return {
-    pdf: 147, description: `Первое попадание по существу типа ${creature} за ход наносит ещё ${die} урона того же типа, что и атака.`,
+    pdf: 147, description: `Первое попадание за ход по существу соответствующего типа (${helianaCreatureTypeLabel(creature)}) наносит ещё ${die} урона того же типа, что и атака.`,
   };
   if (category === 'bone') {
     const condition = boneSaves.get(creature);
@@ -64,10 +66,10 @@ export function helianaFoodEffect(category: string, creature: string, tier: numb
     return description ? { pdf: 149, description } : undefined;
   }
   if (category === 'heart' && creature !== 'elemental' && creature !== 'ooze') return {
-    pdf: 151, description: `Чувствуете направление к сердцам существ типа ${creature} в радиусе ${area[tier]}. Преграды указаны на PDF 151.`,
+    pdf: 151, description: `Чувствуете направление, но не расстояние, к живым сердцам существ соответствующего типа (${helianaCreatureTypeLabel(creature)}) в радиусе ${area[tier]} (у нежити — к неживым сердцам). Чувство блокируют 1 фут камня, 1 дюйм обычного металла, тонкий лист свинца либо 3 фута дерева или земли.`,
   };
   if (category === 'liver' && creature !== 'elemental' && creature !== 'undead') return {
-    pdf: 151, description: `Существо типа ${creature}, попавшее по вам атакой ближнего боя, получает ${die} некротического урона. Повтор возможен после начала вашего следующего хода.`,
+    pdf: 151, description: `Существо соответствующего типа (${helianaCreatureTypeLabel(creature)}), попавшее по вам атакой ближнего боя, получает ${die} некротического урона. Повтор возможен после начала вашего следующего хода.`,
   };
   if (category === 'spice') {
     const description = spiceEffect(creature, tier);

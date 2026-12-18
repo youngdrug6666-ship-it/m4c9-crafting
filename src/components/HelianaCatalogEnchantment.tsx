@@ -1,3 +1,4 @@
+import {helianaDisplayName} from '../data/dndsu2014';
 import {availableHelianaWeaponText as loadHelianaWeaponText} from '../publicData/library';
 import { privateTable } from "../privateRuntime/tables";
 import { helianaRawMaterialLabel, helianaAbilityLabel, helianaCheckLabel, helianaComponentLabel, helianaEssenceLabel, helianaMetatagLabel, helianaSchoolLabel, helianaCreatureTypeLabel, helianaRarityLabel, helianaToolLabel } from '../data/helianaLabels';
@@ -15,7 +16,8 @@ import { useWorkspace } from '../storage/WorkspaceProvider';
 
 const upgradePropertiesByVariant = privateTable<Map<string, { text: string; page: number; }>>("src/components/HelianaCatalogEnchantment.tsx#upgradePropertiesByVariant@1fef2ad424e7");
 
-export default function HelianaCatalogEnchantment({ recipe, materials, initialScrollMaterial, prayerRecipes }: {
+export default function HelianaCatalogEnchantment({ recipe, materials, initialScrollMaterial, prayerRecipes, initialBeads }: {
+  initialBeads?:string|null;
   recipe: HelianaRecipeRecord;
   materials: Parameters<typeof planHelianaCatalogEnchantment>[2];
   initialScrollMaterial?: Parameters<typeof planHelianaCatalogEnchantment>[2][number];
@@ -43,14 +45,15 @@ export default function HelianaCatalogEnchantment({ recipe, materials, initialSc
   const [forgeBaseId, setForgeBaseId] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const [beadQuantities, setBeadQuantities] = useState<Record<string, number>>({});
+  const [beadQuantities, setBeadQuantities] = useState<Record<string, number>>(()=>
+    prayerRecipes&&initialBeads&&/^[3-6]$/.test(initialBeads)?{[recipe.id]:Number(initialBeads)}:{});
   const prayerBeads = prayerRecipes?.flatMap(bead => beadQuantities[bead.id] > 0
     ? [{ recipe: bead, quantity: beadQuantities[bead.id] }] : []);
   const prayer = prayerBeads && planHelianaPrayerBeads(prayerBeads);
   const prayerPicker = prayerRecipes && <fieldset>
-    <legend>Состав Necklace of Prayer Beads · PDF 136</legend>
+    <legend>Состав ожерелья молитвенных бус</legend>
     <p>{privateTable<string>("src/components/HelianaCatalogEnchantment.tsx#text@5da4a9045c8bb981")}</p>
-    {prayerRecipes.map(bead => <label className="roll-field" key={bead.id}>{bead.name}
+    {prayerRecipes.map(bead => <label className="roll-field" key={bead.id}>{helianaDisplayName(bead)}
       <input type="number" min="0" max="6" step="1" value={beadQuantities[bead.id] ?? 0}
         onChange={event => {
           const quantity = Number(event.target.value);
@@ -242,7 +245,7 @@ export default function HelianaCatalogEnchantment({ recipe, materials, initialSc
     } finally { setBusy(false); }
   }
 
-  return <details>
+  return <details open={initialBeads&&prayerRecipes?true:undefined}>
     <summary>Зачаровать имеющуюся основу</summary>
     {(plan.huntPdfPage || plan.baseHint || plan.baseSource2014) && <p>
       {plan.huntPdfPage && `Особый компонент охоты · PDF ${plan.huntPdfPage}. `}

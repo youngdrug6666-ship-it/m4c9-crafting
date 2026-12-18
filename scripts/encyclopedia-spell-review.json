@@ -1,0 +1,291 @@
+{
+  "snow-wolf-cowl": {
+    "hash": "edcde22f48749bce0d06e8d6454855f5532bc05c503ea4c1ef21ef5f731ce99e",
+    "rules": {"polymorph":"inline"}
+  },
+  "wand-of-polymorph": {
+    "hash": "835a553f756166f45f0306b0cd4365e366d9d9b3668a2e40c9e9f871fc3f9f3f",
+    "rules": {"polymorph":"inline"}
+  },
+  "brooch-of-shielding": {
+    "hash": "d75e4b39365577ee7200294d831b001f22dec69e60007f53b7a52dcd8bde961f",
+    "rules": {
+      "magicMissile": "immunity"
+    }
+  },
+  "cube-of-force": {
+    "hash": "be7ebc22ebfa053fb49ef871cfe9ce11f120e3dfb0442a34119175022c5e0494",
+    "rules": {
+      "disintegrate": "interaction",
+      "wallOfFire": "interaction"
+    }
+  },
+  "dust-of-sneezing-and-choking": {
+    "hash": "debe4414aff910baab87201cf2f2c6ec6a6135284c78e6ed720b9bf6f9f129dd",
+    "rules": {
+      "lesserRestoration": "remedy"
+    }
+  },
+  "potion-of-heroism": {
+    "hash": "d036e9a6c7f9619b0f68f2ca7242efe8575945834d7afd18aef1592f150fa25f",
+    "rules": {
+      "bless": "inline"
+    }
+  },
+  "hamund-v1-item-detect-thoughts": {
+    "hash": "738915eb46b3957bcf87d81211a77798c34f243fce313b8d07a5cbf9107f3ef7",
+    "rules": {
+      "detectThoughts": "inline"
+    }
+  },
+  "hamund-v1-item-speak-plants": {
+    "hash": "2ca2181881fffd35c182077a6e924397190e72030f68e9404763213ba77cb64b",
+    "rules": {
+      "speakWithPlants": "inline",
+      "entangle": "interaction"
+    }
+  },
+  "hamund-v1-item-forgotten-history-lens": {
+    "hash": "150ca529b017d12b3c1377c91108390315da8c6fa3ce653e6fef59e31548e650",
+    "rules": {
+      "legendLore": "inline"
+    }
+  },
+  "hamund-v1-item-oasis-lenses": {
+    "hash": "e2f68ceb33543f80239d44eccb0738bd2a19f5cff010ace365843b955e2c7ca0",
+    "rules": {
+      "disguiseSelf": "inline"
+    }
+  },
+  "hamund-v1-item-confusion-wand": {
+    "hash": "4d8fc0ac3ff2491b630cdd909c1c1e1cccb338e1eeaebb860e02658d8de7a2ee",
+    "rules": {
+      "confusion": "inline"
+    }
+  },
+  "hamund-v2-item-drow-amulet": {
+    "hash": "878584bcbe866f2979ac7507a4339d88c1da590ae5b8aae46c4a981fafed6ee2",
+    "rules": {
+      "dancingLights": "inline",
+      "faerieFire": "inline",
+      "darkness": "inline"
+    }
+  },
+  "ring-of-shooting-stars": {
+    "hash": "c3c337cac3cd24c2acd7992b6852ca20933d73144e4ed6ee527bb9b6915436e1",
+    "rules": {
+      "dancingLights": "inline",
+      "light": "inline",
+      "faerieFire": "inline"
+    }
+  },
+  "ring-of-telekinesis": {
+    "hash": "7aca196b487485bc2c1d0796f4ac565dc4027e342cd451dbf4043587d84c2963",
+    "rules": {
+      "telekinesis": "inline"
+    }
+  },
+  "robe-of-eyes": {
+    "hash": "6bc2a45127b750e59d0eca726b6abf31e4d35fc7edc8fbccc45ecb29f6f99e2d",
+    "rules": {
+      "light": "interaction",
+      "daylight": "interaction"
+    }
+  },
+  "robe-of-stars": {
+    "hash": "97e54f63fa67ec35c06b78111797502a0f4d7c1e8fdf8c5e130193d9c73e3f5f",
+    "rules": {
+      "magicMissile": "inline"
+    }
+  },
+  "rod-of-alertness": {
+    "hash": "4a363b2e973c8ef5cac9b2360d9e87a1a93115d2934f5148fb6dd3d3746d99e1",
+    "rules": {
+      "detectEvilAndGood": "inline",
+      "detectMagic": "inline"
+    }
+  },
+  "wind-fan": {
+    "hash": "6b0f2e439ec36186419bbfa3d177639e6b1aa06b966dad1360398b9293d170aa",
+    "rules": {
+      "gustOfWind": "inline"
+    }
+  },
+  "hamund-v3-item-drow-amulet": {
+    "hash": "4346eb7c1bc0475d2551ae7e1a9a8708d558286685e66f92de81c0e384366d02",
+    "rules": {
+      "dancingLights": "inline",
+      "faerieFire": "inline",
+      "darkness": "inline"
+    }
+  },
+  "hamund-v3-item-duergar-potion": {
+    "hash": "ad99009b71f691312b4c6d9445ec3d1dac480960830e45b75f366069a673b677",
+    "rules": {
+      "mageHand": "inline"
+    }
+  },
+  "hamund-v3-item-wand-of-doom": {
+    "hash": "5a6f426782b885337b429c29e1b8f14d7cd50bc0a3542c9ed547deb0ea4c7485",
+    "rules": {
+      "circleOfDeath": "inline"
+    }
+  },
+  "staff-of-frost": {
+    "hash": "6afad45659b8f15a9311d24b661e0c53e224e4a1f0b7d0be5aa998a1d3d7e463",
+    "rules": {
+      "coneOfCold": "inline",
+      "iceStorm": "inline",
+      "wallOfIce": "inline"
+    }
+  },
+  "staff-of-charming": {
+    "hash": "a449a764000892b929d439d075ba3c0b68d0079ddb204065158e697239347600",
+    "rules": {
+      "charmPerson": "inline",
+      "command": "inline"
+    }
+  },
+  "wand-of-magic-detection": {
+    "hash": "26fe44c2a657f5c0647a91835e0dc7dac611ac916647ebe617e50ca5ff2a8ab7",
+    "rules": {
+      "detectMagic": "inline"
+    }
+  },
+  "wand-of-binding": {
+    "hash": "47bc92597e37673befd8c695f14ea14a57fc6044708e04efdae8098cc9b06d2a",
+    "rules": {
+      "holdPerson": "inline",
+      "holdMonster": "inline"
+    }
+  },
+  "wand-of-fireballs": {
+    "hash": "9885d99be00ee61294e609d4dfbf982d9077fb0d3871e98dd0160ef04047b98e",
+    "rules": {
+      "fireball": "inline"
+    }
+  },
+  "wand-of-lightning-bolts": {
+    "hash": "818d804089c304cd5d69146d503e12b0d86ade4c11212247a80926cac0faaf02",
+    "rules": {
+      "lightningBolt": "inline"
+    }
+  },
+  "wand-of-fear": {
+    "hash": "e176fcb2870c0eb0ffed2f55276226f28dab290e88235f14b9a02c93fd6abaec",
+    "rules": {
+      "command": "inline"
+    }
+  },
+  "suncatcher": {
+    "hash": "bbf73d9d793f19506f9afa003ade055b093fe5173e42208de9ec4dd301a191b8",
+    "rules": {
+      "light": "inline"
+    }
+  },
+  "infested-cultists-skull": {
+    "hash": "2e02fb8b25ed31a4c67581cf7a68f086644bb0420afd781888eb3dc378f85fe7",
+    "rules": {
+      "blight": "inline"
+    }
+  },
+  "sporespreader": {
+    "hash": "3d05fa233b5a6ba7a37bb7730a264a46bbf829cf6d2c46db70e04acbf17b4595",
+    "rules": {
+      "charmPerson": "inline"
+    }
+  },
+  "shard-crown": {
+    "hash": "1d60bd7e07161eee2bf1ce0cf3d3ce1aa5486ffaa6559f46f791e6b653935059",
+    "rules": {
+      "fly": "inline"
+    }
+  },
+  "robes-of-beaur-ve": {
+    "hash": "3222f79d34b543328cc297324f600305f971f2292062fa129c937d94a23703e6",
+    "rules": {
+      "sleep": "inline",
+      "dream": "inline"
+    }
+  },
+  "tarrobe": {
+    "hash": "2c9acf73426defa02ccd68de7da2b60d81056628e1bf92f0f9ca33a8508e452b",
+    "rules": {
+      "conjureElemental": "inline"
+    }
+  },
+  "candle-of-invocation": {
+    "hash": "6e4043c19a548f2cef62569559348c78901b1dfd7a914c7a487c357a6475456a",
+    "rules": {
+      "gate": "inline"
+    }
+  },
+  "helm-of-brilliance": {
+    "hash": "6a7d7cd656bdac6237c5421b52a8239ad293152bd9eb18eeceb8a70bb710e918",
+    "rules": {
+      "daylight": "inline",
+      "fireball": "inline",
+      "wallOfFire": "inline"
+    }
+  },
+  "kibbles-psionics-59fea246398b": {
+    "hash": "5c694c3f7b52ac8dca3ac0d2435ebbc9c89f9c7f981cdbb2512a94048bc5adc8",
+    "rules": {
+      "command": "inline",
+      "charmPerson": "inline",
+      "suggestion": "inline",
+      "dominatePerson": "inline",
+      "dominateMonster": "inline"
+    }
+  },
+  "kibbles-enchanting-55a3ff6d0d80": {
+    "hash": "64394611f40f23b34cd235f79ffd9fd93699d45f4e925f0489741b43c067453c",
+    "rules": {
+      "light": "inline"
+    }
+  },
+  "kibbles-enchanting-d48cfc113105": {
+    "hash": "f794eb1da0fc257f5ad017ba271e1ff379218892f6fcb16c8b0c089b5cea4c38",
+    "rules": {
+      "lightningBolt": "inline"
+    }
+  },
+  "kibbles-enchanting-0ac0939fc5ed": {
+    "hash": "b14bdadaf403d9f85c0b4e4bba76f8cc85681a15f89a244aa9ec07b27581dcfc",
+    "rules": {
+      "scrying": "inline"
+    }
+  },
+  "kibbles-enchanting-3a88abfd3c6b": {
+    "hash": "e09383fa26cf949380850c9a12cd5ab220aef377ec3bb73a2724041fbd9986ec",
+    "rules": {
+      "heal": "inline",
+      "resurrection": "inline"
+    }
+  },
+  "felines-fury": {
+    "hash": "6a2032eec58090422f195c7f030990854787e2493dc5d4882e2ac003f0c532d3",
+    "rules": {
+      "daylight": "inline",
+      "fireball": "inline"
+    }
+  },
+  "kibbles-enchanting-80ee8dcf41de": {
+    "hash": "979806345b6e5879ab809e172e6f10e28ea1faf27106c2e5d68e80a399774125",
+    "rules": {
+      "gustOfWind": "inline"
+    }
+  },
+  "bomboozler": {
+    "hash": "797a45f23c09d497c77430a99536a7dbb84f917f39a882e2fb6a98fd352efbda",
+    "rules": {
+      "faerieFire": "inline"
+    }
+  },
+  "ring-of-fungal-symbiosis": {
+    "hash": "2f841b4e58149f710142111ec4680fa60a1bfe0407428e4a897bdbc24149b638",
+    "rules": {
+      "slow": "inline"
+    }
+  }
+}

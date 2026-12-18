@@ -1,0 +1,392 @@
+[
+  {
+    "id": "padded",
+    "name": "Стёганый",
+    "category": "light",
+    "purchasePriceGp": 5,
+    "armorClass": "11 + модификатор Ловкости",
+    "strengthForFullSpeed": null,
+    "stealthDisadvantage": true,
+    "weightLb": 8,
+    "don": "1 минута",
+    "doff": "1 минута",
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 63
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 62
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      }
+    ],
+    "englishName": "Padded"
+  },
+  {
+    "id": "leather",
+    "name": "Кожаный",
+    "category": "light",
+    "purchasePriceGp": 10,
+    "armorClass": "11 + модификатор Ловкости",
+    "strengthForFullSpeed": null,
+    "stealthDisadvantage": false,
+    "weightLb": 10,
+    "don": "1 минута",
+    "doff": "1 минута",
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 62
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 63
+      }
+    ],
+    "englishName": "Leather"
+  },
+  {
+    "id": "studded-leather",
+    "name": "Проклёпанный кожаный",
+    "category": "light",
+    "purchasePriceGp": 45,
+    "armorClass": "12 + модификатор Ловкости",
+    "strengthForFullSpeed": null,
+    "stealthDisadvantage": false,
+    "weightLb": 13,
+    "don": "1 минута",
+    "doff": "1 минута",
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 62
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 63
+      }
+    ],
+    "englishName": "Studded leather"
+  },
+  {
+    "id": "hide",
+    "name": "Шкурный",
+    "category": "medium",
+    "purchasePriceGp": 10,
+    "armorClass": "12 + модификатор Ловкости (не более +2)",
+    "strengthForFullSpeed": null,
+    "stealthDisadvantage": false,
+    "weightLb": 12,
+    "don": "5 минут",
+    "doff": "1 минута",
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 62
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 63
+      }
+    ],
+    "englishName": "Hide"
+  },
+  {
+    "id": "chain-shirt",
+    "name": "Кольчужная рубаха",
+    "category": "medium",
+    "purchasePriceGp": 50,
+    "armorClass": "13 + модификатор Ловкости (не более +2)",
+    "strengthForFullSpeed": null,
+    "stealthDisadvantage": false,
+    "weightLb": 20,
+    "don": "5 минут",
+    "doff": "1 минута",
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 62
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 63
+      }
+    ],
+    "englishName": "Chain shirt"
+  },
+  {
+    "id": "scale-mail",
+    "name": "Чешуйчатый",
+    "category": "medium",
+    "purchasePriceGp": 50,
+    "armorClass": "14 + модификатор Ловкости (не более +2)",
+    "strengthForFullSpeed": null,
+    "stealthDisadvantage": true,
+    "weightLb": 45,
+    "don": "5 минут",
+    "doff": "1 минута",
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 62
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 63
+      }
+    ],
+    "englishName": "Scale mail"
+  },
+  {
+    "id": "breastplate",
+    "name": "Кираса",
+    "category": "medium",
+    "purchasePriceGp": 400,
+    "armorClass": "14 + модификатор Ловкости (не более +2)",
+    "strengthForFullSpeed": null,
+    "stealthDisadvantage": false,
+    "weightLb": 20,
+    "don": "5 минут",
+    "doff": "1 минута",
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 62
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 63
+      }
+    ],
+    "englishName": "Breastplate"
+  },
+  {
+    "id": "half-plate",
+    "name": "Полулаты",
+    "category": "medium",
+    "purchasePriceGp": 750,
+    "armorClass": "15 + модификатор Ловкости (не более +2)",
+    "strengthForFullSpeed": null,
+    "stealthDisadvantage": true,
+    "weightLb": 40,
+    "don": "5 минут",
+    "doff": "1 минута",
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 62
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 63
+      }
+    ],
+    "englishName": "Half plate"
+  },
+  {
+    "id": "ring-mail",
+    "name": "Колечный",
+    "category": "heavy",
+    "purchasePriceGp": 30,
+    "armorClass": "14",
+    "strengthForFullSpeed": null,
+    "stealthDisadvantage": true,
+    "weightLb": 40,
+    "don": "10 минут",
+    "doff": "5 минут",
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 62
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 63
+      }
+    ],
+    "englishName": "Ring mail"
+  },
+  {
+    "id": "chain-mail",
+    "name": "Кольчуга",
+    "category": "heavy",
+    "purchasePriceGp": 75,
+    "armorClass": "16",
+    "strengthForFullSpeed": 13,
+    "stealthDisadvantage": true,
+    "weightLb": 55,
+    "don": "10 минут",
+    "doff": "5 минут",
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 62
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 63
+      }
+    ],
+    "englishName": "Chain mail"
+  },
+  {
+    "id": "splint",
+    "name": "Наборный",
+    "category": "heavy",
+    "purchasePriceGp": 200,
+    "armorClass": "17",
+    "strengthForFullSpeed": 15,
+    "stealthDisadvantage": true,
+    "weightLb": 60,
+    "don": "10 минут",
+    "doff": "5 минут",
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 62
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 63
+      }
+    ],
+    "englishName": "Splint"
+  },
+  {
+    "id": "plate",
+    "name": "Латы",
+    "category": "heavy",
+    "purchasePriceGp": 1500,
+    "armorClass": "18",
+    "strengthForFullSpeed": 15,
+    "stealthDisadvantage": true,
+    "weightLb": 65,
+    "don": "10 минут",
+    "doff": "5 минут",
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 62
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 63
+      }
+    ],
+    "englishName": "Plate"
+  },
+  {
+    "id": "shield",
+    "name": "Щит",
+    "category": "shield",
+    "purchasePriceGp": 10,
+    "armorClass": "+2 к КД",
+    "strengthForFullSpeed": null,
+    "stealthDisadvantage": false,
+    "weightLb": 6,
+    "don": "1 действие",
+    "doff": "1 действие",
+    "references": [
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 64
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 62
+      },
+      {
+        "bookId": "srd-5.1",
+        "edition": "2014",
+        "pdfPage": 63
+      }
+    ],
+    "englishName": "Shield"
+  }
+]

@@ -8,6 +8,28 @@ export function dndsu2014Item(id: string) {
   return (items as Record<string, { name: string; englishName: string; url: string; edition: string; family: boolean; bonus?: number }>)[id];
 }
 
+const familyVariants = new Map<string,string>([
+  ['feather-token-anchor','якорь'], ['feather-token-tree','дерево'],
+  ['figurine-of-wondrous-power-bronze-griffon','бронзовый грифон'],
+  ['figurine-of-wondrous-power-golden-lions','золотые львы'],
+  ['figurine-of-wondrous-power-marble-elephant','мраморный слон'],
+  ['figurine-of-wondrous-power-obsidian-steed','обсидиановый скакун'],
+  ['figurine-of-wondrous-power-serpentine-owl','змеевиковая сова'],
+  ['figurine-of-wondrous-power-silver-raven','серебряный ворон'],
+  ['horn-of-valhalla-brass','латунный'], ['horn-of-valhalla-bronze','бронзовый'],
+  ['horn-of-valhalla-iron','железный'], ['horn-of-valhalla-silver','серебряный'],
+  ['elemental-gem-blue-sapphire','синий сапфир'], ['elemental-gem-yellow-diamond','жёлтый бриллиант'],
+  ['elemental-gem-red-corundum','красный корунд'], ['elemental-gem-emerald','изумруд'],
+  ['cantrip-spell-scroll','заговор'],
+]);
+const familyTitles = new Map<string,string>([
+  ['potion-of-healing-greater','Зелье большого лечения'],
+  ['potion-of-healing-superior','Зелье отличного лечения'],
+  ['potion-of-healing-supreme','Зелье превосходного лечения'],
+]);
+const standaloneTitles = new Set(['vorpal-sword','sword-of-sharpness','amulet-of-proof-against-detection-and-location',
+  'orb-of-dragonkind','stone-of-good-luck','bag-of-tricks-any']);
+
 export function helianaDisplayName(record: {
   id: string; name: string; russianName?: string; localizedName?: string;
 }): string {
@@ -17,6 +39,14 @@ export function helianaDisplayName(record: {
   if (official.bonus) return official.name.replace(/\+1,\s*\+2\s*,\s*\+3/, `+${official.bonus}`);
   // A family card never erases a specific colour, dimension, bead or target.
   if (official.family) {
+    if (standaloneTitles.has(record.id)) return official.name;
+    const title = familyTitles.get(record.id);
+    if (title) return title;
+    const scroll = /^([1-9])(?:st|nd|rd|th)-level-spell-scroll$/.exec(record.id);
+    const variant = scroll ? `${scroll[1]}-й уровень` : familyVariants.get(record.id);
+    if (variant) return `${official.name} — ${variant}`;
+    const giant=/^(?:belt|potion)-of-giant-strength-(hill|frost|stone|fire|cloud|storm)$/.exec(record.id);
+    if(giant){const names:Record<string,string>={hill:'холмовой',frost:'ледяной',stone:'каменный',fire:'огненный',cloud:'облачный',storm:'штормовой'};return `${official.name} — ${names[giant[1]]}`;}
     const qualifier = previous.includes(' — ') ? previous.split(' — ').slice(1).join(' — ') : record.name;
     return `${official.name} — ${qualifier}`;
   }

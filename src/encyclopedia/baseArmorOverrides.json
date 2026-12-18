@@ -1,0 +1,44 @@
+{
+  "hamund-v3-item-studded-leather-plus-one": [
+    "studded-leather"
+  ],
+  "hamund-v3-craft-studded-leather-plus-one": [
+    "studded-leather"
+  ],
+  "hamund-v3-item-studded-leather-plus-two": [
+    "studded-leather"
+  ],
+  "hamund-v3-craft-studded-leather-plus-two": [
+    "studded-leather"
+  ],
+  "hamund-v3-item-plate-plus-two": [
+    "plate"
+  ],
+  "hamund-v3-craft-plate-plus-two": [
+    "plate"
+  ],
+  "hamund-v2-item-heavy-armor-plus-one-ringmail": [
+    "ring-mail"
+  ],
+  "hamund-v2-craft-heavy-armor-plus-one-ringmail": [
+    "ring-mail"
+  ],
+  "hamund-v2-item-heavy-armor-plus-one-chainmail": [
+    "chain-mail"
+  ],
+  "hamund-v2-craft-heavy-armor-plus-one-chainmail": [
+    "chain-mail"
+  ],
+  "hamund-v2-item-heavy-armor-plus-one-splint": [
+    "splint"
+  ],
+  "hamund-v2-craft-heavy-armor-plus-one-splint": [
+    "splint"
+  ],
+  "hamund-v2-item-heavy-armor-plus-one-plate": [
+    "plate"
+  ],
+  "hamund-v2-craft-heavy-armor-plus-one-plate": [
+    "plate"
+  ]
+}

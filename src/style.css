@@ -64,3 +64,150 @@ label.roll-field{max-width:none;width:100%}.catalog-toolbar input,.catalog-toolb
 .rarity[data-rarity="very-rare"]{color:#dfbaff;background:#392a49;border-color:#71508c}
 .rarity[data-rarity="legendary"]{color:#ffdc95;background:#44341f;border-color:#937136}
 .rarity[data-rarity="artifact"]{color:#ffb5ad;background:#46252a;border-color:#9c535c}
+.encyclopedia-search{position:relative;flex:1;min-width:0;max-width:640px;letter-spacing:normal}
+.encyclopedia-search-field{display:flex;align-items:center;gap:8px;min-width:0;padding:0 10px;border:1px solid #454047;border-radius:7px;background:#1b1b20;color:#c7a66c}
+.encyclopedia-search-field:focus-within{border-color:#c7a66c}
+.topbar .encyclopedia-search-field input[type=search]{box-shadow:none;width:100%;min-width:0;border:0;background:transparent;color:#ecebe8;outline:none;padding:10px 0;font-size:13px}
+.encyclopedia-search-field .icon-button{padding:3px;min-width:24px;min-height:24px}
+.encyclopedia-search-results{position:absolute;inset:calc(100% + 8px) 0 auto;z-index:30;max-height:70vh;overflow:auto;background:#1b1b20;border:1px solid #454047;border-radius:8px;box-shadow:0 12px 30px #0008;padding:10px}
+.encyclopedia-search-results h2{font-family:inherit;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#c7a66c;margin:8px 6px 4px}
+.encyclopedia-search-results a{display:block;padding:7px 8px;border-radius:4px;line-height:1.4;overflow-wrap:anywhere;font-size:13px}
+.encyclopedia-search-results a:hover,.encyclopedia-search-results a:focus-visible{background:#302c32}
+.encyclopedia-search-results p{margin:8px;font-size:13px}
+@media(max-width:600px){.campaign-topbar{flex-wrap:wrap;height:auto;min-height:66px;padding-block:10px;gap:8px}.campaign-topbar .encyclopedia-search{flex:1;max-width:none}.campaign-topbar .campaign-picker{flex-basis:100%}.encyclopedia-search-results{max-height:65vh}}
+.encyclopedia-intro h1{font-family:inherit;font-weight:650;font-size:clamp(25px,3vw,34px);line-height:1.2;letter-spacing:-.02em;margin:8px 0 12px}
+.encyclopedia-intro p{color:#a09da5;font-size:14px;line-height:1.5;margin-bottom:8px}
+.encyclopedia-categories{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.encyclopedia-categories a{display:grid;gap:8px;padding:16px;background:#1b1b20;border:1px solid #34333a;border-radius:8px;align-content:start}
+.encyclopedia-categories a:hover,.encyclopedia-categories a:focus-visible{border-color:#c7a66c}
+.encyclopedia-categories strong{font-size:15px;color:#ecebe8}
+.encyclopedia-categories span{color:#a09da5;font-size:13px;line-height:1.5}
+.encyclopedia-systems{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.encyclopedia-systems h2{font-family:inherit;font-size:15px;color:#c7a66c;margin:0 0 8px}
+.encyclopedia-systems p{font-size:13px;color:#a09da5;line-height:1.6;margin:0}
+.encyclopedia-tools>summary{font-size:14px;color:#c7a66c;cursor:pointer}
+.encyclopedia-tools[open]>summary{margin-bottom:18px}
+.navigation-tools{margin:18px 0 10px}.navigation-tools>summary{cursor:pointer;line-height:1.6;letter-spacing:.06em;font-size:10px}
+@media(max-width:1100px){.encyclopedia-categories{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.encyclopedia-categories{grid-template-columns:1fr}.encyclopedia-systems{grid-template-columns:1fr;gap:14px}.encyclopedia-categories a{padding:12px;gap:5px}}
+.recipe-reference{min-width:0;background:#1b1b20;border:1px solid #34333a;border-radius:8px;padding:14px;display:grid;gap:12px}
+.recipe-reference header{display:flex;align-items:start;justify-content:space-between;gap:12px}
+.recipe-reference h3{font-size:16px;line-height:1.35;margin:0 0 4px;color:#ecebe8}
+.recipe-source,.recipe-item-effect small{font-size:12px;color:#a09da5}
+.recipe-item-effect p,.recipe-base,.recipe-variant-name{margin:0;font-size:13px;line-height:1.6}
+.reference-recipe-list{display:grid;gap:12px}
+.reference-variant{display:flex;align-items:center;gap:10px;font-size:13px;min-width:0}
+.reference-variant select{flex:1;min-width:0;max-width:100%;margin:0}
+.reference-ingredients{min-width:0;width:100%}
+.reference-ingredients table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:13px}
+.reference-ingredients caption{text-align:left;font-weight:600;margin-bottom:8px}
+.reference-ingredients th,.reference-ingredients td{padding:8px;text-align:left;vertical-align:top;overflow-wrap:anywhere;border-bottom:1px solid #34333a;line-height:1.5}
+.reference-ingredients th{font-weight:500;color:#a09da5;font-size:12px}
+.reference-ingredients td>a,.reference-ingredients td span>a{color:#d5b77f}
+.reference-ingredients td small{display:block;color:#a09da5;margin-top:5px}
+.recipe-reference-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0}
+.recipe-reference-facts dt{font-size:12px;color:#a09da5;display:flex;align-items:center;gap:4px}
+.recipe-reference-facts dd{font-size:13px;margin:4px 0 0;line-height:1.5;overflow-wrap:anywhere}
+.reference-conditions{padding-left:18px;margin:0;display:grid;gap:6px;font-size:13px;line-height:1.6}
+.reference-hold{padding:9px 10px;border-left:2px solid #c7a66c;background:#29251f;margin:0;font-size:13px;line-height:1.6}
+.reference-source-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.reference-source-tabs:empty{display:none}
+.reference-source-tabs button{font-size:12px;border:1px solid #454047;border-radius:5px;padding:6px 10px;background:#25242a;color:#a09da5}
+.reference-source-tabs button[aria-pressed="true"]{border-color:#c7a66c;color:#edcf99;background:#302a22}
+.reference-info{display:inline-flex;align-items:center;justify-content:center;flex:none;vertical-align:middle;border:0;background:none;color:#c7a66c;padding:3px;min-width:24px;min-height:24px}
+.reference-info:focus-visible{outline:2px solid #c7a66c;border-radius:4px}
+.reference-tooltip{position:fixed;z-index:100;width:max-content;max-width:min(310px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;background:#29272f;color:#ecebe8;border:1px solid #6c5a3d;border-radius:7px;box-shadow:0 8px 24px #0008;padding:10px 12px;font-size:13px;line-height:1.6;text-transform:none;letter-spacing:normal;overflow-wrap:anywhere}
+.reference-loot h2,.reference-applications h2{margin-bottom:14px}
+@media(max-width:600px){.recipe-reference{padding:10px}.reference-ingredients th,.reference-ingredients td{padding:6px 4px;font-size:12px}.recipe-reference-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.reference-variant{display:grid;gap:5px}.reference-loot th:first-child{width:34%}.reference-loot th:nth-child(2){width:11%}.reference-loot th:nth-child(3){width:17%}}
+.encyclopedia-detail .page-title{font-family:inherit;font-weight:650;font-size:clamp(24px,3vw,32px);line-height:1.25;letter-spacing:-.02em;margin:10px 0}
+.encyclopedia-detail>.panel{padding:14px;margin-top:16px}
+.encyclopedia-detail .panel h2{font-family:inherit;font-size:18px;font-weight:600;line-height:1.4;margin-top:0}
+.encyclopedia-detail .facts-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-block:14px}
+.encyclopedia-detail .facts-grid>div{padding:10px;min-width:0;overflow-wrap:anywhere}
+.encyclopedia-detail .facts-grid small{font-size:11px;letter-spacing:normal;line-height:1.4}
+.encyclopedia-detail .facts-grid strong{font-size:14px;line-height:1.4}
+.encyclopedia-detail .facts-grid>div:last-child{grid-column:auto}
+.encyclopedia-detail .page-title:focus{outline:none}
+.encyclopedia-detail .item-properties p{font-size:14px;line-height:1.6;margin:8px 0}
+.material-reference{font-size:13px;line-height:1.6;padding:10px 0}.material-reference+.material-reference{border-top:1px solid #34333a}
+.material-reference h3{font-size:15px;margin:0 0 7px}.material-reference p{margin:0 0 8px}
+.material-independent-use>strong{display:block;color:#c7a66c;margin-bottom:7px}
+.harvest-reference{margin-top:16px;border:1px solid #34333a;padding:14px;background:#1b1b20;border-radius:8px}
+.harvest-reference h2{font-size:17px;font-family:inherit;font-weight:600;margin:0 0 10px}.harvest-reference p{font-size:13px;line-height:1.6;margin-bottom:10px}.harvest-reference summary{font-size:13px;color:#c7a66c;cursor:pointer}
+.reference-hold>p{margin:6px 0}.reference-hold>details>summary{cursor:pointer;font-size:12px;color:#d9bd8f}.reference-hold .reference-conditions{margin-top:8px}
+:is(.reference-rule-page,.craft-rule-guide)>h3{font-size:15px;margin:18px 0 10px}:is(.reference-rule-page,.craft-rule-guide)>.recipe-reference-facts{margin-top:18px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.reference-recipe-family{display:grid;gap:8px;min-width:0}
+@media(max-width:600px){:is(.reference-rule-page,.craft-rule-guide)>.recipe-reference-facts{grid-template-columns:1fr}}
+
+/* Keep grouped random-component alternatives readable on a narrow screen. */
+@media (max-width: 640px) {
+ .reference-loot .reference-ingredients table,.reference-loot .reference-ingredients tbody {display:block;width:100%;}
+ .reference-loot .reference-ingredients thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+ .reference-loot .reference-ingredients tbody {display:grid;gap:12px;}
+ .reference-loot .reference-ingredients tr {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;padding:12px;border:1px solid var(--border,#39373d);border-radius:8px;}
+ .reference-loot .reference-ingredients td {display:block;padding:0;border:0;min-width:0;width:auto;}
+ .reference-loot .reference-ingredients td:first-child {grid-column:1 / -1;}
+ .reference-loot .reference-ingredients td[data-label]::before {content:attr(data-label);display:block;color:var(--muted,#b2b0b8);font-size:.75rem;margin-bottom:3px;}
+ .reference-loot .reference-variant,.reference-loot .reference-variant select {width:100%;max-width:100%;min-width:0;}
+ .reference-loot td small {font-size:.75rem;line-height:1.55;}
+}
+
+.base-armor-reference{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border,#39343e);min-width:0}.base-armor-reference h3{margin:0 0 .65rem}.base-armor-reference small{color:var(--muted,#b5acb9)}.base-armor-reference summary{cursor:pointer;line-height:1.5}.base-armor-reference select{max-width:100%;min-width:0;width:100%}
+
+.base-weapon-reference{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border,#39343e);min-width:0}.base-weapon-reference h3{margin:0 0 .65rem}.base-weapon-reference small{color:var(--muted,#b5acb9)}.base-weapon-reference summary{cursor:pointer;line-height:1.5}.base-weapon-reference select{max-width:100%;min-width:0;width:100%}
+
+.anatomy-table { width:100%; table-layout:fixed; border-collapse:collapse; font-size:.9rem; }
+.anatomy-table :is(th,td) { text-align:left; vertical-align:top; padding:.55rem .25rem; overflow-wrap:anywhere; border-bottom:1px solid #c9ab6733; }
+.anatomy-table :is(th,td):nth-child(2) { width:12%; }
+.anatomy-table :is(th,td):nth-child(3) { width:24%; }
+.anatomy-table :is(th,td):last-child { width:5.2rem; }
+.anatomy-table small { display:block; margin-top:.25rem; }
+@media(max-width:580px){
+ .anatomy-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+ .anatomy-table tr { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; border-bottom:1px solid #c9ab6733; }
+ .anatomy-table tr td:nth-child(n) { width:auto; border:0; padding:.32rem .25rem; }
+ .anatomy-table td:first-child { grid-column:1/-1; }
+ .anatomy-table td:nth-child(2)::before { content:"\41f\41e "; margin-right:.25em; }
+}
+
+.anatomy-action { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.6rem 1rem; }
+.anatomy-action a { overflow-wrap:anywhere; min-width:0; }
+
+.artifact-bands>div { display:grid; grid-template-columns:4rem minmax(0,1fr); gap:.5rem; border-top:1px solid #3b353d; padding:.55rem 0; }
+.artifact-bands dt { color:#e4bd76; font-variant-numeric:tabular-nums; }
+.artifact-bands dd { margin:0; overflow-wrap:anywhere; }
+ .encyclopedia-detail > .rarity { margin: 0 10px 12px 0; } .encyclopedia-detail > .recipe-reference { margin-top: 12px; }
+.reference-tooltip{box-sizing:border-box;max-width:min(310px,calc(100% - 16px))}
+.harvest-flow{padding:0;margin:16px 0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;container-type:inline-size}
+.harvest-flow li{position:relative;display:grid;grid-template-columns:20px 1fr;align-content:start;align-items:center;gap:6px;padding:12px;background:#1e1d23;border:1px solid #39343a;border-radius:10px;font-size:14px;line-height:1.45}
+.harvest-flow svg,.harvest-flow strong{color:#dfbb81}
+.harvest-flow span{grid-column:1/-1;color:#dedbe1;font-size:13px}
+.harvest-flow .flow-next{position:absolute;width:18px;left:-23px;top:calc(50% - 7px)}
+@container (max-width:620px){
+ .harvest-flow li{grid-column:1/-1;padding:9px 12px;gap:3px 8px}
+ .harvest-flow span{grid-column:2}
+ .harvest-flow .flow-next{left:12px;top:-21px;transform:rotate(90deg)}
+}
+.related-recipe{border:1px solid #39343a;border-radius:10px;min-width:0;background:#1d1c22}
+.related-recipe>summary{cursor:pointer;padding:12px 14px;line-height:1.45;overflow-wrap:anywhere;color:#dfbb81;font-size:14px}
+.related-recipe>summary:hover,.related-recipe>summary:focus-visible{background:#ffffff08}
+.related-recipe>summary::marker{color:#bb9459}
+.related-preview{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;color:#dedbe1;font-size:13px;margin:5px 0 0 16px}
+.related-recipe[open] .related-preview{display:none}
+.related-recipe[open]>.reference-recipe-family{padding:0 10px 10px}
+.reference-recipe-list>.related-recipe{margin:0;padding:0}.related-recipe[open]>summary{margin-bottom:0}.related-preview{font-weight:400}
+.encyclopedia-detail details ul.formula-parts { padding-inline-start: 1.3em; display: grid; gap: .35rem; }
+.encyclopedia-detail details .formula-parts > li { display: list-item; list-style: disc; }
+.encyclopedia-detail .formula-parts > li::marker { color: #d6ad70; }
+.donor-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; }
+.donor-actions > .ref-link { flex:1 1 11rem; min-width:0; overflow-wrap:anywhere; }
+.catalog-preview { position:relative; min-width:0; display:grid; }
+.catalog-preview .catalog-card { padding-right:42px; }
+.catalog-preview > .reference-info { position:absolute; top:7px; right:6px; width:34px; height:34px; }
+.catalog-preview > .reference-info svg { width:17px; height:17px; }
+.reference-tooltip { white-space:pre-line; }
+.reference-tooltip::first-line { color:#f3cd89; font-weight:600; }
+@media (hover:hover) and (pointer:fine) {
+  .catalog-tip { pointer-events:none; }
+}
+.rule-diagram{margin-top:12px}.rule-diagram select{width:100%;min-width:0}.rule-diagram strong{overflow-wrap:anywhere}

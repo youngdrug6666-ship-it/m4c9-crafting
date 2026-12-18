@@ -17,6 +17,14 @@ export function helianaEssenceForCr(baseCr: number, activatedMythicCr?: number) 
   return essenceTiers.find(tier => (activatedMythicCr ?? baseCr) >= tier.minimumCr) ?? null;
 }
 
+export function helianaAllowsSpellcastingHarvest(creatureType: keyof typeof helianaHarvestSkills) {
+  return ritualTypes.has(creatureType);
+}
+
+export function helianaHarvestTiming(size: keyof typeof sizeRules) {
+  return sizeRules[size];
+}
+
 export function helianaHarvestProcedure(
   creatureType: keyof typeof helianaHarvestSkills,
   size: keyof typeof sizeRules,
@@ -24,9 +32,9 @@ export function helianaHarvestProcedure(
 ) {
   const skill = helianaHarvestSkills[creatureType];
   return {
-    ...sizeRules[size],
+    ...helianaHarvestTiming(size),
     assessment: { ability: 'intelligence', skill, disadvantage: solo },
-    carving: { ability: 'dexterity', skill, disadvantage: solo, allowsSpellcastingAbility: ritualTypes.has(creatureType) },
+    carving: { ability: 'dexterity', skill, disadvantage: solo, allowsSpellcastingAbility: helianaAllowsSpellcastingHarvest(creatureType) },
   } as const;
 }
 

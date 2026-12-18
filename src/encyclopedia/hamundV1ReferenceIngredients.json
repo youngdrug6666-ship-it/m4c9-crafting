@@ -1,0 +1,24 @@
+[
+  {
+    "recipeId": "hamund-v1-craft-demonic-bomb-held",
+    "materialId": "hamund-v1-balor-ash",
+    "name": "Пепел балора",
+    "quantity": 1,
+    "unit": "мешочек",
+    "pdfPage": 157,
+    "profession": "alchemist",
+    "rarity": "rare",
+    "kind": "other"
+  },
+  {
+    "recipeId": "hamund-v1-craft-demilich-censer-held",
+    "materialId": "hamund-v1-demilich-smoke",
+    "name": "Дым демилича",
+    "quantity": 1,
+    "unit": "флакон",
+    "pdfPage": 163,
+    "profession": "wonderworker",
+    "rarity": "very-rare",
+    "kind": "other"
+  }
+]

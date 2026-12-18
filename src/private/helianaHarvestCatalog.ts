@@ -2,6 +2,12 @@ import { helianaHarvestSkills } from '../rulesets/helianaHarvesting';
 
 type CreatureType = keyof typeof helianaHarvestSkills;
 
+// EN v2.01 PDF 101–102. Earlier exports retained E+ but lost the adjacent v.
+const combinedMarkers = new Map([
+  ['heliana:giant:heart',101],['heliana:plant:pouch-of-pollen',102],
+  ['heliana:plant:pouch-of-spores',102],['heliana:undead:undying-heart',102],
+]);
+
 export function parseHelianaTypeHarvest(text: string) {
   const input: unknown = JSON.parse(text.replace(/^\uFEFF/, ''));
   if (!input || typeof input !== 'object' || !('tables' in input) || !Array.isArray(input.tables) ||
@@ -24,9 +30,10 @@ export function parseHelianaTypeHarvest(text: string) {
         throw new Error(`Invalid Heliana DC group for ${creatureType}`);
       }
       return values.split(';').flatMap(value => {
-        const match = /^([a-z]+(?:[ /-][a-z]+)*?)(?: (E\+?\*?|v|\*\*))?$/.exec(value);
+        const match = /^([a-z]+(?:[ /-][a-z]+)*?)(?: (E\+?\*?|vE\+\*?|v|\*\*))?$/.exec(value);
         if (!match) throw new Error(`Invalid Heliana component on PDF ${pdfPage}`);
-        const [, name, marker = ''] = match;
+        const [, name, rawMarker = ''] = match;
+        const marker = rawMarker.startsWith('vE') ? rawMarker.slice(1) : rawMarker;
         const elemental = creatureType === 'elemental' && pdfPage === 100
           ? /^(volatile mote|core) of air\/earth\/fire\/water$/.exec(name) : null;
         const names = elemental ? ['air', 'earth', 'fire', 'water'].map(element => `${elemental[1]} of ${element}`) : [name];
@@ -37,7 +44,8 @@ export function parseHelianaTypeHarvest(text: string) {
           return {
             materialId, name: componentName, creatureType: creatureType as CreatureType,
             componentDc: Number(dc), pdfPage: Number(pdfPage), marker,
-            volatile: marker === 'v',
+            volatile: rawMarker.startsWith('v') ||
+              (marker.startsWith('E+') && combinedMarkers.get(materialId)===pdfPage),
           };
         });
       });

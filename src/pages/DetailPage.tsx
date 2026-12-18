@@ -41,11 +41,9 @@ function RecipeDetail({ recipe }: { recipe: Recipe }) { const item = byId.item(r
 export default function DetailPage() {
   const {section,id} = useParams();
   const [lookup,setLookup] = useState<{section?:string;id?:string;found:boolean}>();
-  const hasSpecializedDetail = !!id && (
-    (section === 'materials' && /^hamund-v[123]-/.test(id)) ||
-    ((section === 'recipes' || section === 'items') && /^hamund-v[12]-(craft|item)-/.test(id))
-  );
-  const valid = !!id && !hasSpecializedDetail && ['items','recipes','materials','monsters'].includes(section ?? '');
+  // Prefer the full encyclopedia for all known records, including Hamund.
+  // Entries available only in the personal library keep their original detail page.
+  const valid = !!id && ['items','recipes','materials','monsters'].includes(section ?? '');
   useEffect(()=>{
     if (!valid) return;
     let active = true;

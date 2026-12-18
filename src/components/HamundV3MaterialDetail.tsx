@@ -1,3 +1,5 @@
+import {HamundStorage} from './HamundStorage';
+import {hamundV3MaterialUse} from '../encyclopedia/hamundV3MaterialUses';
 import {availableV3HarvestRows as loadV3HarvestRows,availableV3Recipes as loadV3Recipes} from '../publicData/library';
 import { privateTable } from "../privateRuntime/tables";
 import { useEffect, useState } from 'react';
@@ -60,17 +62,12 @@ function HarvestMaterialDetail({ id }: { id: string }) {
         {row.id === 'hamund-v3-eidolon-enchanted-rubble' && <p>Нужна разрушенная священная статуя, в которую эйдолон вселялся в течение последнего часа.</p>}
         {row.id === 'hamund-v3-steel-predator-target-spoor' && <p>Корпус Стального Хищника должен уцелеть. Мастер указывает найденный предмет.</p>}
         {row.id === corpseFlowerMuskId && <p>Мускус сохраняет свойства 2к4 игровых дня с гибели Трупного Цветка.</p>}
-        {row.id === 'hamund-v3-corpse-collector-oil' && <p>{privateTable<string>("src/components/HamundV3MaterialDetail.tsx#text@de53b7a76220c100")}</p>}
+        {hamundV3MaterialUse(row.id)&&<p>{hamundV3MaterialUse(row.id)}</p>}
         {row.id === ironCobraVenomId && <p>Вид добытого яда определяется случайным результатом 1–3.</p>}
-        {row.id === 'hamund-v3-howler-teeth' && <p>{privateTable<string>("src/components/HamundV3MaterialDetail.tsx#text@dd5af0c357914b2c")}</p>}
-        {row.id === 'hamund-v3-rot-troll-blood' && <p>{privateTable<string>("src/components/HamundV3MaterialDetail.tsx#text@fecb7e2734a6ca33")}</p>}
         {row.id === 'hamund-v3-astral-dreadnought-claw' && <p><Link to="/workshop?craftSystem=hamund3&hamundV3Status=blocked">Таран +3 · требования не подтверждены</Link></p>}
         {row.monsterId.startsWith('hamund-v3-drow-') && row.id === `${row.monsterId}-blood` &&
           <p><Link to="/workshop?craftSystem=hamund3&hamundV3Status=blocked">Яд дроу · формула изготовления не подтверждена</Link></p>}
-        <details>
-          <summary>Хранение добычи · EN PDF 6</summary>
-          <p>{privateTable<string>("src/components/HamundV3MaterialDetail.tsx#text@1bea540e34185928")}</p>
-        </details>
+        <HamundStorage/>
         <Link to={`/harvest?hamundVolume=3&hamundV3Monster=${encodeURIComponent(row.monsterId)}`}>Разделка · {row.monsterName}</Link>
         {data.recipes.map(recipe => <Link className="ref-link" key={recipe.id}
           to={`/workshop?craftSystem=hamund3&hamundV3Recipe=${encodeURIComponent(recipe.id)}`}>{recipe.name}</Link>)}

@@ -4,8 +4,11 @@ import { Menu } from 'lucide-react';
 import { useWorkspace } from '../storage/WorkspaceProvider';
 import CampaignPicker from '../components/CampaignPicker';
 import OverviewPage from './OverviewPage';
+import EncyclopediaSearch from '../components/EncyclopediaSearch';
 
 const GameSystemsPage = lazy(() => import('./GameSystemsPage'));
+const ReferenceRulesPage = lazy(() => import('./ReferenceRulesPage'));
+const CookingReferencePage = lazy(() => import('./CookingReferencePage'));
 const CampaignsPage = lazy(() => import('./CampaignsPage'));
 const AboutPage = lazy(() => import('./AboutPage'));
 const HarvestPage = lazy(() => import('./HarvestPage'));
@@ -15,12 +18,8 @@ const InventoryPage = lazy(() => import('./InventoryPage'));
 const PrivateLibraryPage = lazy(() => import('./PrivateLibraryPage'));
 const WorkshopPage = lazy(() => import('./WorkshopPage'));
 
-const navigation = [
-  { title: 'Основное', links: [['/', 'Главная'], ['/harvest', 'Разделка и добыча'], ['/workshop', 'Мастерская'], ['/kitchen', 'Кухня'], ['/trade', 'Торговля'], ['/inventory', 'Инвентарь']] },
-  { title: 'Энциклопедия', links: [['/monsters', 'Бестиарий'], ['/items', 'Предметы и рецепты'], ['/materials', 'Материалы']] },
-  { title: 'Управление', links: [['/campaigns', 'Кампании и персонажи'], ['/systems', 'Игровые системы'], ['/library', 'Библиотека и сохранения']] },
-  { title: 'Дополнительно', links: [['/about', 'О проекте и источниках']] },
-];
+const referenceLinks=[['/', 'Главная'], ['/monsters', 'Бестиарий'], ['/items', 'Предметы и крафт'], ['/materials', 'Материалы и эссенции'], ['/cooking', 'Кулинария'],['/rules','Добыча и ремесло']];
+const toolLinks=[['/harvest','Автоматическая разделка'],['/workshop','Мастерская'],['/kitchen','Кухня'],['/trade','Торговля'],['/inventory','Инвентарь'],['/campaigns','Кампании и персонажи'],['/systems','Игровые системы'],['/library','Библиотека и сохранения']];
 
 export default function App() {
   const [menu, setMenu] = useState(false);
@@ -44,21 +43,24 @@ export default function App() {
     <aside className={menu ? 'sidebar open' : 'sidebar'} id="main-navigation">
       <Link to="/" className="brand" onClick={() => setMenu(false)}><span className="brand-mark">✦</span><span><strong>M4C9</strong><small>CRAFTING</small></span></Link>
       <nav aria-label="Разделы приложения">
-        {navigation.map(group => <div key={group.title}>
-          <p className="side-caption">{group.title}</p>
-          {group.links.map(([to, title]) => <NavLink key={to} to={to} end={to === '/'} onClick={() => setMenu(false)} className="nav-link">{title}</NavLink>)}
-        </div>)}
+        <div><p className="side-caption">Справочник</p>{referenceLinks.map(([to,title])=><NavLink key={to} to={to} end={to==='/'} onClick={()=>setMenu(false)} className="nav-link">{title}</NavLink>)}</div>
+        <details className="navigation-tools" key={toolLinks.some(([to])=>to===pathname)?'tools':'reference'} open={toolLinks.some(([to])=>to===pathname)}>
+          <summary className="side-caption">Дополнительные инструменты</summary>
+          {toolLinks.map(([to,title])=><NavLink key={to} to={to} onClick={()=>setMenu(false)} className="nav-link">{title}</NavLink>)}
+        </details>
+        <NavLink to="/about" onClick={()=>setMenu(false)} className="nav-link">О проекте и источниках</NavLink>
       </nav>
     </aside>
     <div className="main">
       <header className="topbar campaign-topbar">
         <button className="icon-button mobile-menu" aria-controls="main-navigation" aria-expanded={menu} aria-label="Меню" onClick={() => setMenu(!menu)}><Menu size={22}/></button>
         <button className="icon-button desktop-menu" aria-controls="main-navigation" aria-expanded={!collapsed} aria-label="Боковое меню" onClick={toggleSidebar}><Menu size={22}/></button>
-        <CampaignPicker compact/>
+        <EncyclopediaSearch/>
+        {(toolLinks.some(([to])=>to===pathname)||pathname==='/kitchen')&&<CampaignPicker compact/>}
       </header>
       {error && <div className="error-banner global-error" role="alert">{error}<button onClick={dismissError} aria-label="Закрыть сообщение">×</button></div>}
       <Suspense fallback={<div className="page"><p role="status">Открываем раздел…</p></div>}>
-      <Routes><Route path="/systems" element={<GameSystemsPage/>}/>
+      <Routes><Route path="/cooking" element={<CookingReferencePage/>}/><Route path="/rules" element={<ReferenceRulesPage/>}/><Route path="/systems" element={<GameSystemsPage/>}/>
   <Route path="/kitchen" element={<WorkshopPage key="kitchen" dedicatedActivity="cooking"/>}/>
   <Route path="/trade" element={<WorkshopPage key="trade" dedicatedActivity="trade"/>}/>
   <Route path="/campaigns" element={<CampaignsPage/>}/>

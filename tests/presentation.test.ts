@@ -2,6 +2,9 @@ import {expect,it} from 'vitest';
 import {readFileSync} from 'node:fs';
 import {playerText,playerProps} from '../src/player/text';
 it('keeps familiar names and real game values while removing service labels',()=>{
+ expect(playerText('Меч стоимостью не менее 1,000 зм')).toBe('Меч стоимостью не менее 1 000 зм');
+ expect(playerText('0,125 зм · 1,000 фнт')).toBe('0,125 зм · 1,000 фнт');
+ expect(playerText('Хамунд · том III · печатная с. 83')).toBe('Хамунд · том III');
  expect(playerText('Любовное зелье · dnd.su 5e14')).not.toMatch(/dnd\.su/i);
  expect(playerText('СЛ 17 · 500 зм · ⅓ раковины · PDF 79')).toBe('СЛ 17 · 500 зм · ⅓ раковины');
  expect(playerText('Проверка терминологии завершена.')).toBe('');

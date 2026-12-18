@@ -9,11 +9,12 @@ type Plan = Parameters<typeof planHelianaBroodmotherCraft>[0];
 const recipes = privateTable<{ readonly 'broodmothers-embrace': string; readonly broodslinger: string; readonly 'tome-of-living-memories': string; }>("src/components/HelianaBroodmotherWorkshop.tsx#recipes@e346629f59d5");
 const abilities = privateTable<{ readonly intelligence: string; readonly wisdom: string; readonly charisma: string; }>("src/components/HelianaBroodmotherWorkshop.tsx#abilities@88e2714d85f6");
 
-export default function HelianaBroodmotherWorkshop() {
+export default function HelianaBroodmotherWorkshop({initialRecipe,tier,time}:{initialRecipe?:Plan['recipeId'];tier?:string|null;time?:string|null}={}) {
   const { selected, commit, loading, saving } = useWorkspace();
-  const [recipeId, setRecipe] = useState<Plan['recipeId']>('broodmothers-embrace');
-  const [variant, setVariant] = useState(0);
-  const [optionalTime, setOptionalTime] = useState<Plan['optionalAttunementTime']>();
+  const [recipeId, setRecipe] = useState<Plan['recipeId']>(initialRecipe??'broodmothers-embrace');
+  const [variant, setVariant] = useState(tier&&/^[0-2]$/.test(tier)?Number(tier):0);
+  const [optionalTime, setOptionalTime] = useState<Plan['optionalAttunementTime']>(
+    initialRecipe==='tome-of-living-memories'&&(time==='attunement'||time==='non-attunement')?time:undefined);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [upgrade, setUpgrade] = useState(false);
@@ -65,9 +66,9 @@ export default function HelianaBroodmotherWorkshop() {
     } finally { setBusy(false); }
   }
 
-  return <details className="panel">
+  return <details className="panel" open={initialRecipe?true:undefined}>
     <summary>Heliana · зачарование трофеев Праматери</summary>
-    <p>Английский PDF 112, 116 и 367. Обычную основу утверждает мастер.</p>
+    <p>Обычную основу утверждает мастер.</p>
     <label className="roll-field">Предмет Праматери<select value={recipeId} onChange={event => {
       setRecipe(event.target.value as Plan['recipeId']); setVariant(0); setHigherEssence(undefined); setNotice('');
     }}>{Object.entries(recipes).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
@@ -80,14 +81,14 @@ export default function HelianaBroodmotherWorkshop() {
         <option value="">Решение мастера</option><option value="non-attunement">Без настройки</option><option value="attunement">С настройкой</option>
       </select>
     </label>}
-    {!upgrade && plan && <label className="roll-field">Более редкая эссенция · PDF 112<select value={higherEssence ?? ''}
+    {!upgrade && plan && <label className="roll-field">Более редкая эссенция<select value={higherEssence ?? ''}
       onChange={event => setHigherEssence(plan.higherOptions.find(tier => tier.essence === event.target.value)?.essence)}>
       <option value="">Эссенция книжного варианта</option>
       {plan.higherOptions.map(tier => <option key={tier.essence} value={tier.essence}>{helianaEssenceLabel(tier.essence)} · {helianaRarityLabel(tier.rarity)}</option>)}
     </select></label>}
     {plan?.enchant && <p>{helianaRarityLabel(plan.enchant.rarity)} · Магия · СЛ {plan.enchant.dc} · {plan.hours} ч. {!upgrade && <>Компонент: {amount(plan.ingredient.materialId)} / {plan.ingredient.quantity} · </>} {helianaEssenceLabel(plan.enchant.essence)}: {amount(plan.essenceId)} / 1.</p>}
     {!selected ? <p>Выберите кампанию.</p> : <>
-      <label><input type="checkbox" checked={upgrade} onChange={event => setUpgrade(event.target.checked)}/> Повысить редкость готового трофея · PDF 121</label>
+      <label><input type="checkbox" checked={upgrade} onChange={event => setUpgrade(event.target.checked)}/> Повысить редкость готового трофея</label>
       {!upgrade && <form onSubmit={event => void submit(event, 'base')}>
         <label className="roll-field">Название имеющейся основы<input name="baseName" required/></label>
         <label><input name="approved" type="checkbox" required/> Мастер согласовал основу для этого предмета</label>

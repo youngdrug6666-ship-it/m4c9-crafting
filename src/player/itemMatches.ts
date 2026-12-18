@@ -44,5 +44,17 @@ export function groupEquivalentItems(records: readonly PlayerRecord[]) {
     groups.set(id,unambiguous);
     for (const item of unambiguous) representativeById.set(item.id,id);
   }
+  // Source-defined recipe families are presentation variants. Never infer them
+  // from similar names or join through an existing cross-book identity group.
+  const families=new Map<string,PlayerRecord[]>();
+  for(const item of items)if(item.familyId){
+    const key=item.source+'\0'+item.familyId;
+    families.set(key,[...(families.get(key)??[]),item]);
+  }
+  for(const family of families.values()){
+    if(family.length<2||family.some(item=>representativeById.has(item.id)))continue;
+    const id=family[0].id;groups.set(id,family);
+    for(const item of family)representativeById.set(item.id,id);
+  }
   return { groups, representativeById };
 }

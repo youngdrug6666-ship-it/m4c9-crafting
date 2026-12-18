@@ -1,3 +1,5 @@
+import ItemPropertyDetails from './ItemPropertyDetails';
+import {findItemDescription} from '../encyclopedia/descriptions';
 import {availableHelianaRecipeText as loadHelianaRecipeText,availableHelianaHarvestText as loadHelianaHarvestText} from '../publicData/library';
 import { privateTable } from "../privateRuntime/tables";
 import { helianaItemTypeLabel, helianaCheckLabel, helianaComponentLabel, helianaCreatureTypeLabel, helianaEssenceLabel, helianaRarityLabel } from '../data/helianaLabels';
@@ -55,9 +57,11 @@ export default function HelianaRecipeCatalog({manageSources = false}: {manageSou
         .some(value => value.toLowerCase().includes(needle));
   });
   const selected = filtered.find(record => record.id === (id ?? requestedId));
+  const properties = selected && findItemDescription(selected.id, selected.name);
   const srdSource = selected && srd51Sources[selected.id];
-  const huntSource = Object.values(helianaBroodmotherRecipeLinks).find(link => link.recipeId === selected?.id);
-  const koboldzilla = selected && Object.hasOwn(helianaKoboldzillaRecipeLinks, selected.id);
+  const broodLink=Object.entries(helianaBroodmotherRecipeLinks).find(([,link])=>link.recipeId===selected?.id);
+  const huntSource=broodLink?.[1];
+  const koboldzilla=Object.entries(helianaKoboldzillaRecipeLinks).find(([id])=>id===selected?.id)?.[1];
   const special = selected && Object.hasOwn(helianaSpecialHuntRecipeLinks, selected.id)
     ? helianaSpecialHuntRecipeLinks[selected.id] : undefined;
   const sources = selected && selected.itemType !== 'scroll' && !huntSource && !koboldzilla && !special
@@ -95,13 +99,13 @@ export default function HelianaRecipeCatalog({manageSources = false}: {manageSou
       }}/></label>}
     {error && <p className="error-banner" role="alert">{error}</p>}
     {!!records.length && <>
-      {component && <p>{component.creatureType} · {component.name}. Совпадение по типу и названию. Метаусловия проверяются отдельно. <Link to="/workshop">Все рецепты</Link></p>}
+      {component && <p>{helianaCreatureTypeLabel(component.creatureType)} · {helianaComponentLabel(component.name)}. <Link to="/workshop">Все рецепты</Link></p>}
       <label className="roll-field">Поиск по рецепту или ингредиенту<input value={query} onChange={event => setQuery(event.target.value)}/></label>
       <label className="roll-field">Источник карточки предмета<select value={sourceFilter} onChange={event => setSourceFilter(event.target.value)}>
         <option value="">Все записи</option>
         <option value="srd51">Есть ссылка на SRD 5.1</option>
         <option value="srd-rarity">SRD 5.1 · изменена редкость</option>
-        <option value="appendix">Heliana · Appendix A</option>
+        <option value="appendix">Heliana · приложение А</option>
         <option value="other">Другие предметы</option>
       </select></label>
       <p>Найдено {filtered.length} из {records.length}. Обычное зачарование доступно для {standardCount} записей в текущем разделе.</p>
@@ -126,51 +130,51 @@ export default function HelianaRecipeCatalog({manageSources = false}: {manageSou
       {selected && <div>
         <h3>{helianaDisplayName(selected)} · {selected.name}</h3>
         {dndsu2014Item(selected.id) && <p><a href={dndsu2014Item(selected.id)!.url}>Свойства предмета{dndsu2014Item(selected.id)!.family ? ' · варианты' : ''}</a></p>}
-        {selected.russianName && <p>{selected.russianName} · русский перевод, PDF {selected.russianPdfPage}</p>}
-        {selected.localizedName && !selected.russianName && <p>{selected.localizedName}</p>}
-        <p>Английский PDF {selected.pdfPage} · <span title={selected.itemType}>{helianaItemTypeLabel(selected.itemType)}</span></p>
-        {selected.attunement && attunementLabels[selected.attunement] && <p>{attunementLabels[selected.attunement]}</p>}
-        {selected.appendixPage !== undefined && <p>Карточка предмета Heliana · Appendix A · PDF {selected.appendixPage}</p>}
-        {selected.id === 'dragonmaw-shield' && <p>Для щита нужна настройка по PDF 424 и 488. В сводной таблице PDF 128 она не указана.</p>}
+        <p>{helianaItemTypeLabel(selected.itemType)}</p>
+        {selected.id === 'dragonmaw-shield' ? <p>Для щита нужна настройка.</p> : selected.attunement && attunementLabels[selected.attunement] && <p>{attunementLabels[selected.attunement]}</p>}
+        {properties && <details key={'properties:'+selected.id}>
+          <summary>Свойства и применение</summary>
+          <ItemPropertyDetails id={selected.id} englishName={selected.name} compact />
+        </details>}
         {srdSource && <p>
           <a href={`https://media.wizards.com/2023/downloads/dnd/SRD_CC_v5.1.pdf#page=${srdSource.page}`}>
-            {srdSource.family && 'Базовая запись: '}{srdSource.name} · SRD 5.1, PDF {srdSource.page}
+            {srdSource.family && 'Базовая запись: '}{srdSource.name} · SRD 5.1
           </a>
           {' · Wizards of the Coast LLC · '}
           <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
         </p>}
         <p>{helianaCreatureTypeLabel(selected.componentType)} · {selected.ingredientNames.map(helianaComponentLabel).join(', ')}</p>
-        <HelianaAlternativeRecipes key={selected.id} recipeId={selected.id} />
+        <HelianaAlternativeRecipes key={'alternatives:'+selected.id} recipeId={selected.id} />
         {(selected.id === 'adamantine-armor' || selected.id === 'mithral-armor') && <p>
           <Link to={`/workshop?helianaAlloy=${selected.id === 'mithral-armor' ? 'mithral' : 'adamantine'}`}>
-            Открыть изготовление из сплава · PDF 126
+            Открыть изготовление из сплава
           </Link>
           {' · Общая формула создаёт обычное магическое изделие.'}
         </p>}
         {selected.id === 'arrow-of-slaying' && <details>
-          <summary>Компоненты по типу цели · PDF 138–141</summary>
-          <ul>{Object.entries(helianaSlayingArrowSources).map(([type, ingredient]) => <li key={type}>{type} · {ingredient}</li>)}</ul>
+          <summary>Компоненты по типу цели</summary>
+          <ul>{Object.entries(helianaSlayingArrowSources).map(([type, ingredient]) => <li key={type}>{helianaCreatureTypeLabel(type)} · {helianaComponentLabel(ingredient)}</li>)}</ul>
         </details>}
-        {huntSource && <p><Link to="/harvest?helianaHunt=broodmother#heliana-broodmother">Добыча Праматери · PDF 367</Link>
-          {' · Количество по вариантам: '}{huntSource.quantities.join(' / ')}</p>}
-        {koboldzilla && <p><Link to="/harvest?helianaHunt=koboldzilla#heliana-koboldzilla">Добыча Кобольдзиллы · PDF 424</Link></p>}
+        {broodLink && <p><Link to={'/harvest?helianaHunt=broodmother&helianaPart='+encodeURIComponent(broodLink[0])+'#heliana-broodmother'}>Добыча Праматери</Link>
+          {' · Количество по вариантам: '}{broodLink[1].quantities.join(' / ')}</p>}
+        {koboldzilla && <p><Link to={'/harvest?helianaHunt=koboldzilla&helianaPart='+encodeURIComponent(koboldzilla.part)+'#heliana-koboldzilla'}>Добыча Кобольдзиллы</Link></p>}
         {special && <p><Link to={`/harvest?${new URLSearchParams([['helianaHunt', special.hunt],
           ...[special.part, ...(special.additionalParts ?? [])].map(part => ['helianaPart', part])])}#heliana-special-hunts`}>
-          Особая добыча: {[special.part, ...(special.additionalParts ?? [])].map(part => helianaComponentLabel(part.replaceAll('-', ' '))).join(', ')} · PDF {special.pdf}
+          Особая добыча: {[special.part, ...(special.additionalParts ?? [])].map(part => helianaComponentLabel(part.replaceAll('-', ' '))).join(', ')}
         </Link></p>}
         {selected.id === 'mimickey' && <p><Link to="/harvest?helianaTrophy=mimickey#heliana-loose-trophies">
-          Найти готовый Mimickey · PDF 311
+          Найти готовый мимиключ
         </Link></p>}
         {selected.id === 'dimensional-doorknob' && <p><Link
           to={privateTable<string>("src/components/HelianaRecipeCatalog.tsx#text@adafeacf09b037ea")}>
-          Получить готовый предмет из обломков или мастерской · PDF 424
+          Получить готовый предмет из обломков или мастерской
         </Link></p>}
         {selected.id === 'second-chance' && <p><Link to="/harvest?helianaTrophy=second-chance#heliana-loose-trophies">
-          Записать найденные часы «Второй шанс» · PDF 388
+          Записать найденные часы «Второй шанс»
         </Link></p>}
         {sources.map(row => <Link key={row.materialId} to={`/harvest?${new URLSearchParams({
           helianaType: row.creatureType, helianaComponent: row.name,
-        })}`}>{helianaComponentLabel(row.name)} · таблица разделки PDF {row.pdfPage}</Link>)}
+        })}`}>{helianaComponentLabel(row.name)} · разделка</Link>)}
         <ul>{selected.variants.map((variant, index) => {
           const plan = planHelianaCatalogEnchantment(selected, index, harvest);
           const held = helianaHeldVariantReasons.get(`${selected.id}:${variant.rarity}`);
@@ -194,7 +198,8 @@ export default function HelianaRecipeCatalog({manageSources = false}: {manageSou
         {(selected.itemType === 'scroll' || selected.id === 'arrow-of-slaying' || selected.id === 'candle-of-invocation' || selected.id === 'robe-of-the-archmagi' ||
           selected.id.startsWith('prayer-bead-') ||
           selected.variants.some((_, index) => planHelianaCatalogEnchantment(selected, index, harvest, undefined, 'attunement')))
-          ? <HelianaCatalogEnchantment key={`${selected.id}:${scrollMaterial?.materialId ?? ''}`}
+          ? <HelianaCatalogEnchantment key={`${selected.id}:${scrollMaterial?.materialId ?? ''}:${params.get('beads')??''}`}
+            initialBeads={requestedId===selected.id?params.get('beads'):null}
             recipe={selected} materials={harvest} initialScrollMaterial={scrollMaterial}
             prayerRecipes={selected.id.startsWith('prayer-bead-') ? records.filter(row => row.id.startsWith('prayer-bead-')) : undefined}/>
           : <p>{selected.id === 'flame-tongue' ? 'Зачарование длинного меча доступно в разделе изготовления Heliana.' :

@@ -1,0 +1,1053 @@
+{
+  "hamund-v3-item-weapon-plus-one-bludgeoning": [
+    "club",
+    "greatclub",
+    "light-hammer",
+    "mace",
+    "quarterstaff",
+    "sling",
+    "flail",
+    "maul",
+    "warhammer"
+  ],
+  "hamund-v3-craft-weapon-plus-one-armanite-hoof": [
+    "club",
+    "greatclub",
+    "light-hammer",
+    "mace",
+    "quarterstaff",
+    "sling",
+    "flail",
+    "maul",
+    "warhammer"
+  ],
+  "hamund-v3-item-weapon-plus-one-piercing": [
+    "dagger",
+    "javelin",
+    "spear",
+    "light-crossbow",
+    "dart",
+    "shortbow",
+    "lance",
+    "morningstar",
+    "pike",
+    "rapier",
+    "shortsword",
+    "trident",
+    "war-pick",
+    "blowgun",
+    "hand-crossbow",
+    "heavy-crossbow",
+    "longbow"
+  ],
+  "hamund-v3-craft-weapon-plus-one-piercing-armanite-claw": [
+    "dagger",
+    "javelin",
+    "spear",
+    "light-crossbow",
+    "dart",
+    "shortbow",
+    "lance",
+    "morningstar",
+    "pike",
+    "rapier",
+    "shortsword",
+    "trident",
+    "war-pick",
+    "blowgun",
+    "hand-crossbow",
+    "heavy-crossbow",
+    "longbow"
+  ],
+  "hamund-v3-craft-weapon-plus-one-piercing-white-abishai-horn": [
+    "dagger",
+    "javelin",
+    "spear",
+    "light-crossbow",
+    "dart",
+    "shortbow",
+    "lance",
+    "morningstar",
+    "pike",
+    "rapier",
+    "shortsword",
+    "trident",
+    "war-pick",
+    "blowgun",
+    "hand-crossbow",
+    "heavy-crossbow",
+    "longbow"
+  ],
+  "hamund-v3-craft-weapon-plus-one-piercing-star-spawn-mangler-arm": [
+    "dagger",
+    "javelin",
+    "spear",
+    "light-crossbow",
+    "dart",
+    "shortbow",
+    "lance",
+    "morningstar",
+    "pike",
+    "rapier",
+    "shortsword",
+    "trident",
+    "war-pick",
+    "blowgun",
+    "hand-crossbow",
+    "heavy-crossbow",
+    "longbow"
+  ],
+  "hamund-v3-craft-weapon-plus-one-piercing-howler-teeth": [
+    "dagger",
+    "javelin",
+    "spear",
+    "light-crossbow",
+    "dart",
+    "shortbow",
+    "lance",
+    "morningstar",
+    "pike",
+    "rapier",
+    "shortsword",
+    "trident",
+    "war-pick",
+    "blowgun",
+    "hand-crossbow",
+    "heavy-crossbow",
+    "longbow"
+  ],
+  "hamund-v3-craft-weapon-plus-one-piercing-hydroloth-claw": [
+    "dagger",
+    "javelin",
+    "spear",
+    "light-crossbow",
+    "dart",
+    "shortbow",
+    "lance",
+    "morningstar",
+    "pike",
+    "rapier",
+    "shortsword",
+    "trident",
+    "war-pick",
+    "blowgun",
+    "hand-crossbow",
+    "heavy-crossbow",
+    "longbow"
+  ],
+  "hamund-v3-item-weapon-plus-one-slashing": [
+    "handaxe",
+    "sickle",
+    "battleaxe",
+    "glaive",
+    "greataxe",
+    "greatsword",
+    "halberd",
+    "longsword",
+    "scimitar",
+    "whip"
+  ],
+  "hamund-v3-craft-weapon-plus-one-slashing-armanite-tail": [
+    "handaxe",
+    "sickle",
+    "battleaxe",
+    "glaive",
+    "greataxe",
+    "greatsword",
+    "halberd",
+    "longsword",
+    "scimitar",
+    "whip"
+  ],
+  "hamund-v3-craft-weapon-plus-one-slashing-white-abishai-horn": [
+    "handaxe",
+    "sickle",
+    "battleaxe",
+    "glaive",
+    "greataxe",
+    "greatsword",
+    "halberd",
+    "longsword",
+    "scimitar",
+    "whip"
+  ],
+  "hamund-v3-craft-weapon-plus-one-slashing-star-spawn-mangler-arm": [
+    "handaxe",
+    "sickle",
+    "battleaxe",
+    "glaive",
+    "greataxe",
+    "greatsword",
+    "halberd",
+    "longsword",
+    "scimitar",
+    "whip"
+  ],
+  "hamund-v3-craft-weapon-plus-one-slashing-dergholoth-claw": [
+    "handaxe",
+    "sickle",
+    "battleaxe",
+    "glaive",
+    "greataxe",
+    "greatsword",
+    "halberd",
+    "longsword",
+    "scimitar",
+    "whip"
+  ],
+  "hamund-v3-item-weapon-plus-two-piercing": [
+    "dagger",
+    "javelin",
+    "spear",
+    "light-crossbow",
+    "dart",
+    "shortbow",
+    "lance",
+    "morningstar",
+    "pike",
+    "rapier",
+    "shortsword",
+    "trident",
+    "war-pick",
+    "blowgun",
+    "hand-crossbow",
+    "heavy-crossbow",
+    "longbow"
+  ],
+  "hamund-v3-craft-weapon-plus-two-piercing-retriever-leg": [
+    "dagger",
+    "javelin",
+    "spear",
+    "light-crossbow",
+    "dart",
+    "shortbow",
+    "lance",
+    "morningstar",
+    "pike",
+    "rapier",
+    "shortsword",
+    "trident",
+    "war-pick",
+    "blowgun",
+    "hand-crossbow",
+    "heavy-crossbow",
+    "longbow"
+  ],
+  "hamund-v3-craft-weapon-plus-two-piercing-steel-predator-claw": [
+    "dagger",
+    "javelin",
+    "spear",
+    "light-crossbow",
+    "dart",
+    "shortbow",
+    "lance",
+    "morningstar",
+    "pike",
+    "rapier",
+    "shortsword",
+    "trident",
+    "war-pick",
+    "blowgun",
+    "hand-crossbow",
+    "heavy-crossbow",
+    "longbow"
+  ],
+  "hamund-v3-item-weapon-plus-two-slashing": [
+    "handaxe",
+    "sickle",
+    "battleaxe",
+    "glaive",
+    "greataxe",
+    "greatsword",
+    "halberd",
+    "longsword",
+    "scimitar",
+    "whip"
+  ],
+  "hamund-v3-craft-weapon-plus-two-nabassu": [
+    "handaxe",
+    "sickle",
+    "battleaxe",
+    "glaive",
+    "greataxe",
+    "greatsword",
+    "halberd",
+    "longsword",
+    "scimitar",
+    "whip"
+  ],
+  "hamund-v3-craft-weapon-plus-two-slashing-retriever-leg": [
+    "handaxe",
+    "sickle",
+    "battleaxe",
+    "glaive",
+    "greataxe",
+    "greatsword",
+    "halberd",
+    "longsword",
+    "scimitar",
+    "whip"
+  ],
+  "hamund-v3-craft-weapon-plus-two-slashing-steel-predator-claw": [
+    "handaxe",
+    "sickle",
+    "battleaxe",
+    "glaive",
+    "greataxe",
+    "greatsword",
+    "halberd",
+    "longsword",
+    "scimitar",
+    "whip"
+  ],
+  "hamund-v3-craft-weapon-plus-two-slashing-gray-render-claw": [
+    "handaxe",
+    "sickle",
+    "battleaxe",
+    "glaive",
+    "greataxe",
+    "greatsword",
+    "halberd",
+    "longsword",
+    "scimitar",
+    "whip"
+  ],
+  "hamund-v3-craft-weapon-plus-two-wastrilith": [
+    "handaxe",
+    "sickle",
+    "battleaxe",
+    "glaive",
+    "greataxe",
+    "greatsword",
+    "halberd",
+    "longsword",
+    "scimitar",
+    "whip"
+  ],
+  "hamund-v3-item-weapon-plus-three-bludgeoning": [
+    "club",
+    "greatclub",
+    "light-hammer",
+    "mace",
+    "quarterstaff",
+    "sling",
+    "flail",
+    "maul",
+    "warhammer"
+  ],
+  "hamund-v3-craft-weapon-plus-three-bludgeoning": [
+    "club",
+    "greatclub",
+    "light-hammer",
+    "mace",
+    "quarterstaff",
+    "sling",
+    "flail",
+    "maul",
+    "warhammer"
+  ],
+  "hamund-v3-item-weapon-plus-three-piercing": [
+    "dagger",
+    "javelin",
+    "spear",
+    "light-crossbow",
+    "dart",
+    "shortbow",
+    "lance",
+    "morningstar",
+    "pike",
+    "rapier",
+    "shortsword",
+    "trident",
+    "war-pick",
+    "blowgun",
+    "hand-crossbow",
+    "heavy-crossbow",
+    "longbow"
+  ],
+  "hamund-v3-craft-weapon-plus-three-piercing": [
+    "dagger",
+    "javelin",
+    "spear",
+    "light-crossbow",
+    "dart",
+    "shortbow",
+    "lance",
+    "morningstar",
+    "pike",
+    "rapier",
+    "shortsword",
+    "trident",
+    "war-pick",
+    "blowgun",
+    "hand-crossbow",
+    "heavy-crossbow",
+    "longbow"
+  ],
+  "hamund-v3-item-weapon-plus-three-slashing": [
+    "handaxe",
+    "sickle",
+    "battleaxe",
+    "glaive",
+    "greataxe",
+    "greatsword",
+    "halberd",
+    "longsword",
+    "scimitar",
+    "whip"
+  ],
+  "hamund-v3-craft-weapon-plus-three-slashing": [
+    "handaxe",
+    "sickle",
+    "battleaxe",
+    "glaive",
+    "greataxe",
+    "greatsword",
+    "halberd",
+    "longsword",
+    "scimitar",
+    "whip"
+  ],
+  "hamund-v3-item-whip-plus-one": [
+    "whip"
+  ],
+  "hamund-v3-craft-whip-plus-one": [
+    "whip"
+  ],
+  "hamund-v3-item-spear-plus-one": [
+    "spear"
+  ],
+  "hamund-v3-craft-spear-plus-one": [
+    "spear"
+  ],
+  "hamund-v2-item-whip-plus-one": [
+    "whip"
+  ],
+  "hamund-v2-craft-whip-plus-one": [
+    "whip"
+  ],
+  "hamund-v2-item-battleaxe-plus-one": [
+    "battleaxe"
+  ],
+  "hamund-v2-craft-battleaxe-plus-one": [
+    "battleaxe"
+  ],
+  "hamund-v2-item-greataxe-plus-one": [
+    "greataxe"
+  ],
+  "hamund-v2-craft-greataxe-plus-one": [
+    "greataxe"
+  ],
+  "hamund-v2-item-morningstar-plus-one-leucrotta": [
+    "morningstar"
+  ],
+  "hamund-v2-craft-morningstar-plus-one-leucrotta": [
+    "morningstar"
+  ],
+  "hamund-v2-item-morningstar-plus-one-snail": [
+    "morningstar"
+  ],
+  "hamund-v2-craft-morningstar-plus-one-snail": [
+    "morningstar"
+  ],
+  "hamund-v2-item-flail-plus-one-catoblepas": [
+    "flail"
+  ],
+  "hamund-v2-craft-flail-plus-one-catoblepas": [
+    "flail"
+  ],
+  "hamund-v2-item-flail-plus-one-snail": [
+    "flail"
+  ],
+  "hamund-v2-craft-flail-plus-one-snail": [
+    "flail"
+  ],
+  "hamund-v2-item-whip-plus-two-froghemoth": [
+    "whip"
+  ],
+  "hamund-v2-craft-whip-plus-two-froghemoth": [
+    "whip"
+  ],
+  "hamund-v2-item-whip-plus-two-neothelid": [
+    "whip"
+  ],
+  "hamund-v2-craft-whip-plus-two-neothelid": [
+    "whip"
+  ],
+  "hamund-v2-item-bludgeoning-melee-plus-1-club-brontosaurus-heel": [
+    "club"
+  ],
+  "hamund-v2-craft-bludgeoning-melee-plus-1-club-brontosaurus-heel": [
+    "club"
+  ],
+  "hamund-v2-item-bludgeoning-melee-plus-1-greatclub-brontosaurus-heel": [
+    "greatclub"
+  ],
+  "hamund-v2-craft-bludgeoning-melee-plus-1-greatclub-brontosaurus-heel": [
+    "greatclub"
+  ],
+  "hamund-v2-item-bludgeoning-melee-plus-1-light-hammer-brontosaurus-heel": [
+    "light-hammer"
+  ],
+  "hamund-v2-craft-bludgeoning-melee-plus-1-light-hammer-brontosaurus-heel": [
+    "light-hammer"
+  ],
+  "hamund-v2-item-bludgeoning-melee-plus-1-mace-brontosaurus-heel": [
+    "mace"
+  ],
+  "hamund-v2-craft-bludgeoning-melee-plus-1-mace-brontosaurus-heel": [
+    "mace"
+  ],
+  "hamund-v2-item-bludgeoning-melee-plus-1-quarterstaff-brontosaurus-heel": [
+    "quarterstaff"
+  ],
+  "hamund-v2-craft-bludgeoning-melee-plus-1-quarterstaff-brontosaurus-heel": [
+    "quarterstaff"
+  ],
+  "hamund-v2-item-bludgeoning-melee-plus-1-flail-brontosaurus-heel": [
+    "flail"
+  ],
+  "hamund-v2-craft-bludgeoning-melee-plus-1-flail-brontosaurus-heel": [
+    "flail"
+  ],
+  "hamund-v2-item-bludgeoning-melee-plus-1-maul-brontosaurus-heel": [
+    "maul"
+  ],
+  "hamund-v2-craft-bludgeoning-melee-plus-1-maul-brontosaurus-heel": [
+    "maul"
+  ],
+  "hamund-v2-item-bludgeoning-melee-plus-1-warhammer-brontosaurus-heel": [
+    "warhammer"
+  ],
+  "hamund-v2-craft-bludgeoning-melee-plus-1-warhammer-brontosaurus-heel": [
+    "warhammer"
+  ],
+  "hamund-v2-item-bludgeoning-melee-plus-2-club-ki-rin-hoof": [
+    "club"
+  ],
+  "hamund-v2-craft-bludgeoning-melee-plus-2-club-ki-rin-hoof": [
+    "club"
+  ],
+  "hamund-v2-item-bludgeoning-melee-plus-2-greatclub-ki-rin-hoof": [
+    "greatclub"
+  ],
+  "hamund-v2-craft-bludgeoning-melee-plus-2-greatclub-ki-rin-hoof": [
+    "greatclub"
+  ],
+  "hamund-v2-item-bludgeoning-melee-plus-2-light-hammer-ki-rin-hoof": [
+    "light-hammer"
+  ],
+  "hamund-v2-craft-bludgeoning-melee-plus-2-light-hammer-ki-rin-hoof": [
+    "light-hammer"
+  ],
+  "hamund-v2-item-bludgeoning-melee-plus-2-mace-ki-rin-hoof": [
+    "mace"
+  ],
+  "hamund-v2-craft-bludgeoning-melee-plus-2-mace-ki-rin-hoof": [
+    "mace"
+  ],
+  "hamund-v2-item-bludgeoning-melee-plus-2-quarterstaff-ki-rin-hoof": [
+    "quarterstaff"
+  ],
+  "hamund-v2-craft-bludgeoning-melee-plus-2-quarterstaff-ki-rin-hoof": [
+    "quarterstaff"
+  ],
+  "hamund-v2-item-bludgeoning-melee-plus-2-flail-ki-rin-hoof": [
+    "flail"
+  ],
+  "hamund-v2-craft-bludgeoning-melee-plus-2-flail-ki-rin-hoof": [
+    "flail"
+  ],
+  "hamund-v2-item-bludgeoning-melee-plus-2-maul-ki-rin-hoof": [
+    "maul"
+  ],
+  "hamund-v2-craft-bludgeoning-melee-plus-2-maul-ki-rin-hoof": [
+    "maul"
+  ],
+  "hamund-v2-item-bludgeoning-melee-plus-2-warhammer-ki-rin-hoof": [
+    "warhammer"
+  ],
+  "hamund-v2-craft-bludgeoning-melee-plus-2-warhammer-ki-rin-hoof": [
+    "warhammer"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-dagger-tanarukk-horn": [
+    "dagger"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-dagger-tanarukk-horn": [
+    "dagger"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-dagger-babau-horn": [
+    "dagger"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-dagger-babau-horn": [
+    "dagger"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-dagger-girallon-fangs": [
+    "dagger"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-dagger-girallon-fangs": [
+    "dagger"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-dagger-draegloth-claws": [
+    "dagger"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-dagger-draegloth-claws": [
+    "dagger"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-javelin-tanarukk-horn": [
+    "javelin"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-javelin-tanarukk-horn": [
+    "javelin"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-javelin-babau-horn": [
+    "javelin"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-javelin-babau-horn": [
+    "javelin"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-javelin-girallon-fangs": [
+    "javelin"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-javelin-girallon-fangs": [
+    "javelin"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-javelin-draegloth-claws": [
+    "javelin"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-javelin-draegloth-claws": [
+    "javelin"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-spear-tanarukk-horn": [
+    "spear"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-spear-tanarukk-horn": [
+    "spear"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-spear-babau-horn": [
+    "spear"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-spear-babau-horn": [
+    "spear"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-spear-girallon-fangs": [
+    "spear"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-spear-girallon-fangs": [
+    "spear"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-spear-draegloth-claws": [
+    "spear"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-spear-draegloth-claws": [
+    "spear"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-lance-tanarukk-horn": [
+    "lance"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-lance-tanarukk-horn": [
+    "lance"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-lance-babau-horn": [
+    "lance"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-lance-babau-horn": [
+    "lance"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-lance-girallon-fangs": [
+    "lance"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-lance-girallon-fangs": [
+    "lance"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-lance-draegloth-claws": [
+    "lance"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-lance-draegloth-claws": [
+    "lance"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-morningstar-tanarukk-horn": [
+    "morningstar"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-morningstar-tanarukk-horn": [
+    "morningstar"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-morningstar-babau-horn": [
+    "morningstar"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-morningstar-babau-horn": [
+    "morningstar"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-morningstar-girallon-fangs": [
+    "morningstar"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-morningstar-girallon-fangs": [
+    "morningstar"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-morningstar-draegloth-claws": [
+    "morningstar"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-morningstar-draegloth-claws": [
+    "morningstar"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-pike-tanarukk-horn": [
+    "pike"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-pike-tanarukk-horn": [
+    "pike"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-pike-babau-horn": [
+    "pike"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-pike-babau-horn": [
+    "pike"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-pike-girallon-fangs": [
+    "pike"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-pike-girallon-fangs": [
+    "pike"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-pike-draegloth-claws": [
+    "pike"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-pike-draegloth-claws": [
+    "pike"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-rapier-tanarukk-horn": [
+    "rapier"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-rapier-tanarukk-horn": [
+    "rapier"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-rapier-babau-horn": [
+    "rapier"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-rapier-babau-horn": [
+    "rapier"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-rapier-girallon-fangs": [
+    "rapier"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-rapier-girallon-fangs": [
+    "rapier"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-rapier-draegloth-claws": [
+    "rapier"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-rapier-draegloth-claws": [
+    "rapier"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-shortsword-tanarukk-horn": [
+    "shortsword"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-shortsword-tanarukk-horn": [
+    "shortsword"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-shortsword-babau-horn": [
+    "shortsword"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-shortsword-babau-horn": [
+    "shortsword"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-shortsword-girallon-fangs": [
+    "shortsword"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-shortsword-girallon-fangs": [
+    "shortsword"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-shortsword-draegloth-claws": [
+    "shortsword"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-shortsword-draegloth-claws": [
+    "shortsword"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-trident-tanarukk-horn": [
+    "trident"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-trident-tanarukk-horn": [
+    "trident"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-trident-babau-horn": [
+    "trident"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-trident-babau-horn": [
+    "trident"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-trident-girallon-fangs": [
+    "trident"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-trident-girallon-fangs": [
+    "trident"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-trident-draegloth-claws": [
+    "trident"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-trident-draegloth-claws": [
+    "trident"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-war-pick-tanarukk-horn": [
+    "war-pick"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-war-pick-tanarukk-horn": [
+    "war-pick"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-war-pick-babau-horn": [
+    "war-pick"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-war-pick-babau-horn": [
+    "war-pick"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-war-pick-girallon-fangs": [
+    "war-pick"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-war-pick-girallon-fangs": [
+    "war-pick"
+  ],
+  "hamund-v2-item-piercing-melee-plus-1-war-pick-draegloth-claws": [
+    "war-pick"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-1-war-pick-draegloth-claws": [
+    "war-pick"
+  ],
+  "hamund-v2-item-piercing-melee-plus-2-dagger-shoosuva-spike": [
+    "dagger"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-2-dagger-shoosuva-spike": [
+    "dagger"
+  ],
+  "hamund-v2-item-piercing-melee-plus-2-javelin-shoosuva-spike": [
+    "javelin"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-2-javelin-shoosuva-spike": [
+    "javelin"
+  ],
+  "hamund-v2-item-piercing-melee-plus-2-spear-shoosuva-spike": [
+    "spear"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-2-spear-shoosuva-spike": [
+    "spear"
+  ],
+  "hamund-v2-item-piercing-melee-plus-2-lance-shoosuva-spike": [
+    "lance"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-2-lance-shoosuva-spike": [
+    "lance"
+  ],
+  "hamund-v2-item-piercing-melee-plus-2-morningstar-shoosuva-spike": [
+    "morningstar"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-2-morningstar-shoosuva-spike": [
+    "morningstar"
+  ],
+  "hamund-v2-item-piercing-melee-plus-2-pike-shoosuva-spike": [
+    "pike"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-2-pike-shoosuva-spike": [
+    "pike"
+  ],
+  "hamund-v2-item-piercing-melee-plus-2-rapier-shoosuva-spike": [
+    "rapier"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-2-rapier-shoosuva-spike": [
+    "rapier"
+  ],
+  "hamund-v2-item-piercing-melee-plus-2-shortsword-shoosuva-spike": [
+    "shortsword"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-2-shortsword-shoosuva-spike": [
+    "shortsword"
+  ],
+  "hamund-v2-item-piercing-melee-plus-2-trident-shoosuva-spike": [
+    "trident"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-2-trident-shoosuva-spike": [
+    "trident"
+  ],
+  "hamund-v2-item-piercing-melee-plus-2-war-pick-shoosuva-spike": [
+    "war-pick"
+  ],
+  "hamund-v2-craft-piercing-melee-plus-2-war-pick-shoosuva-spike": [
+    "war-pick"
+  ],
+  "hamund-v2-item-slashing-melee-plus-1-handaxe-draegloth-claws": [
+    "handaxe"
+  ],
+  "hamund-v2-craft-slashing-melee-plus-1-handaxe-draegloth-claws": [
+    "handaxe"
+  ],
+  "hamund-v2-item-slashing-melee-plus-1-sickle-draegloth-claws": [
+    "sickle"
+  ],
+  "hamund-v2-craft-slashing-melee-plus-1-sickle-draegloth-claws": [
+    "sickle"
+  ],
+  "hamund-v2-item-slashing-melee-plus-1-battleaxe-draegloth-claws": [
+    "battleaxe"
+  ],
+  "hamund-v2-craft-slashing-melee-plus-1-battleaxe-draegloth-claws": [
+    "battleaxe"
+  ],
+  "hamund-v2-item-slashing-melee-plus-1-glaive-draegloth-claws": [
+    "glaive"
+  ],
+  "hamund-v2-craft-slashing-melee-plus-1-glaive-draegloth-claws": [
+    "glaive"
+  ],
+  "hamund-v2-item-slashing-melee-plus-1-greataxe-draegloth-claws": [
+    "greataxe"
+  ],
+  "hamund-v2-craft-slashing-melee-plus-1-greataxe-draegloth-claws": [
+    "greataxe"
+  ],
+  "hamund-v2-item-slashing-melee-plus-1-greatsword-draegloth-claws": [
+    "greatsword"
+  ],
+  "hamund-v2-craft-slashing-melee-plus-1-greatsword-draegloth-claws": [
+    "greatsword"
+  ],
+  "hamund-v2-item-slashing-melee-plus-1-halberd-draegloth-claws": [
+    "halberd"
+  ],
+  "hamund-v2-craft-slashing-melee-plus-1-halberd-draegloth-claws": [
+    "halberd"
+  ],
+  "hamund-v2-item-slashing-melee-plus-1-longsword-draegloth-claws": [
+    "longsword"
+  ],
+  "hamund-v2-craft-slashing-melee-plus-1-longsword-draegloth-claws": [
+    "longsword"
+  ],
+  "hamund-v2-item-slashing-melee-plus-1-scimitar-draegloth-claws": [
+    "scimitar"
+  ],
+  "hamund-v2-craft-slashing-melee-plus-1-scimitar-draegloth-claws": [
+    "scimitar"
+  ],
+  "hamund-v2-item-slashing-melee-plus-1-whip-draegloth-claws": [
+    "whip"
+  ],
+  "hamund-v2-craft-slashing-melee-plus-1-whip-draegloth-claws": [
+    "whip"
+  ],
+  "hamund-v2-item-slashing-melee-plus-2-handaxe-devourer-claws": [
+    "handaxe"
+  ],
+  "hamund-v2-craft-slashing-melee-plus-2-handaxe-devourer-claws": [
+    "handaxe"
+  ],
+  "hamund-v2-item-slashing-melee-plus-2-handaxe-shoosuva-spike": [
+    "handaxe"
+  ],
+  "hamund-v2-craft-slashing-melee-plus-2-handaxe-shoosuva-spike": [
+    "handaxe"
+  ],
+  "hamund-v2-item-slashing-melee-plus-2-sickle-devourer-claws": [
+    "sickle"
+  ],
+  "hamund-v2-craft-slashing-melee-plus-2-sickle-devourer-claws": [
+    "sickle"
+  ],
+  "hamund-v2-item-slashing-melee-plus-2-sickle-shoosuva-spike": [
+    "sickle"
+  ],
+  "hamund-v2-craft-slashing-melee-plus-2-sickle-shoosuva-spike": [
+    "sickle"
+  ],
+  "hamund-v2-item-slashing-melee-plus-2-battleaxe-devourer-claws": [
+    "battleaxe"
+  ],
+  "hamund-v2-craft-slashing-melee-plus-2-battleaxe-devourer-claws": [
+    "battleaxe"
+  ],
+  "hamund-v2-item-slashing-melee-plus-2-battleaxe-shoosuva-spike": [
+    "battleaxe"
+  ],
+  "hamund-v2-craft-slashing-melee-plus-2-battleaxe-shoosuva-spike": [
+    "battleaxe"
+  ],
+  "hamund-v2-item-slashing-melee-plus-2-glaive-devourer-claws": [
+    "glaive"
+  ],
+  "hamund-v2-craft-slashing-melee-plus-2-glaive-devourer-claws": [
+    "glaive"
+  ],
+  "hamund-v2-item-slashing-melee-plus-2-glaive-shoosuva-spike": [
+    "glaive"
+  ],
+  "hamund-v2-craft-slashing-melee-plus-2-glaive-shoosuva-spike": [
+    "glaive"
+  ],
+  "hamund-v2-item-slashing-melee-plus-2-greataxe-devourer-claws": [
+    "greataxe"
+  ],
+  "hamund-v2-craft-slashing-melee-plus-2-greataxe-devourer-claws": [
+    "greataxe"
+  ],
+  "hamund-v2-item-slashing-melee-plus-2-greataxe-shoosuva-spike": [
+    "greataxe"
+  ],
+  "hamund-v2-craft-slashing-melee-plus-2-greataxe-shoosuva-spike": [
+    "greataxe"
+  ],
+  "hamund-v2-item-slashing-melee-plus-2-greatsword-devourer-claws": [
+    "greatsword"
+  ],
+  "hamund-v2-craft-slashing-melee-plus-2-greatsword-devourer-claws": [
+    "greatsword"
+  ],
+  "hamund-v2-item-slashing-melee-plus-2-greatsword-shoosuva-spike": [
+    "greatsword"
+  ],
+  "hamund-v2-craft-slashing-melee-plus-2-greatsword-shoosuva-spike": [
+    "greatsword"
+  ],
+  "hamund-v2-item-slashing-melee-plus-2-halberd-devourer-claws": [
+    "halberd"
+  ],
+  "hamund-v2-craft-slashing-melee-plus-2-halberd-devourer-claws": [
+    "halberd"
+  ],
+  "hamund-v2-item-slashing-melee-plus-2-halberd-shoosuva-spike": [
+    "halberd"
+  ],
+  "hamund-v2-craft-slashing-melee-plus-2-halberd-shoosuva-spike": [
+    "halberd"
+  ],
+  "hamund-v2-item-slashing-melee-plus-2-longsword-devourer-claws": [
+    "longsword"
+  ],
+  "hamund-v2-craft-slashing-melee-plus-2-longsword-devourer-claws": [
+    "longsword"
+  ],
+  "hamund-v2-item-slashing-melee-plus-2-longsword-shoosuva-spike": [
+    "longsword"
+  ],
+  "hamund-v2-craft-slashing-melee-plus-2-longsword-shoosuva-spike": [
+    "longsword"
+  ],
+  "hamund-v2-item-slashing-melee-plus-2-scimitar-devourer-claws": [
+    "scimitar"
+  ],
+  "hamund-v2-craft-slashing-melee-plus-2-scimitar-devourer-claws": [
+    "scimitar"
+  ],
+  "hamund-v2-item-slashing-melee-plus-2-scimitar-shoosuva-spike": [
+    "scimitar"
+  ],
+  "hamund-v2-craft-slashing-melee-plus-2-scimitar-shoosuva-spike": [
+    "scimitar"
+  ],
+  "hamund-v2-item-slashing-melee-plus-2-whip-devourer-claws": [
+    "whip"
+  ],
+  "hamund-v2-craft-slashing-melee-plus-2-whip-devourer-claws": [
+    "whip"
+  ],
+  "hamund-v2-item-slashing-melee-plus-2-whip-shoosuva-spike": [
+    "whip"
+  ],
+  "hamund-v2-craft-slashing-melee-plus-2-whip-shoosuva-spike": [
+    "whip"
+  ]
+}

@@ -6,10 +6,17 @@ import type { CampaignInventory, WorkspaceState } from '../types/catalog';
 
 const formTypes = privateTable<Set<string>>("src/rulesets/hamundV3Druid.ts#formTypes@668235c6e99d");
 
+export const v3DruidHeartRule = () => privateTable<string>("src/components/HamundV3Druid.tsx#text@30e2ca2f6e365455");
+
+export function v3DruidHeartKind(row: Pick<VerifiedV3Row,'id'|'monsterId'>) {
+  const kind = v3StatblockKind(row.monsterId);
+  return row.id === row.monsterId+'-heart' && kind && formTypes.has(kind) ? kind : undefined;
+}
+
 export function v3DruidHearts(campaign: CampaignInventory, rows: readonly VerifiedV3Row[]) {
   return rows.flatMap(row => {
-    const kind = v3StatblockKind(row.monsterId);
-    if (row.id !== `${row.monsterId}-heart` || !kind || !formTypes.has(kind)) return [];
+    const kind = v3DruidHeartKind(row);
+    if (!kind) return [];
     const line = campaign.entries.find(e => e.materialId === row.id && e.sourceBookId === row.bookId &&
       e.ruleSetId === 'hamund-v3' && e.unit === row.unit && !e.instance && e.quantity >= 1);
     return line ? [{ row, line, kind }] : [];

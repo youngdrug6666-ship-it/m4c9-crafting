@@ -1,0 +1,116 @@
+[
+  {
+    "id": "reference-hamund-v2-shadow-hunter-bow",
+    "source": "hamund-v2-ru",
+    "name": "Лук Теневого Охотника",
+    "section": "items",
+    "kind": "Оружие (длинный или короткий лук)",
+    "blocked": true,
+    "note": "Редкость в проверенном описании не указана. Изготовление этого варианта пока не подключено; известные свойства доступны как справочные.",
+    "related": [
+      "hamund-v2-yeth-hound-spine"
+    ],
+    "facts": [
+      {
+        "label": "Компонент по книге",
+        "value": "Позвоночник гончей йет × 1"
+      },
+      {
+        "label": "Профессия",
+        "value": "Кузнец"
+      }
+    ]
+  },
+  {
+    "id": "reference-hamund-v2-stone-swimming-armor",
+    "source": "hamund-v2-ru",
+    "name": "Плывущий Через Камень Доспех",
+    "section": "items",
+    "kind": "Доспех (латы)",
+    "rarity": "very-rare",
+    "blocked": true,
+    "note": "Изготовление этого варианта пока не подключено; известные свойства доступны как справочные.",
+    "related": [
+      "hamund-v2-korred-hide"
+    ],
+    "facts": [
+      {
+        "label": "Компонент по книге",
+        "value": "Шкура корреда"
+      },
+      {
+        "label": "Профессия",
+        "value": "Кузнец"
+      }
+    ]
+  },
+  {
+    "id": "reference-hamund-v2-endless-fear-curse",
+    "source": "hamund-v2-ru",
+    "name": "Проклятие Бесконечного Страха",
+    "section": "items",
+    "kind": "Чудесный предмет",
+    "rarity": "uncommon",
+    "blocked": true,
+    "note": "Изготовление этого варианта пока не подключено; известные свойства доступны как справочные.",
+    "related": [
+      "hamund-v2-meenlock-spirit"
+    ],
+    "facts": [
+      {
+        "label": "Компонент по книге",
+        "value": "Дух минлока × 1"
+      },
+      {
+        "label": "Профессия",
+        "value": "Чудотворец"
+      }
+    ]
+  },
+  {
+    "id": "reference-hamund-v2-revenge-curse",
+    "source": "hamund-v2-ru",
+    "name": "Проклятие Мести",
+    "section": "items",
+    "kind": "Чудесный предмет",
+    "rarity": "uncommon",
+    "blocked": true,
+    "note": "Изготовление этого варианта пока не подключено; известные свойства доступны как справочные.",
+    "related": [
+      "hamund-v2-slithering-tracker-vengeance-echo"
+    ],
+    "facts": [
+      {
+        "label": "Компонент по книге",
+        "value": "Эхо мести × 1"
+      },
+      {
+        "label": "Профессия",
+        "value": "Чудотворец"
+      }
+    ]
+  },
+  {
+    "id": "reference-hamund-v2-devastation-curse",
+    "source": "hamund-v2-ru",
+    "name": "Проклятие Опустошения",
+    "section": "items",
+    "kind": "Чудесный предмет",
+    "rarity": "rare",
+    "blocked": true,
+    "note": "Изготовление этого варианта пока не подключено; известные свойства доступны как справочные.",
+    "related": [
+      "hamund-v2-bodak-orcus-mark"
+    ],
+    "facts": [
+      {
+        "label": "Компонент по книге",
+        "value": "Метка Оркуса × 1"
+      },
+      {
+        "label": "Профессия",
+        "value": "Чудотворец"
+      }
+    ]
+  }
+]

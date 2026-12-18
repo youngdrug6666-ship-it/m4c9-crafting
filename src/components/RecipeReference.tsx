@@ -1,0 +1,47 @@
+import {ingredientOrigin,distinctRecipeNote} from '../encyclopedia/recipeDisplay';
+import {findItemDescription} from '../encyclopedia/descriptions';
+import {useState} from 'react';
+import {Link} from 'react-router-dom';
+import {playerSourceName,type PlayerRecord} from '../player/catalog';
+import ItemPropertyDetails from './ItemPropertyDetails';
+import {playerText} from '../player/text';
+import ReferenceTooltip from './ReferenceTooltip';
+import {MaterialRuleNotices} from './MaterialReference';
+import {referenceAmount,referenceRarity} from '../encyclopedia/format';
+export default function RecipeReference({record,records,showItem=false,standalone=false}:{record:PlayerRecord;records:readonly PlayerRecord[];showItem?:boolean;standalone?:boolean}){
+ const variants=record.referenceVariants??[],[selection,setSelection]=useState('');
+ const variant=variants.find(row=>row.id===selection)??variants[0];
+ const ingredients=variant?.ingredients??record.ingredients??[];
+ const facts=variant?.facts??record.facts??[];
+ const note=distinctRecipeNote(record.note,ingredients);
+ const conditions=[...new Set([...(variant?.conditions??[]),...(note?[note]:[])].map(playerText).filter(Boolean))];
+ const blocked=variant?variant.status==='blocked':record.blocked;
+ const choice=variant?.workshopChoice;
+ const suffix=choice?('beads' in choice?'&beads='+choice.beads:
+   '&tier='+choice.tier+(choice.time?'&time='+choice.time:'')):'';
+ return <article className="recipe-reference">
+  {!standalone&&<header><div><h3>{record.name}</h3><span className="recipe-source">{playerSourceName(record.source)}</span></div>
+   {record.rarity&&!variant&&!(showItem&&findItemDescription(record.id,record.aliases,record.related)?.variantIds?.length)&&<span className="rarity">{referenceRarity(record.rarity)}</span>}</header>}
+  {showItem&&<ItemPropertyDetails shownSource={standalone?undefined:record.source} key={record.id} id={record.id} englishName={record.aliases} related={record.related} compact/>}
+  {variants.length>1&&<label className="reference-variant">Вариант
+   <select value={variant?.id} onChange={event=>setSelection(event.target.value)}>{variants.map((row,index)=><option key={row.id} value={row.id}>{row.label}{variants.some(other=>other.id!==row.id&&other.label===row.label)?' · '+(index+1):''}{row.status==='blocked'?' · ограничение':''}</option>)}</select></label>}
+  {variants.length===1&&<p className="recipe-variant-name">{variant.label}</p>}
+  {variant?.base&&<p className="recipe-base"><strong>Основа:</strong> {variant.base}</p>}
+  <div className="reference-ingredients"><table><caption>Необходимые компоненты</caption><thead><tr><th>Компонент</th><th>Количество</th><th>Где получить</th></tr></thead><tbody>
+   {ingredients.map((part,index)=>{
+    const material=part.id?records.find(row=>row.section==='materials'&&row.id===part.id):undefined;
+    const donors=material?records.filter(row=>row.section==='monsters'&&material.related?.includes(row.id)):[];
+    const name=material?.name??(part.name===part.id?'Название компонента не подтверждено':part.name);
+    return <tr key={(part.id??part.name)+':'+index}><td>{material?<Link to={'/materials?entry='+encodeURIComponent(material.id)}>{name}</Link>:name}</td>
+     <td>{referenceAmount(part.quantity,part.unit)}</td><td>{donors.length?donors.map((donor,index)=><span key={donor.id}>{index>0?', ':''}<Link to={'/monsters?entry='+encodeURIComponent(donor.id)}>{donor.name}</Link></span>):material?<Link to={'/materials?entry='+encodeURIComponent(material.id)}>{ingredientOrigin(material)}</Link>:'Источник не подтверждён'}</td></tr>;
+   })}
+   {!ingredients.length&&<tr><td colSpan={3}>Компоненты этого способа пока не представлены в справочнике.</td></tr>}
+  </tbody></table></div>
+  {!!facts.length&&<dl className="recipe-reference-facts">{facts.map((fact,index)=><div key={fact.label+index}><dt>{fact.label}{fact.label==='Успешные проверки'&&record.source==='kibbles-ru'&&<ReferenceTooltip label="Как считать проверки">Каждая попытка занимает 2 часа. Итог не ниже СЛ даёт 2 часа прогресса и прерывает серию провалов. При неудаче прогресса нет. Три провала подряд срывают изготовление и расходуют материалы.</ReferenceTooltip>}{/Проверка|Сложность/.test(fact.label)&&<ReferenceTooltip label="Сложность проверки">СЛ — целевой результат проверки. Сравните с ним итоговый бросок с применимыми модификаторами. Характеристика, навык и последствия определяются выбранной книжной системой.</ReferenceTooltip>}</dt><dd>{playerText(fact.value)}</dd></div>)}</dl>}
+  {!variant&&!!record.enchantmentMethods?.length&&<ul className="reference-conditions">{record.enchantmentMethods.map(method=><li key={method}>{playerText(method)}</li>)}</ul>}
+  {!!conditions.length&&<ul className="reference-conditions">{conditions.map((text,index)=><li key={index}>{text}</li>)}</ul>}
+  <MaterialRuleNotices ids={ingredients.flatMap(part=>part.id?[part.id]:[])}/>
+  {blocked&&<p className="reference-hold">{playerText(variant?.blockedReason??record.note??'Автоматическое изготовление этого способа пока недоступно.')}</p>}
+  {record.action&&!blocked&&<Link className="text-link" to={record.action+suffix}>Перейти к изготовлению →</Link>}
+ </article>;
+}

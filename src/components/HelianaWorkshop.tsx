@@ -199,7 +199,7 @@ export default function HelianaWorkshop({manageSources = false}: {manageSources?
       </label>
     <p>После импорта откройте бестиарий или мастерскую.</p>
   </section>{notice && <p role="status">{notice}</p>}</>;
-  return <details className="panel" open={alloyFromLink || requestedResource ? true : undefined}>
+  return <details className="panel" open={alloyFromLink || requestedResource || params.get('helianaRecipe')==='flame-tongue' ? true : undefined}>
     <summary>Heliana · изготовление</summary>
     <details open={requestedResource ? true : undefined}>
       <summary>Добыча волокон, руды и древесины · PDF 103–104</summary>

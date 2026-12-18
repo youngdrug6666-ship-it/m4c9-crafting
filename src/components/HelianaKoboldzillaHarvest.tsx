@@ -19,7 +19,6 @@ export default function HelianaKoboldzillaHarvest({ typeCatalog }: { typeCatalog
   const [params] = useSearchParams();
   const { selected, commit, saving, loading } = useWorkspace();
   const [plan, setPlan] = useState<Part[]>([]);
-  const [part, setPart] = useState<Part>('phial-of-oil');
   const [huntLevel, setHuntLevel] = useState<keyof typeof helianaKoboldzillaCr>(() => {
     const value = Number(params.get('helianaLevel'));
     return params.get('helianaHunt') === 'koboldzilla' && (value === 14 || value === 20) ? value : 7;
@@ -28,6 +27,12 @@ export default function HelianaKoboldzillaHarvest({ typeCatalog }: { typeCatalog
   const [pending, setPending] = useState(false);
   const disabled = !selected || saving || loading || pending;
   const essence = helianaEssenceRow(helianaKoboldzillaCr[huntLevel])!;
+  const [part,setPart]=useState<Part>(()=>{
+    if(params.get('helianaHunt')!=='koboldzilla')return 'phial-of-oil';
+    const requested=params.get('helianaPart');
+    if(requested&&Object.hasOwn(helianaKoboldzillaParts,requested))return requested as keyof typeof helianaKoboldzillaParts;
+    return essence.materialId==='heliana:essence:'+params.get('helianaEssence')?'essence':'phial-of-oil';
+  });
   const options = new Map<Part, { name: string; dc: number; maximum: number | null }>();
   for (const id of Object.keys(names) as (keyof typeof names)[]) {
     options.set(id, { name: names[id], ...helianaKoboldzillaParts[id] });

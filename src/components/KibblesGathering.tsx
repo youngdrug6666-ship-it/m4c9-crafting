@@ -1,3 +1,4 @@
+import {expeditionChecks} from '../encyclopedia/kibblesAcquisition';
 import {useMemo,useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {useWorkspace} from '../storage/WorkspaceProvider';
@@ -51,6 +52,7 @@ export default function KibblesGathering() {
       <label className="roll-field">Биом<select value={biome} onChange={event=>{setBiome(event.target.value);setSearches([blank(),blank()]);setTargetId('');}}>
         {biomes.map(item=><option key={item}>{item}</option>)}
       </select></label>
+      <p>{expeditionChecks[kind]}</p>
       <label className="roll-field">Способ поиска<select value={mode} onChange={event=>{
         setMode(event.target.value as typeof mode);setSearches([blank(),blank()]);setTargetId('');
       }}>

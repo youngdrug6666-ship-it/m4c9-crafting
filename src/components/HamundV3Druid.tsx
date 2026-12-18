@@ -1,7 +1,6 @@
-import { privateTable } from "../privateRuntime/tables";
 import { useState } from 'react';
 import type { VerifiedV3Row } from '../private/hamundV3Catalog';
-import { spendV3DruidHeart, v3DruidHearts } from '../rulesets/hamundV3Druid';
+import { spendV3DruidHeart, v3DruidHearts, v3DruidHeartRule } from '../rulesets/hamundV3Druid';
 import { useWorkspace } from '../storage/WorkspaceProvider';
 
 export default function HamundV3Druid({ rows }: { rows: readonly VerifiedV3Row[] }) {
@@ -15,7 +14,7 @@ export default function HamundV3Druid({ rows }: { rows: readonly VerifiedV3Row[]
   const candidates = v3DruidHearts(selected, rows);
   return <details>
     <summary>Чудовищный дикий облик · EN PDF 112</summary>
-    <p>{privateTable<string>("src/components/HamundV3Druid.tsx#text@30e2ca2f6e365455")}</p>
+    <p>{v3DruidHeartRule()}</p>
     <label className="roll-field">Форма и соответствующее сердце<select value={id} disabled={saved} onChange={e => setId(e.target.value)}>
       <option value="">Выберите форму</option>
       {candidates.map(({ row, line, kind }) => <option key={row.id} value={row.id}>{row.monsterName} · {kind} · {row.name} ×{line.quantity}</option>)}
