@@ -1,12 +1,18 @@
-import type {InventoryLine,OperationRecord} from '../types/catalog';
+import type {CampaignInventory,InventoryLine,OperationRecord} from '../types/catalog';
 import {combineStock,rulesBySource} from './finder';
 
 let lines:InventoryLine[]=[];
 const receipts=new Set<string>();
 export const finderBasket={
  read:()=>lines,
- update(next:InventoryLine[],reset=false){
-  if(reset||!next.length)receipts.clear();
+ fromCampaign(campaign:CampaignInventory){
+  receipts.clear();
+  for(const operation of campaign.history)if(operation.kind==='harvest')receipts.add(operation.id);
+  lines=combineStock(campaign.entries);
+  return lines;
+ },
+ update(next:InventoryLine[]){
+  if(!next.length)receipts.clear();
   lines=combineStock(next);
   return lines;
  },

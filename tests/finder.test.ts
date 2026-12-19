@@ -38,3 +38,48 @@ test('Межкнижная подсказка не меняет строгий �
  expect(options.every(x=>x.original.source.startsWith('hamund-')&&x.target.source==='heliana-en-v2')).toBe(true);
  expect(stock.every(x=>x.quantity===1)).toBe(true);
 });
+test('Подсчёт всех активных рецептов, включая специальные варианты',()=>{
+ const all=finderIndex(records)(records.filter(r=>r.section==='materials').flatMap(m=>materialLine(m,100)??[]));
+ expect(all.filter(x=>!x.recipe.blocked&&!x.row).map(x=>x.recipe.id)).toEqual([]);
+ const frost=all.find(x=>x.recipe.id==='frost-brand')!;
+ expect(frost.row?.missing.some(i=>i.id==='heliana:dragon:breath-sac')).toBe(true);
+ const sac=materialLine(records.find(m=>m.id==='heliana:dragon:breath-sac'&&m.section==='materials')!,1)!;
+ sac.instance={id:'frost',charges:0,helianaBreathSac:{creature:'Белый дракон',coldProtection:'immune',fireProtection:'unknown'}};
+ const result=finderIndex(records)([sac]);
+ expect(result.find(x=>x.recipe.id==='frost-brand')?.row?.hasStock).toBe(true);
+ expect(result.find(x=>x.recipe.id==='necklace-of-fireballs')?.row?.hasStock).toBe(false);
+ expect(all.find(x=>x.recipe.id.startsWith('prayer-bead-'))?.row?.lines.some(i=>i.amount===3)).toBe(true);
+});
+test('После импорта кампании та же добыча повторно не прибавляется',async()=>{
+ const {finderBasket}=await import('../src/player/finderBasket');
+ const gain=materialLine(records.find(r=>r.section==='materials'&&r.source==='kibbles-ru')!,2)!;
+ const op={id:'test',campaignId:'c',kind:'harvest',outcome:'success',summary:'Сбор',subjectId:'kibbles-basic',timestamp:new Date().toISOString(),changes:[gain]} as const;
+ const operation={...op,changes:[gain]};
+ finderBasket.fromCampaign({id:'c',name:'Тест',history:[operation],entries:[gain]});
+ finderBasket.add(operation,gain.sourceBookId);
+ expect(finderBasket.read()[0].quantity).toBe(2);
+ finderBasket.update([]);
+});
+test('Полный каталог для приёмки, в том числе смешанный список из пяти источников',async()=>{
+ const materials=records.filter(r=>r.section==='materials');
+ const recipes=records.filter(r=>r.section==='recipes');
+ const stock=materials.flatMap(m=>materialLine(m,100)??[]);
+ const index=finderIndex(records);
+ const all=index(stock);
+ const sample:string[]=[];
+ for(const source of new Set(stock.map(x=>x.sourceBookId))){
+  const names=materials.filter(x=>x.source===source&&x.name.length<65&&lookup(x.name).filter(option=>option.exact).length===1&&
+    parseLine('2 '+x.name).name===x.name&&recipes.some(r=>!r.blocked&&r.ingredients?.some(i=>i.id===x.id))).slice(0,8);
+  expect(names.length).toBe(8);
+  sample.push(...names.map(x=>'2 '+x.name));
+ }
+ expect(new Set(sample).size).toBe(40);
+ const ambiguous=materials.find(m=>lookup(m.name).filter(option=>option.exact).length>1);
+ const missing=recipes.flatMap(r=>r.ingredients?.filter(i=>!materials.some(m=>m.id===i.id)).map(i=>[r.id,i.id])??[]);
+ const audit=recipes.map(r=>({id:r.id,source:r.source,status:r.blocked?'blocked':all.find(x=>x.recipe.id===r.id)?.row?'calculated':'missing'}));
+ expect(audit.filter(x=>x.status==='missing')).toEqual([]);
+ if(process.env.M4C9_FINDER_REPORT){
+  const {writeFile}=await import('node:fs/promises');
+  await writeFile(process.env.M4C9_FINDER_REPORT,JSON.stringify({sample,ambiguous:ambiguous?.name,missing,audit}));
+ }
+},30000);

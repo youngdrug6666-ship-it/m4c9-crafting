@@ -54,12 +54,12 @@ export function finderIndex(records:readonly PlayerRecord[]){
   const held=new Set(entries.map(x=>x.sourceBookId+'|'+x.materialId));
   return recipes.flatMap(recipe=>{
    const row=known.get(recipe.id);
-   if(row?!row.hasStock:!recipe.ingredients?.some(x=>held.has(recipe.source+'|'+x.id)))return [];
+   if(!row?.hasStock&&!recipe.ingredients?.some(x=>held.has(recipe.source+'|'+x.id)))return [];
    const item=items.get(recipe.id);
    const key=item?(representativeById.get(item.id)??item.id):recipe.id;
    const score=row?.lines.reduce((n,x)=>n+Math.min(1,x.held/x.amount),0)??0;
    const fraction=row?.lines.length?score/row.lines.length:0;
-   const status=!row?'Особые условия':!row.missing.length?'Можно создать':fraction>=0.5||row.missing.length===1?'Почти собрано':'Есть часть';
+   const status=!row?.hasStock?'Особые условия':!row.missing.length?'Можно создать':fraction>=0.5||row.missing.length===1?'Почти собрано':'Есть часть';
    return [{recipe,item,key,row,status,fraction}];
   }).sort((a,b)=>b.fraction-a.fraction||a.recipe.name.localeCompare(b.recipe.name,'ru'));
  };

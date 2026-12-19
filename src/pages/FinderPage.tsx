@@ -63,7 +63,7 @@ export default function FinderPage(){
   if(status&&x.status!==status||!status&&x.status==='Есть часть'||book&&x.recipe.source!==book||quality&&x.recipe.rarity!==quality||kind&&(x.item?.kind??x.recipe.kind)!==kind||text&&!searchTextMatches([x.recipe.name,x.recipe.aliases,x.item?.name].join(' '),text))continue;
   results.set(x.key,[...results.get(x.key)??[],x]);
  }
- function update(next:InventoryLine[],reset=false){setLines(finderBasket.update(next,reset));more(16)}
+ function update(next:InventoryLine[]){setLines(finderBasket.update(next));more(16)}
  function menu(title:string,value:string,set:(s:string)=>void,values:(string|undefined)[],names=(v:string)=>v){
   return <label className="roll-field">{title}<select value={value} onChange={e=>set(e.target.value)}><option value="">Все основные</option>
   {[...new Set(values)].sort().map(v=>v&&<option key={v} value={v}>{names(v)}</option>)}</select></label>
@@ -111,7 +111,7 @@ export default function FinderPage(){
  })}
  {!!draft.length&&<button className="action-button" onClick={accept}>Добавить распознанное · остальные строки останутся</button>}
  </details>
- {selected&&<button className="quiet-button" onClick={()=>update(selected.entries,true)}>Заменить список запасами · {selected.name}</button>}
+ {selected&&<button className="quiet-button" onClick={()=>{setLines(finderBasket.fromCampaign(selected));more(16)}}>Заменить список запасами · {selected.name}</button>}
  {!!lines.length&&<button className="quiet-button" onClick={()=>update([])}>Очистить подбор</button>}
  {lines.map((line,i)=><div className="action-row" key={lineKey(line)}>
  <strong>{held[i]?.name??line.materialName??'Отдельный экземпляр'}</strong><small>{playerSourceName(line.sourceBookId)} · {line.unit}</small>
@@ -142,6 +142,8 @@ export default function FinderPage(){
  <summary>{group[0].item?.name??group[0].recipe.name} · {group[0].status}{group.length>1?' · вариантов '+group.length:''}</summary>
  {group.map(({recipe,row,status,substitution})=><Result key={recipe.id+status} title={status+' · '+playerSourceName(recipe.source)}>
  {substitution&&<p>Расчёт с разрешения мастера · {substitution.original.name+' → '+substitution.target.name}. Проверьте свойства и ценность компонента.</p>}
+ {row?.variantLabel&&<p>Расчёт для варианта · {row.variantLabel}</p>}
+ {recipe.ingredients?.some(i=>i.id==='hamund-v2-cranium-rat-swarm-mind')&&<p>Нужно выбрать конкретный экземпляр Разума стаи в мастерской.</p>}
  {row?.lines.map((l,i)=><p key={i}>{l.id?<Link to={'/materials?entry='+encodeURIComponent(l.id)}>{l.name}</Link>:l.name} · {l.held} из {l.amount} {l.unit} {l.amount>l.held&&<strong> · не хватает {Number((l.amount-l.held).toPrecision(6))}</strong>}</p>)}
  {!row&&<p>{recipe.blocked?'Изготовление заблокировано':'Нужна ручная проверка требований'}</p>}
  <RecipeReference record={recipe} records={records} showItem/>

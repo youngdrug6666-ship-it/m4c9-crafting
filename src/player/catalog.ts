@@ -71,7 +71,7 @@ export interface PlayerRecord {
   essences?: {id:string;name:string}[];
   enchantmentStock?: {
     baseIds: string[]; baseCount: number;
-    variants: { ingredients: { id: string; name: string; quantity: number }[] }[];
+    variants: { label?:string; ingredients: { id: string; name: string; quantity: number }[] }[];
   };
   harvest?: { dc: number | null; difficultyCondition?: string; quantity: number | null; price?: string; weight?: string; supplies?: string; quantityCondition?: string; uses?: number };
   druidHeart?: boolean;
@@ -255,7 +255,7 @@ export async function loadPlayerCatalog(): Promise<{ records: PlayerRecord[]; er
           requirements.push({ id,name,quantity:1 });
           requiredEssences.set(id,name);
         }
-        if (!['frost-brand', 'necklace-of-fireballs'].includes(r.id) && !r.id.startsWith('prayer-bead-')) {
+        if (!r.id.startsWith('prayer-bead-')) {
           stockVariants.set(JSON.stringify(requirements), { ingredients: requirements });
         }
         const base = plan.baseHint ?? (r.itemType === 'potion' ? 'Немагическая основа зелья' : 'Готовая немагическая основа соответствующего предмета; пригодность подтверждает мастер.');
@@ -327,6 +327,10 @@ export async function loadPlayerCatalog(): Promise<{ records: PlayerRecord[]; er
         const options=specialRecipeOptions(r,index,id=>records.get('materials:'+id)?.name);
         for(const option of options){
           referenceVariants.push(option);
+          const parts=option.ingredients.flatMap(i=>i.id&&i.quantity&&i.unit==='шт.'?[{id:i.id,name:i.name,quantity:i.quantity}]:[]);
+          if(parts.length&&parts.length===option.ingredients.length&&option.status==='supported'){
+            stockVariants.set(JSON.stringify(parts),{ingredients:parts,label:option.label});
+          }
           const essence=option.ingredients[1];
           if(essence.id)requiredEssences.set(essence.id,essence.name);
         }
@@ -362,7 +366,7 @@ export async function loadPlayerCatalog(): Promise<{ records: PlayerRecord[]; er
         return matching.length===1?{...ingredient,id:matching[0].id}:ingredient;
       });
     }
-    for(const section of ['items','recipes']){const entry=records.get(`${section}:${r.id}`);if(entry){entry.referenceVariants=referenceVariants;entry.ingredients=[...ingredients.values()];entry.enchantmentMethods=[...methods];entry.essences=[...requiredEssences].map(([id,name])=>({id,name}));entry.enchantmentStock={baseIds:helianaCatalogBaseIds(r),baseCount:r.id==='jaw-breakers'?2:1,variants:[...stockVariants.values()]};}}
+    for(const section of ['items','recipes']){const entry=records.get(`${section}:${r.id}`);if(entry){entry.referenceVariants=referenceVariants;entry.ingredients=[...ingredients.values()];entry.enchantmentMethods=[...methods];entry.essences=[...requiredEssences].map(([id,name])=>({id,name}));entry.enchantmentStock={baseIds:r.id==='flame-tongue'?['heliana:base:steel-longsword']:helianaCatalogBaseIds(r),baseCount:r.id==='jaw-breakers'?2:1,variants:[...stockVariants.values()]};}}
   }
   }
   for (const part of kibblesResistantCovers) add({id:part.id,name:part.name,section:'materials',
