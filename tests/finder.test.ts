@@ -113,3 +113,24 @@ test('Имена материалов сохраняют происхожден�
  expect(withShield.length).toBeGreaterThan(0);
  expect(withShield.every(x=>x.recipe.kind==='armour (shield)')).toBe(true);
 });
+
+test('Выдача игроку возвращает исходные материалы всех книг и свойства дыхательного мешка',async()=>{
+ const {lootRow,recognizeLoot,pastedLine}=await import('../src/player/lootText');
+ const {loadUnifiedCatalog,playerSourceName}=await import('../src/player/catalog');
+ const {records:rows}=await loadUnifiedCatalog();
+ const search=materialIndex(rows);
+ const materials=rows.filter(m=>m.section==='materials');
+ expect(materials.length).toBe(2243);
+ const failures=[];
+ for(const m of materials){
+  const line=materialLine(m,1);
+  if(!line){failures.push(m.id);continue}
+  const sac=m.id==='heliana:dragon:breath-sac';
+  if(sac)line.instance={id:'sample',charges:0,helianaBreathSac:{creature:'Дракон · красный',fireProtection:'immune',coldProtection:'resistant'}};
+  const text=lootRow(m,line,playerSourceName(m.source)+' · Дракон · красный').copied;
+  const back=pastedLine(recognizeLoot(text,search));
+  if(!back||back.materialId!==m.id||back.sourceBookId!==m.source||back.unit!==m.unit||back.quantity!==1)failures.push(text);
+  if(sac)expect(back?.instance?.helianaBreathSac).toEqual(line.instance?.helianaBreathSac);
+ }
+ expect(failures).toEqual([]);
+},30000);

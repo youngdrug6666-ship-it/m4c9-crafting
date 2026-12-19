@@ -1,3 +1,4 @@
+import {lootRow} from '../player/lootText';
 import type {PlayerRecord} from '../player/catalog';
 import {playerSourceName} from '../player/catalog';
 import {findMaterialProperties} from '../encyclopedia/materials';
@@ -59,12 +60,9 @@ export function HarvestSession({entry,records,children}:{entry:PlayerRecord;reco
   const origin=playerSourceName(source)+' · '+entry.name;
   const rows=h.changes.map(c=>{
    const m=records.find(r=>r.section==='materials'&&r.source===source&&r.id===c.materialId);
-   const sac=c.instance?.helianaBreathSac;
-   const protection=(tag?:string)=>tag==='immune'?'иммунитет':tag==='resistant'?'сопротивление':undefined;
-   const info=[m?.harvest?.price,m?.harvest?.weight,sac&&protection(sac.fireProtection)&&'огонь · '+protection(sac.fireProtection),sac&&protection(sac.coldProtection)&&'холод · '+protection(sac.coldProtection),c.instance?.charges?'зарядов '+c.instance.charges:undefined].filter(Boolean).join(' · ');
-   return {quantity:c.quantity,text:(m?.displayName||c.materialName||m?.name||'Компонент')+' × '+c.quantity+' '+c.unit,info,summary:findMaterialProperties(c.materialId)?.summary};
+   return {...lootRow(m,c,origin),summary:findMaterialProperties(c.materialId)?.summary};
   });
-  const copied=rows.filter(c=>c.quantity>0).map(c=>c.text+' ['+origin+(c.info?' · '+c.info:'')+']').join('\n');
+  const copied=rows.filter(c=>c.quantity>0).map(c=>c.copied).join('\n');
   return <div key={h.id} className="stack">
    <strong>{origin} · {h.summary}</strong>
    {rows.map((c,i)=><div key={i}>{c.text}{c.info&&<small> · {c.info}</small>}{c.summary&&<details><summary>Свойства</summary>{c.summary}</details>}</div>)}

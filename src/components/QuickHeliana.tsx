@@ -1,3 +1,4 @@
+import {lootRow} from '../player/lootText';
 import SendLoot from './SendLoot';
 import {useEffect,useState} from 'react';
 import {availableHelianaHarvestText} from '../publicData/library';
@@ -58,7 +59,7 @@ function Calculator({selectPart,donor,records,type,size,challenge,rows}:Props&{r
  const current=list.find(r=>r.materialId===choice);
  const already=selected?.history.some(h=>h.id===body);
  const consequences=result?.operation.summary.slice(donor.name.length).replace(/^ · /,'').replace(/heliana:[a-z-]+:[a-z-]+/g,id=>cards.get(id)?.name??'компонент');
- const loot=result?.operation.changes.map(line=>(cards.get(line.materialId)?.displayName??cards.get(line.materialId)?.name??line.materialName)+' × '+line.quantity+' '+line.unit+' ['+playerSourceName('heliana-en-v2')+' · '+donor.name+']').join('\n');
+ const loot=result?.operation.changes.filter(line=>line.quantity>0).map(line=>lootRow(cards.get(line.materialId),line,playerSourceName('heliana-en-v2')+' · '+donor.name).copied).join('\n');
  const reset=()=>{setNotice('');setResult(undefined)};
  let threshold=0;
  return <section className="quick-heliana">
