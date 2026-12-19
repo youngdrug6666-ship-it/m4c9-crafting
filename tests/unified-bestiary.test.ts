@@ -13,7 +13,11 @@ test('Сохраняются старые ссылки, UUID трекера, о�
  const creatures=records.filter(r=>r.section==='monsters');
  const index=new Map(creatures.map(r=>[r.id,r]));
  expect(index.size).toBe(creatures.length);
- expect(index.size).toBe(3577);
+ expect(index.size).toBe(3576);
+ expect(index.get('hamund-v2-deep-scion')?.tracker).toMatchObject({book:'VGM',aliasId:'tracker-LZAFhF6UYYMejzJn'});
+ expect(index.get('tracker-ua6ekKPS05OPeG5c')?.creatureType).toBe('monstrosity');
+ expect(index.get('hamund-v2-shoosuva')?.tracker?.book).toBe('VGM');
+ expect(index.get('tracker-MYgF9JMxhTd5Q6WH')?.tracker?.book).toBe('MPMM');
  expect(old.records.filter(r=>r.section==='monsters')).toHaveLength(569);
  const other=records.filter(r=>r.section!=='monsters');
  const previous=old.records.filter(r=>r.section!=='monsters');

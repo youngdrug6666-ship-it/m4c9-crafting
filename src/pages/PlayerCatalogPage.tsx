@@ -200,7 +200,7 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
     return [...unique.values()];
   }, [section, matched, representativeById, groups, source, kind, rarity,query]);
   useEffect(()=>setPage(1),[query,source,kind,rarity,challenge,section,recipeState,size,material,harvestSystem,essenceTier,stockOnly,campaign?.id]);
-  const entry=all.find(r=>r.id===selected);const official=entry&&(dndsu2014Item(entry.id)??linkedRecipeItemInfo(entry.id));const options=(field:'source'|'kind'|'rarity'|'challenge'|'size')=>[...new Set(all.map(r=>filterValue(r,field)).filter((s):s is string=>!!s))].sort((a,b)=>a.localeCompare(b,'ru'));
+  const entry=all.find(r=>r.id===selected||!!selected&&r.tracker?.aliasId===selected);const official=entry&&(dndsu2014Item(entry.id)??linkedRecipeItemInfo(entry.id));const options=(field:'source'|'kind'|'rarity'|'challenge'|'size')=>[...new Set(all.map(r=>filterValue(r,field)).filter((s):s is string=>!!s))].sort((a,b)=>a.localeCompare(b,'ru'));
   const loot = section === 'monsters' && entry
     ? records.filter(row => row.section === 'materials' && row.related?.includes(entry.id))
     : [];

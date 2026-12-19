@@ -61,7 +61,7 @@ export interface PlayerRecord {
   magicSource?:MagicSource;
   creatureContext?: CreatureContext;
   componentGuide?: ComponentGuide;
-  tracker?:{uids:string[];book?:string;edition?:string;detail?:string};
+  tracker?:{aliasId?:string;uids:string[];book?:string;edition?:string;detail?:string};
   familyId?:string;
   referenceVariants?:RecipeReferenceVariant[];
   referenceUrl?:string; id: string; section: Section; name: string; aliases?: string; source: string; kind?: string;
@@ -477,7 +477,7 @@ export async function loadUnifiedCatalog(){
  for(const entry of species){
   const {id,uids,name,aliases,book,edition,detail,cr,size,type,match}=entry;
   const previous=match?index.get(match):undefined;
-  const tracker={uids,book,edition,detail};
+  const tracker={aliasId:id,uids,book,edition,detail};
   const searchAliases=[previous?.searchAliases,name,...aliases,book,detail].filter(Boolean).join(' ');
   if(previous){
    previous.tracker=tracker;

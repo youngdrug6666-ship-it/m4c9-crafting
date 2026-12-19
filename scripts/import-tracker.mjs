@@ -45,7 +45,7 @@ try{
   let rows=extra?[m]:exported[m.name];
   assert(rows?.length,m.name);
   if(rows.length>1){
-   for(const test of [x=>x.cr===m.cr&&x.hp===m.hp,x=>Object.keys(m.stats).every(k=>x.stats?.[k]?.score===m.stats[k].score),x=>JSON.stringify(x.actions?.map(a=>a.name))===JSON.stringify(m.actions?.map(a=>a.name))]){
+   for(const test of [x=>x.cr===m.cr&&x.hp===m.hp,x=>Object.keys(m.stats).every(k=>x.stats?.[k]?.score===m.stats[k].score),x=>m.actions?.length&&m.actions.every(a=>[...(x.actions??[]),...(x.features??[])].some(b=>a.name===b.name)),x=>JSON.stringify(x.actions?.map(a=>a.name))===JSON.stringify(m.actions?.map(a=>a.name))]){
     const matches=rows.filter(test);if(matches.length)rows=matches;
    }
   }
@@ -65,8 +65,16 @@ try{
   const fingerprint=hash(JSON.stringify([body,card.size,card.type,card.edition,card.book]));
   if(byHash.has(fingerprint)){byHash.get(fingerprint).uids.push(uuid);continue}
   byHash.set(fingerprint,card);
-  if(!card.type||!card.size||!Number.isFinite(card.cr))unresolved.push(card.id);
+
   const matches=[...new Set([name,...aliases].flatMap(a=>nameIndex.get(norm(a))??[]))].filter(c=>norm(c.name)===norm(name)||aliases.some(alias=>norm(alias)&&norm(alias)===norm(c.aliases)));
+  // Legacy Shoosuva uses a custom type in the tracker. Use the VGM card
+  // only when both titles, edition, size and challenge identify that exact donor.
+  if(card.id==='tracker-WrI2237DJidc4qLk'&&originalType==='custom'&&card.book==='VGM'&&card.edition==='2014'){
+   const donor=matches.find(c=>c.id==='hamund-v2-shoosuva');
+   if(donor&&norm(donor.name)===norm(name)&&norm(donor.aliases)===norm(aliases[0])&&size(donor.size)===card.size&&cr(donor.challenge)===card.cr)
+    card.type=type(donor.creatureType);
+  }
+  if(!card.type||!card.size||!Number.isFinite(card.cr))unresolved.push(card.id);
   const compatible=matches.filter(c=>card.edition==='2014'&&card.type&&type(c.creatureType)===card.type&&size(c.size)===card.size&&cr(c.challenge)===card.cr);
   if(compatible.length===1)card.match=compatible[0].id;
   else if(matches.length)ambiguous.push([card.id,matches.map(x=>x.id)]);
