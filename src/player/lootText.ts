@@ -16,7 +16,7 @@ export function lootRow(m:PlayerRecord|undefined,c:OperationRecord['changes'][nu
   m?.harvest?.price,m?.harvest?.weight,
   sac&&'огонь · '+protections[sac.fireProtection],
   sac?.coldProtection&&'холод · '+protections[sac.coldProtection],
-  c.instance?.charges?'зарядов '+c.instance.charges:undefined
+  c.instance&&(c.instance.charges||c.materialId==='hamund-v2-cranium-rat-swarm-mind')?'зарядов '+c.instance.charges:undefined
  ].filter(Boolean).join(' · ');
  return {text,info,quantity:c.quantity,copied:text+' ['+origin+(info?' · '+info:'')+']'};
 }
@@ -33,9 +33,16 @@ export function recognizeLoot(raw:string,lookup:ReturnType<typeof materialIndex>
 export function pastedLine(d:ReturnType<typeof parseLine>&{choice?:PlayerRecord}):InventoryLine|undefined{
  const m=d.choice;
  const line=m&&materialLine(m,quantityOf(d.amount)??0);
- if(!m||!line||!d.origin||m.source!=='heliana-en-v2'||m.id!=='heliana:dragon:breath-sac')return line;
+ if(!m||!line||!d.origin)return line;
  const prefix=playerSourceName(m.source)+' · ';
  if(!d.origin.startsWith(prefix)||line.quantity!==1)return line;
+ if(m.source==='hamund-v2-ru'&&m.id==='hamund-v2-cranium-rat-swarm-mind'){
+  // A copied individual specimen belongs only to the temporary finder basket.
+  const match=d.origin.match(/ · зарядов ([0-9]+)$/);
+  if(match&&Number.isSafeInteger(Number(match[1])))line.instance={id:crypto.randomUUID(),charges:Number(match[1])};
+  return line;
+ }
+ if(m.source!=='heliana-en-v2'||m.id!=='heliana:dragon:breath-sac')return line;
  const fields=d.origin.slice(prefix.length).split(' · ');
  const start=fields.findIndex(v=>v==='огонь'||v==='холод');
  const creature=fields.slice(0,start).join(' · ');

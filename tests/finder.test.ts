@@ -134,3 +134,25 @@ test('Выдача игроку возвращает исходные матер
  }
  expect(failures).toEqual([]);
 },30000);
+
+test('Разум стаи передаётся как отдельный экземпляр только при наличии числа зарядов',async()=>{
+ const {lootRow,recognizeLoot,pastedLine}=await import('../src/player/lootText');
+ const {playerSourceName}=await import('../src/player/catalog');
+ const m=records.find(r=>r.id==='hamund-v2-cranium-rat-swarm-mind'&&r.section==='materials')!;
+ const origin=playerSourceName(m.source)+' · Стая';
+ const line=materialLine(m,1)!;
+ const recover=(text:string)=>pastedLine(recognizeLoot(text,lookup))!;
+ const index=finderIndex(records);
+ const held=(l:typeof line)=>index([l]).flatMap(x=>x.row?.lines.filter(i=>i.id===m.id).map(i=>i.held)??[]);
+ const bare=lootRow(m,line,origin).copied;
+ expect(held(recover(bare))).toContain(0);
+ for(const charges of [0,12]){
+  const text=lootRow(m,{...line,instance:{id:'old',charges}},origin).copied;
+  const back=recover(text);
+  expect(back.instance?.charges).toBe(charges);
+  expect(back.instance?.id).not.toBe('old');
+  expect(held(back)).toEqual(held({...line,instance:{id:'old',charges}}));
+  expect(held(back)).toContain(1);
+  expect(recover(text.replace(' × 1 ',' × 2 ')).instance).toBeUndefined();
+ }
+});

@@ -134,7 +134,7 @@ export default function FinderPage(){
  {selected&&<button className="quiet-button" onClick={()=>{setLines(finderBasket.fromCampaign(selected));more(16)}}>Заменить список запасами · {selected.name}</button>}
  {!!lines.length&&<button className="quiet-button" onClick={()=>update([])}>Очистить подбор</button>}
  {[...stockGroups].map(([key,positions])=>{const i=positions[0],line=lines[i];return <div className="stock-row" key={key}>
- <strong>{held[i]?.displayName??held[i]?.name??line.materialName??'Отдельный экземпляр'}</strong><small>{playerSourceName(line.sourceBookId)} · {line.unit}{line.instance?.helianaBreathSac&&<><br/>{sacLabel(line)}</>}</small>
+ <strong>{held[i]?.displayName??held[i]?.name??line.materialName??'Отдельный экземпляр'}</strong><small>{playerSourceName(line.sourceBookId)} · {line.unit}{line.instance&&line.materialId==='hamund-v2-cranium-rat-swarm-mind'&&<> · зарядов {line.instance.charges}</>}{line.instance?.helianaBreathSac&&<><br/>{sacLabel(line)}</>}</small>
  <input aria-label="Количество в подборе" style={{width:'7em'}} key={positions.length+'-'+line.quantity} defaultValue={positions.length>1?positions.length:line.quantity} readOnly={!!line.instance} onBlur={e=>{
  const n=quantityOf(e.target.value);if(!n){e.target.value=String(line.quantity);return}
  update(lines.map((l,j)=>i===j?{...l,quantity:n}:l));
