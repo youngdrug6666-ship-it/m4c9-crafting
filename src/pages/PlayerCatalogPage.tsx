@@ -11,7 +11,7 @@ import {heldHamundUse} from '../encyclopedia/heldHamundUse';
 import {HamundStorage} from '../components/HamundStorage';
 import {huntLoot,huntMaterialAction} from '../encyclopedia/huntLoot';
 import HuntLootReference from '../components/HuntLootReference';
-import {anatomyEvidence,harvestType} from '../encyclopedia/anatomy';
+import {anatomyEvidence} from '../encyclopedia/anatomy';
 import {KibblesBaseReferences,kibblesApplications} from '../components/KibblesBaseReferences';
 import {KibblesAcquisition} from '../components/KibblesAcquisition';
 import {exoticChecks,expeditionChecks,requiresGiant,primalEssenceId} from '../encyclopedia/kibblesAcquisition';
@@ -31,7 +31,7 @@ import {referenceAmount} from '../encyclopedia/format';
 import {catalogSearchKey,createCatalogSearch} from '../encyclopedia/search';
 import ItemPropertyDetails from '../components/ItemPropertyDetails';
 import { helianaAlloyStock } from '../rulesets/helianaManufacturingInventory';
-import { essenceTiers, helianaEssenceForCr } from '../rulesets/helianaHarvesting';
+import { essenceTiers } from '../rulesets/helianaHarvesting';
 import { playerText } from '../player/text';
 import {useWorkspace} from '../storage/WorkspaceProvider';
 import {rankBookIngredients} from '../player/recipeReadiness';
@@ -48,9 +48,7 @@ import { loadUnifiedCatalog, playerSourceName, type PlayerRecord } from '../play
 import type { Section } from '../data/catalog';
 import { dndsu2014Item, linkedRecipeItemInfo } from '../data/dndsu2014';
 import { helianaItemTypeLabel, helianaRarityLabel, helianaCreatureTypeLabel } from '../data/helianaLabels';
-const sizeLabels: Record<string,string> = {
-  tiny:'Крошечный',small:'Маленький',medium:'Средний',large:'Большой',huge:'Огромный',gargantuan:'Громадный',
-};
+import {creatureHarvestOptions,sizeLabels} from '../player/creatureHarvestOptions';
 const sizeLabel = (size:string) => sizeLabels[size.toLowerCase()] ?? size;
 const normalize = (value:string) => value.trim().toLocaleLowerCase('ru').replaceAll('ё','е');
 function filterValue(row: PlayerRecord, field: 'source'|'kind'|'rarity'|'challenge'|'size') {
@@ -83,35 +81,6 @@ function ItemRecipeTabs({section}: {section:Section}) {
     <Link className={section==='items'?'action-button':'quiet-button'} to="/items" aria-current={section==='items'?'page':undefined}>Предметы</Link>
     <Link className={section==='recipes'?'action-button':'quiet-button'} to="/recipes" aria-current={section==='recipes'?'page':undefined}>Рецепты</Link>
   </nav>;
-}
-const kibblesCreatureTables: Record<string, {method: 'remains' | 'exotic' | 'individual'; type: string}> = {
-  humanoid:{method:'individual',type:'Гуманоид'},
-  celestial:{method:'remains', type:'Небожитель'},
-  fiend:{method:'remains', type:'Исчадие'},
-  elemental:{method:'remains', type:'Элементаль'},
-  dragon:{method:'exotic', type:'Дракон / Великан / Монстр'},
-  giant:{method:'exotic', type:'Дракон / Великан / Монстр'},
-  monstrosity:{method:'exotic', type:'Дракон / Великан / Монстр'},
-  construct:{method:'exotic', type:'Конструкт'},
-  aberration:{method:'exotic', type:'Аберрация'},
-  undead:{method:'exotic', type:'Нежить'},
-  plant:{method:'exotic', type:'Растение'},
-};
-function creatureHarvestOptions(row: PlayerRecord) {
-  const fixedSource = hasInlineHarvest(row.source) ? row.source : undefined;
-  const type=harvestType(row.creatureType);
-  const sizeLabel = normalize(row.size ?? '');
-  const size = sizeLabel && (Object.keys(sizeLabels) as Parameters<typeof QuickHeliana>[0]["size"][]).find(key =>
-    normalize(key) === sizeLabel || normalize(sizeLabels[key]) === sizeLabel);
-  const [numerator, denominator = '1'] = row.challenge?.split('/') ?? [];
-  const rating = numerator ? Number(numerator) / Number(denominator) : NaN;
-  const challenge = Number.isFinite(rating) && rating >= 0 ? rating : undefined;
-  const generic = fixedSource || row.source==='tracker';
-  const kibblesTable = generic && type && challenge !== undefined ? kibblesCreatureTables[type] : undefined;
-  const essence = generic && type && size && challenge !== undefined && essenceTiers.length
-    ? helianaEssenceForCr(challenge) : undefined;
-  const basic=!!(generic&&size&&type&&['beast','monstrosity','dragon','plant'].includes(type));
-  return {basic,fixedSource, type, size, challenge, kibblesTable, essence};
 }
 const titles={items:'Предметы',monsters:'Бестиарий',materials:'Материалы',recipes:'Рецепты'};
 function RecipeFamilyReference({recipes,records,showItem,preferredRecipe,onSelect}:{recipes:PlayerRecord[];records:PlayerRecord[];showItem:boolean;preferredRecipe?:string;onSelect?:(id:string)=>void}){
@@ -371,6 +340,10 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
     {entry.tracker&&<p className="original-name">{[entry.tracker.book,entry.tracker.edition,entry.tracker.detail].filter(Boolean).join(' · ')}</p>}
     {entry.source==='tracker'&&<p>Индивидуальная добыча Хамунда не сопоставлена.{!creatureType?' Тип существа требует уточнения мастером.':''}</p>}
     {section==='monsters'&&<HarvestSession entry={entry} records={records} key={JSON.stringify([entry.id,campaign?.id])}>
+    <section className="panel stack">
+    <h2>Способы добычи</h2>
+    {entry.source!=='tracker'&&<details>
+     <summary>{fixedSource?playerSourceName(fixedSource)+' · индивидуальная добыча':'Хелиана · особая охота'}</summary>
     {section==='monsters'&&entry.source!=='tracker'&&<HarvestReference bookId={entry.source} creatureType={entry.creatureType??(entry.source==='heliana-en-v2'?entry.kind:undefined)} size={entry.size}/>}
     {(hunt||loot.length > 0) && <section className="panel reference-loot">
       <h2>Добыча</h2>
@@ -380,29 +353,31 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
       {groupLootVariants(loot).flatMap(lootPropertyCards).map(variant=><MaterialReference key={variant.id} id={variant.id} name={variant.name}/>)}
       <MaterialRuleNotices ids={loot.map(row=>row.id)}/>
     </section>}
-    {(basic || helianaHarvest || kibblesHarvest) && <section className="panel stack">
-      <h2>Другие способы добычи</h2>
-      {helianaHarvest && <Link className="quiet-button" to={'/harvest?' + helianaHarvest}>Подготовить разделку Хелианы</Link>}
-      {helianaHarvest&&<details>
-        <summary>Хелиана · компоненты по анатомии</summary>
-        {creatureType&&creatureSize&&<details><summary>Быстрая разделка</summary>
-         <HarvestChannel system="heliana"><QuickHeliana key={entry.id} donor={entry} records={records} type={creatureType} size={creatureSize} challenge={challengeNumber}/></HarvestChannel>
-        </details>}
-        <CreatureAnatomy donor={entry} records={records} query={helianaHarvest}/>
-      </details>}
-      {basic&&creatureSize&&creatureType&&<details><summary>Кибблз · базовая разделка</summary><HarvestChannel system="kibbles"><KibblesBasic records={records} preset={{name:entry.name,type:creatureType,size:sizeLabels[creatureSize],challenge:challengeNumber}}/></HarvestChannel></details>}
-      {kibblesHarvest && <details><summary>Кибблз · {kibblesTable?.method==='individual'?'индивидуальные сокровища':'сбор добычи'}</summary><HarvestChannel system="kibbles">{kibblesTable?.method==='individual'?<KibblesTreasure records={records} preset={kibblesHarvest}/>:<KibblesRemains records={records} preset={kibblesHarvest}/>}</HarvestChannel></details>}
-      {kibblesHarvest && kibblesTable?.method!=="individual" && <Link className="quiet-button" to={'/harvest?' + kibblesHarvest}>Подготовить добычу по Кибблзу</Link>}
-      <p>Перед сбором проверьте состояние туши и применимость выбранного способа.</p>
-      {essence && <Link className="ref-link" to={'/materials?entry=' + encodeURIComponent('heliana:essence:' + essence.tier)}>
-        Возможная эссенция · СЛ {essence.componentDc}
-      </Link>}
-    </section>}
     {fixedSource && <HarvestChannel system="hamund"><CreatureHarvest key={'CreatureHarvest:'+entry.id} source={fixedSource} monsterId={entry.id}/></HarvestChannel>}
     {lootRecipes.length > 0 && <section className="panel reference-applications">
       <h2>Что можно изготовить из добычи</h2>
       <RecipeAlternatives key={'RecipeAlternatives:'+entry.id} recipes={lootRecipes} records={records} showItem/>
     </section>}
+    </details>}
+
+      {helianaHarvest&&<details>
+        <summary>Хелиана · компоненты по анатомии</summary>
+        {creatureType&&creatureSize&&<details><summary>Быстрая разделка</summary>
+         <HarvestChannel system="heliana"><QuickHeliana key={entry.id} donor={entry} records={records} type={creatureType} size={creatureSize} challenge={challengeNumber}/></HarvestChannel>
+        </details>}
+      {helianaHarvest && <Link className="quiet-button" to={'/harvest?' + helianaHarvest}>Подготовить разделку Хелианы</Link>}
+      {essence && <Link className="ref-link" to={'/materials?entry=' + encodeURIComponent('heliana:essence:' + essence.tier)}>
+        Возможная эссенция · СЛ {essence.componentDc}
+      </Link>}
+        <CreatureAnatomy donor={entry} records={records} query={helianaHarvest}/>
+      </details>}
+      {basic&&creatureSize&&creatureType&&<details><summary>Кибблз · базовая разделка</summary><HarvestChannel system="kibbles"><KibblesBasic records={records} preset={{name:entry.name,type:creatureType,size:sizeLabels[creatureSize],challenge:challengeNumber}}/></HarvestChannel></details>}
+      {kibblesHarvest && <details><summary>Кибблз · {kibblesTable?.method==='individual'?'индивидуальные сокровища':'сбор добычи'}</summary><HarvestChannel system="kibbles">{kibblesTable?.method==='individual'?<KibblesTreasure records={records} preset={kibblesHarvest}/>:<KibblesRemains records={records} preset={kibblesHarvest}/>}</HarvestChannel></details>}
+
+
+    {!helianaHarvest&&entry.source!=='heliana-en-v2'&&<small>Хелиана · для таблицы компонентов нужны подтверждённые тип и размер.</small>}
+    {!basic&&!kibblesHarvest&&<small>Кибблз · {!creatureType?'тип существа не установлен':challengeNumber===undefined?'для выбора таблицы не хватает ПО':'для этого типа и состояния тела нет сопоставленной таблицы'}.</small>}
+    </section>
     </HarvestSession>}
     {section === 'materials' ? <>
       <section className="panel">

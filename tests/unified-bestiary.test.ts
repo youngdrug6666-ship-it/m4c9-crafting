@@ -80,3 +80,38 @@ test('Быстрый расчёт Хелианы и запись дают оди
  expect(confirmHelianaTypeHarvest(initial,'test','late',{...attempt,secondsAfterDeath:61},rows,now).campaigns[0].entries).toEqual([]);
  expect(initial.campaigns[0].history).toHaveLength(0);
 });
+test('Ведомость применимости разделки использует правила карточек',async()=>{
+ globalThis.indexedDB=new IDBFactory();
+ installPublicRuntime();
+ const {loadUnifiedCatalog}=await import('../src/player/catalog');
+ const {creatureHarvestOptions}=await import('../src/player/creatureHarvestOptions');
+ const {profiles}=await import('../src/encyclopedia/anatomyStatus');
+ const {records}=await loadUnifiedCatalog();
+ const materials=records.filter(x=>x.section==='materials');
+ const recipes=records.filter(x=>x.section==='recipes');
+ const use=new Map<string,Set<string>>();
+ for(const r of recipes)for(const i of [...r.ingredients??[],...r.referenceVariants?.flatMap(v=>v.ingredients)??[]]){
+  if(!i.id)continue;
+  const ids=use.get(i.id)??new Set<string>();
+  ids.add(r.id);use.set(i.id,ids);
+ }
+ const creatures=records.filter(r=>r.section==='monsters');
+ const audit=creatures.map(r=>{
+  const o=creatureHarvestOptions(r);
+  const parts=materials.filter(m=>m.related?.includes(r.id)).map(m=>m.id);
+  return {id:r.id,name:r.name,type:o.type??null,size:o.size||null,cr:o.challenge??null,
+   hamund:o.fixedSource??null,heliana:r.source==='heliana-en-v2'?'hunt':o.type&&o.size?'type':null,
+   basic:o.basic,other:o.kibblesTable?.method??null,profile:profiles[r.id]?.body??null,
+   parts,recipes:[...new Set(parts.flatMap(id=>[...use.get(id)??[]]))]};
+ });
+ const counts={total:audit.length,hamund:audit.filter(r=>r.hamund).length,heliana:audit.filter(r=>r.heliana).length,
+  kibbles:audit.filter(r=>r.basic||r.other).length,noType:audit.filter(r=>!r.type).length,noSize:audit.filter(r=>!r.size).length,
+  noCr:audit.filter(r=>r.cr===null).length,noLoot:audit.filter(r=>!r.basic&&!r.other&&!r.heliana&&!r.hamund).length};
+ if(process.env.M4C9_CREATURE_REPORT){
+  const {writeFile}=await import('node:fs/promises');
+  await writeFile(process.env.M4C9_CREATURE_REPORT,JSON.stringify({counts,audit}));
+ }
+ expect(audit.filter(r=>r.hamund&&!r.parts.length).map(r=>r.name)).toEqual([]);
+ expect(audit.filter(r=>r.other&&r.cr===null)).toEqual([]);
+ expect(audit.filter(r=>r.basic&&!r.size)).toEqual([]);
+},30000);
