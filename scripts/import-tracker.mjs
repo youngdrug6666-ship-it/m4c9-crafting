@@ -37,6 +37,7 @@ try{
  const craft=records.filter(r=>r.section==='monsters'&&r.source!=='tracker');
  const nameIndex=new Map();
  for(const c of craft)for(const text of [c.name,c.aliases]){const k=norm(text);if(!k)continue;if(!nameIndex.has(k))nameIndex.set(k,[]);nameIndex.get(k).push(c)}
+ const descriptions=new Map();
  const cards=[],byHash=new Map(),unresolved=[],ambiguous=[];
  const variants=Object.groupBy(raw,m=>m.name);
  for(const m of [...raw,...supplements]){
@@ -51,6 +52,7 @@ try{
   }
   const unique=k=>new Set(rows.map(x=>x[k])).size===1?rows[0][k]:undefined;
   const resolved=base.find(r=>r.uuid===uuid);
+  if(rows.length===1)descriptions.set(uuid,rows[0]);
   const originalType=unique('type')||(!extra&&variants[m.name].length===1?resolved?.type:undefined);
   const [name,...aliases]=m.name.split(' / ');
   const card={id:'tracker-'+uuid.split('.').at(-1),uids:[uuid],name,aliases,book:extra?m._supplementPack:m.source.book,edition:m.source?.rules,cr:m.cr,size:size(unique('size')),type:type(originalType),detail:originalType&&originalType.includes(' ')?originalType:undefined};
@@ -113,6 +115,21 @@ try{
    'eye flesh phial-of-blood bone fat heart liver fin','egg beak antenna pincer chitin pouch-of-feathers antler tentacle stinger'],
  ];
  const otherForms=[
+  ['giant','giantFolk',/^(?:(?:hill|frost|fire|stone|cloud|storm) giant|ogre|troll|ettin|cyclops)(?: |$)/,'bone flesh skin heart liver tooth phial-of-blood',''],
+  ['humanoid','amphibian',/^(?:grung|bullywug|locathah|sahuagin|triton|merfolk|kuo-toa)(?: |$)/,'skin eye heart phial-of-blood bone brain liver',''],
+  ['monstrosity','spiderBody',/^(?:phase spider|ice spider|ettercap|cave fisher|kruthik|adult kruthik|young kruthik)$/,'chitin eye',''],
+  ['monstrosity','snakeBody',/^(?:guardian naga|spirit naga|basilisk|hydra|medusa)$/,'eye flesh bone phial-of-blood',''],
+
+  ['celestial','deva',/^(deva|the abbot)$/,'eye skin hair bone flesh pouch-of-feathers phial-of-blood',''],
+  ['construct','iron',/^(iron golem|iron defender|animated armor|helmed horror|shield guardian)$/,'plating','flesh phial-of-blood bone brain liver heart'],
+  ['construct','stoneBody',/^(stone golem|stone defender|stone cursed)$/,'stone','flesh phial-of-blood bone liver brain'],
+  ['aberration','aboleth',/^aboleth$/,'eye flesh tentacle phial-of-mucus',''],
+  ['monstrosity','ankheg',/^ankheg$/,'antenna eye chitin','hair pelt antler beak pouch-of-feathers'],
+  ['undead','corpse',/^(zombie|ogre zombie|ghoul|ghast|wight|zombie plague spreader|zombie brute)$/,'bone pouch-of-teeth undying-flesh','ethereal-ichor'],
+  ['humanoid','folk',/^(?:(?:high |wood |dark )?elf|dwarf|duergar|orc|goblin|hobgoblin|bugbear|drow|gnoll|human|gnome|halfling)(?: |$)/,'eye brain skin bone phial-of-blood pouch-of-teeth heart liver',''],
+  ['monstrosity','hybridBird',/^(owlbear|griffon|hippogriff|roc|peryton)$/,'pouch-of-feathers eye flesh bone heart liver',''],
+  ['monstrosity','hybridMammal',/^(winter wolf|dire wolf|displacer beast|worg|manticore|phase panther)$/,'bone flesh pelt eye heart liver',''],
+
   ['dragon','trueDragon',/^(?:(?:ancient|adult|young) (?:black|blue|brass|bronze|copper|gold|green|red|silver|white) dragon|(?:black|blue|brass|bronze|copper|gold|green|red|silver|white) dragon wyrmling)$/,
    'eye flesh phial-of-blood bone pouch-of-claws pouch-of-teeth liver pouch-of-scales heart',''],
   ['plant','woody',/^(?:animated tree|awakened tree|treant|blighted sapling|twig blight|wood woad)$/,
@@ -139,21 +156,44 @@ try{
   const t=harvestType(creature.creatureType)??card?.type;
   const source=byUuid.get(card?.uids[0]);
   const actions=new Set((source?.actions??[]).map(r=>attackParts[r.name?.toLowerCase()]).filter(Boolean));
-  const ghost=source?.features?.some(r=>/^Бестелесное перемещение$/i.test(r.name))&&t==='undead';
+  // Evidence is evaluated locally. Never ship prose or infer organs from damage types.
+  const detail=descriptions.get(card?.uids[0]);
+  const features=[...(source?.features??[]),...(source?.actions??[]),...(detail?.features??[])];
+  const traits=features.map(x=>x.name??'');
+  const namedRace=/^[^«»\n.!?]{1,60}\s+\((?:[^()]{1,32},\s*)?(?:человек|дварф|эльф|дроу|гном|полурослик|полуэльф|полуорк)(?:[, )-])/iu.test(detail?.description??'');
+  const raceTrait=traits.some(name=>/^(Стойкость дварфа|Гномья хитрость|Дварфская устойчивость)$/iu.test(name));
+  const exceptional=traits.some(name=>/симулякр|смена формы|перев[её]ртыш|аморфн|бестелесн|искусственн|неживая природа/iu.test(name))||/симулякр|дух |призрачн|конструкт|иллюзорн|ро[йя] /iu.test(creature.name);
+  const tangible=t==='humanoid'&&!exceptional&&detail&&detail.actions?.some(a=>/^(?:Длинный меч|Короткий меч|Кинжал|Рапира|Длинный лук|Короткий лук|Копьё|Боевой топор|Булава|Боевой посох|Копье|Ручной арбалет)$/iu.test(a.name))
+    && (detail.languages||'').length>2 && !/слеп \(?за|слеп за|нет зрения/iu.test(detail.senses??'');
+  const traitPart=new Map();
+  for(const name of traits){
+   if(/^Ядовитая кожа$/iu.test(name))traitPart.set('skin','skinTrait');
+   if(/^Слизистое облако$/iu.test(name))traitPart.set('phial-of-mucus','mucusTrait');
+   if(/^Острое зрение(?: и слух)?$/iu.test(name))traitPart.set('eye','eyesTrait');
+   if(/^(?:Ледяное|Огненное|Кислотное|Ядовитое|Электрическое) дыхание$/iu.test(name)&&t==='dragon')traitPart.set('breath-sac','breathTrait');
+  }
+  const ghost=features.some(r=>/^Бестелесное перемещение$/i.test(r.name))&&t==='undead';
+  const snow=creature.id==='tracker-WMLHioUtk3qN6Pvg';
+  const specialBody=snow?'snow':creature.id==='tracker-3tROzQYFTK2NH6wD'?'abbot':undefined;
   const skeletal=t==='undead'&&/(?:^| )скелет(?: |$)/i.test(creature.name);
   const species=(card?.aliases[0]??(typeof creature.aliases==='string'?creature.aliases:'')).toLowerCase().replace(/ \(legacy\)$/,'').replace(/^(giant|dire|armored) /,'');
   const group=t==='beast'?groups.find(g=>g.re.test(species)):nonBeasts.find(g=>g.type===t&&g.re.test(species));
-  const profile={type:t,body:group?.key??(ghost?'incorporeal':skeletal?'skeletal':!t?'unknown':t),parts:{}};
+  const racial=t==='humanoid'&&!exceptional&&(namedRace||raceTrait);
+  const profile={type:t,body:specialBody??group?.key??(racial?'ancestry':tangible?'physicalFolk':undefined)??(ghost?'incorporeal':skeletal?'skeletal':!t?'unknown':t),parts:{}};
   for(const component of tables[t]??[]){
    const key=component.id.split(':')[2];
    const evidence=proof.get(component.id).get(creature.id);
    let status='unknown',reason='type';
-   if(evidence){status='confirmed';reason=evidence.id}
+   if(snow){status='excluded';reason='snow'}
+   else if(evidence){status='confirmed';reason=evidence.id}
    else if(ghost){status=key==='ethereal-ichor'?'plausible':'excluded';reason='incorporeal'}
    else if(skeletal){
     status=key==='bone'?'plausible':['eye','phial-of-congealed-blood','rancid-fat','undying-flesh','undying-heart'].includes(key)?'excluded':'decision';
     reason='skeletal';
-   }else if(actions.has(key)){status='plausible';reason='attack'}
+   }else if(traitPart.has(key)&&!exceptional){status='plausible';reason=traitPart.get(key)}
+   else if(racial&&['bone','heart','liver','eye','skin','phial-of-blood','brain','pouch-of-teeth'].includes(key)){status='plausible';reason=namedRace?'ancestry':'raceTrait'}
+   else if(!group&&tangible&&['skin','eye','bone'].includes(key)){status='plausible';reason='physicalFolk'}
+   else if(actions.has(key)){status='plausible';reason='attack'}
    else if(group?.yes.has(key)){status='plausible';reason=group.key}
    else if(group?.no.has(key)){status='excluded';reason=group.key}
    else if(alwaysAsk.has(key)){status='decision';reason='special'}

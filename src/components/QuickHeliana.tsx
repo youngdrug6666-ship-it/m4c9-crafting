@@ -14,8 +14,8 @@ import {playerText} from '../player/text';
 
 type Rows=ReturnType<typeof parseHelianaTypeHarvest>;
 type Attempt=Parameters<typeof confirmHelianaTypeHarvest>[3];
-type Props={donor:PlayerRecord;records:PlayerRecord[];type:Attempt['creatureType'];size:Attempt['size'];challenge?:number};
-type Result={attempt:Attempt;operation:OperationRecord;timestamp:string};
+type Props={selectPart:React.MutableRefObject<((id:string)=>void)|null>;donor:PlayerRecord;records:PlayerRecord[];type:Attempt['creatureType'];size:Attempt['size'];challenge?:number};
+type Result={harvested:boolean[];attempt:Attempt;operation:OperationRecord;timestamp:string};
 export default function QuickHeliana(props:Props){
  const [rows,setRows]=useState<Rows>();
  const [error,setError]=useState('');
@@ -29,8 +29,9 @@ export default function QuickHeliana(props:Props){
  },[]);
  return rows?<Calculator {...props} rows={rows}/>:<p>{error||'Открываем таблицу…'}</p>;
 }
-function Calculator({donor,records,type,size,challenge,rows}:Props&{rows:Rows}){
+function Calculator({selectPart,donor,records,type,size,challenge,rows}:Props&{rows:Rows}){
  const {selected,commit,saving,error,previewOnly}=useWorkspace();
+ const [quantity,setQuantity]=useState('1');
  const [plan,setPlan]=useState<string[]>([]),[choice,setChoice]=useState('');
  const [solo,setSolo]=useState(false),[context,setContext]=useState('');
  const [body]=useState(()=>crypto.randomUUID());
@@ -47,14 +48,21 @@ function Calculator({donor,records,type,size,challenge,rows}:Props&{rows:Rows}){
  }).sort((a,b)=>a.rank-b.rank);
  const list=[...options,...(essence?[{...essence,label:cards.get(essence.materialId)?.name??'Эссенция'}]:[])];
  const parts=plan.map(id=>list.find(r=>r.materialId===id)!);
+ useEffect(()=>{
+  selectPart.current=(id:string)=>{
+   setResult(undefined);setChoice(id);setQuantity('1');
+   setNotice(list.some(r=>r.materialId===id)?'':'Для этих условий гибели часть недоступна.');
+  };
+  return ()=>{selectPart.current=null};
+ },[list,selectPart]);
  const current=list.find(r=>r.materialId===choice);
  const already=selected?.history.some(h=>h.id===body);
  const consequences=result?.operation.summary.slice(donor.name.length).replace(/^ · /,'').replace(/heliana:[a-z-]+:[a-z-]+/g,id=>cards.get(id)?.name??'компонент');
- const loot=result?.operation.changes.map(line=>(cards.get(line.materialId)?.name??line.materialName)+' × '+line.quantity+' '+line.unit+' ['+playerSourceName('heliana-en-v2')+' · '+donor.name+']').join('\n');
+ const loot=result?.operation.changes.map(line=>(cards.get(line.materialId)?.displayName??cards.get(line.materialId)?.name??line.materialName)+' × '+line.quantity+' '+line.unit+' ['+playerSourceName('heliana-en-v2')+' · '+donor.name+']').join('\n');
  const reset=()=>{setNotice('');setResult(undefined)};
  let threshold=0;
  return <section className="quick-heliana">
- <p><strong>{procedure.minutes} мин · {helianaCheckLabel(procedure.assessment.skill)}</strong> · Сложите итоги оценки и извлечения с помощью союзников. Важные части выбирайте первыми.</p>
+ <p><strong>{procedure.minutes} мин · {helianaCheckLabel(procedure.assessment.skill)}</strong> · Сначала оцените тушу, затем извлеките части. Сложите результаты двух проверок и помощь союзников. Получите части, до которых дошли по суммарной СЛ. Важные ставьте первыми.</p>
  <form key={body} onChange={reset} onSubmit={e=>{
   e.preventDefault();reset();
   const data=new FormData(e.currentTarget);
@@ -74,7 +82,7 @@ function Calculator({donor,records,type,size,challenge,rows}:Props&{rows:Rows}){
    const timestamp=new Date().toISOString();
    const preview=confirmHelianaTypeHarvest(createCampaign(emptyWorkspace(),'preview','Расчёт'), 'preview',body,attempt,rows,timestamp);
    const roll=resolveHelianaHarvest({...attempt,components:parts});
-   setResult({attempt,operation:preview.campaigns[0].history[0],timestamp});
+   setResult({harvested:roll.rows.map(r=>r.harvested),attempt,operation:preview.campaigns[0].history[0],timestamp});
    setNotice('Итог '+roll.total+' · '+(roll.degraded?'Компоненты испорчены':roll.rows.filter(r=>r.harvested).length+' из '+roll.rows.length+' получено'));
   }catch(err){setNotice(playerText((err as Error).message))}
  }}>
@@ -89,11 +97,15 @@ function Calculator({donor,records,type,size,challenge,rows}:Props&{rows:Rows}){
  {list.map(r=><option key={r.materialId} value={r.materialId}>{r.label} · +{r.componentDc}</option>)}</select></label>
   {current&&<small>{current.label} · СЛ {current.componentDc}</small>}
  {current&&cards.get(choice)?.componentGuide?.hazard&&<p className="reference-hold">{cards.get(choice)?.componentGuide?.hazard}</p>}
- <button type="button" className="quiet-button" disabled={!current||choice===essence?.materialId&&plan.includes(choice)} onClick={()=>{reset();setPlan([...plan,choice])}}>Добавить в очередь</button>
+ <div className="queue-tools">
+ {current&&choice!==essence?.materialId&&<label>Количество<input type="number" min={1} max={99} value={quantity} onChange={e=>setQuantity(e.target.value)}/></label>}
+ <button type="button" className="quiet-button" disabled={!current||(choice===essence?.materialId?plan.includes(choice):!Number.isInteger(+quantity)||+quantity<1||+quantity>99)} onClick={()=>{reset();setPlan([...plan,...Array(choice===essence?.materialId?1:+quantity).fill(choice)]);setQuantity('1')}}>Добавить в очередь</button></div>
+ {!!parts.length&&<div className="quick-part queue-caption"><span>Компонент</span><span>СЛ</span><span>Сумма</span><span>Порядок</span></div>}
  {parts.map((p,i)=>{
   threshold+=p.componentDc;
-  return <div className="quick-part" key={i}><span>{i+1}. {cards.get(p.materialId)?.name} (+{p.componentDc})</span><strong>СЛ {threshold}</strong>
-  <button type="button" className="quiet-button" aria-label={'Убрать '+(i+1)} onClick={()=>{reset();setPlan(plan.filter((_,j)=>i!==j))}}>×</button></div>;
+  return <div className="quick-part" key={i}><span>{i+1}. {cards.get(p.materialId)?.name}{result&&<small className={result.harvested[i]?'obtained':'missing'}>{result.harvested[i]?' · добыто':' · не добыто'}</small>}</span><span>+{p.componentDc}</span><strong>СЛ {threshold}</strong><div>
+  <button type="button" className="quiet-button" disabled={!i} aria-label="Поднять выше" onClick={()=>{reset();const next=[...plan];[next[i-1],next[i]]=[next[i],next[i-1]];setPlan(next)}}>↑</button>
+  <button type="button" className="quiet-button" aria-label={'Убрать '+(i+1)} onClick={()=>{reset();setPlan(plan.filter((_,j)=>i!==j))}}>×</button></div></div>;
  })}
  <label><input type="checkbox" checked={solo} onChange={e=>setSolo(e.target.checked)}/> Один персонаж выполняет обе проверки</label>
  {solo&&<p>Обе проверки с помехой. Введите уже рассчитанные итоги.</p>}

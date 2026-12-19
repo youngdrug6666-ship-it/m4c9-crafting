@@ -1,3 +1,4 @@
+import { baseName } from '../player/displayNames';
 import {helianaDishes,helianaDishKey,helianaCookingTiers} from '../rulesets/helianaCooking';
 import {dishLabels} from './HelianaCooking';
 import { useMemo, useState } from 'react';
@@ -38,7 +39,7 @@ export default function RecipeReadiness({records, campaign}: { records: PlayerRe
       {!rows.length && <p>Подходящих рецептов пока нет.</p>}
       {rows.slice(0,limit).map(({recipe, missing}) => <div className="workshop-need" key={recipe.id}>
         <Link className="text-link" to={'/recipes?entry='+encodeURIComponent(recipe.id)}>{recipe.name} · {playerSourceName(recipe.source)}</Link>
-        {missing.map(line => <MissingMaterialLinks key={line.id ?? line.name} line={line} recipeId={recipe.id} material={line.id ? materials.get(line.id) : undefined}/>)}
+        {missing.map(line => <MissingMaterialLinks key={line.id ?? line.name} line={line.name==='Подходящая готовая основа'?{...line,name:baseName(recipe)}:line} recipeId={recipe.id} material={line.id ? materials.get(line.id) : undefined}/>)}
       </div>)}
       {rows.length>limit && <button className="quiet-button" type="button" onClick={()=>setLimit(value=>value+12)}>Показать ещё · осталось {rows.length-limit}</button>}
     </details>)}

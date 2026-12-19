@@ -74,7 +74,7 @@ export default function OverviewPage() {
         return rows.length > 0 && <div key={section} className="stack">
           <h2>{label}</h2>
           {rows.slice(0, 6).map(record =>
-            <Link className="ref-link" key={record.id} to={'/' + section + '?entry=' + encodeURIComponent(record.id)}>{record.name}</Link>
+            <Link className="ref-link" key={record.id} to={'/' + section + '?entry=' + encodeURIComponent(record.id)}>{record.displayName??record.name}</Link>
           )}
         </div>;
       })}

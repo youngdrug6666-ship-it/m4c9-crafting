@@ -217,3 +217,87 @@ label.roll-field{max-width:none;width:100%}.catalog-toolbar input,.catalog-toolb
 .reference-title-help:hover,.reference-title-help:focus-visible{color:#dfbb81}
 .anatomy-options{min-width:0;overflow-wrap:anywhere}.anatomy-part{padding:10px 0;border-top:1px solid #34333a}.anatomy-part summary{line-height:1.55}.anatomy-part summary small{color:#c3b9ab;margin-left:6px}.anatomy-part details{padding-block:5px}
 .quick-heliana form{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.quick-heliana label{display:block;min-width:0;font-size:14px}.quick-heliana :is(input[type=number],select){display:block;width:100%;min-width:0;margin:4px 0}.quick-part{display:flex;align-items:center;gap:8px}.quick-part span{flex:1;overflow-wrap:anywhere}.quick-part strong{color:#dfbb81}.quick-heliana small{line-height:1.55}
+
+/* Compact reference layout */
+.shell .page{width:100%;max-width:1480px;margin-inline:auto;padding:clamp(12px,2vw,28px);line-height:1.45}
+.shell .page .stack,.shell .page.stack{gap:12px}
+.shell .page .panel{padding:14px 16px;border-radius:12px;min-width:0}
+.shell .page .panel .panel{padding:10px 0;border:0;background:none;box-shadow:none}
+.shell .page :is(h1,h2,h3,p){margin-block:0 6px}
+.shell .page .page-title,.shell .encyclopedia-intro h1{font-size:clamp(1.65rem,3vw,2.35rem);line-height:1.16}
+.shell .page h2{font-size:1.16rem;line-height:1.3}
+.shell .page :is(.catalog-card,.tile){padding:12px 14px;min-height:0;gap:5px}
+.shell .page :is(.catalog-grid,.catalog-toolbar,.facts-grid,.action-row){gap:9px}
+.shell .page :is(.quiet-button,.action-button){width:auto;min-height:36px;padding:7px 12px;font-size:14px;line-height:1.3}
+.shell .page :is(input:not([type=checkbox],[type=radio]),select){min-height:36px;padding:7px 10px;min-width:0}
+.shell .page details{padding:7px 0;border:0;background:none;border-radius:0;min-width:0}
+.shell .page details+details{border-top:1px solid #36343a}
+.shell .page summary{padding:6px 0;line-height:1.4;color:#e6c48e;font-weight:600;cursor:pointer;overflow-wrap:anywhere}
+.shell .page summary:hover{color:#ffdea3}
+.shell .page details[open]>summary{margin-bottom:5px}
+.shell .page .harvest-guide{gap:0}
+.shell .page .harvest-guide>details>summary{font-size:1rem;padding:9px 2px}
+.shell .page .harvest-controls{font-size:.875rem;padding-inline:8px}
+.shell .page .harvest-controls:not(:has(details[open]))>details{display:inline-block;margin-right:16px;border:0}
+.shell .page .essence-note{border-left:3px solid #d3aa68;background:#d3aa680b;padding:9px 13px;margin:10px 0}
+.shell .page .loot-toggle{border:0;background:none;min-height:30px;padding:2px 0;color:#edc48a;text-align:left;white-space:normal}
+.shell .page .reference-ingredients :is(th,td){padding:7px 8px;font-size:14px}
+.shell .page .loot-extra td{display:block;grid-column:1/-1;width:100%}
+.shell .page .loot-extra td:before{display:none}
+.shell .page .quick-part{display:grid;grid-template-columns:minmax(0,1fr) 36px 56px 76px;align-items:center;gap:4px;font-size:14px}
+.shell .page .quick-part .quiet-button{padding:4px;min-width:34px}
+.queue-caption{color:#b6ac9d}
+.queue-tools{display:flex;align-items:end;gap:10px}
+.queue-tools label{max-width:90px}
+.finder-grid{display:grid;grid-template-columns:minmax(310px,34%) minmax(0,1fr);gap:18px;align-items:start}
+.finder-grid>*{min-width:0;overflow-wrap:anywhere}
+.finder-stock{position:sticky;top:74px;max-height:calc(100dvh - 90px);overflow:auto;scrollbar-width:thin}
+.shell .finder-stock .quiet-button{text-align:left;justify-content:start}
+.stock-row{display:grid;grid-template-columns:minmax(0,1fr) 76px auto;gap:3px 7px;align-items:center;border-top:1px solid #36343a;padding-top:8px}
+.stock-row small{grid-column:1;color:#bdb4a8}
+.stock-row input,.stock-row button{grid-row:1/3;width:100%!important}
+.stock-row input{grid-column:2}.stock-row button{grid-column:3}
+.finder-results summary small{display:block;color:#bdb4a8;font-weight:400}
+.shell .finder-results .action-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr))}
+.shell .finder-results .action-row select{width:100%}
+@media(min-width:761px){
+.shell .page .loot-extra td{display:table-cell}
+.shell .quick-heliana form{grid-template-columns:repeat(2,minmax(0,1fr))}
+.shell .quick-heliana form>*{grid-column:1/-1}
+.shell .quick-heliana form>label:has(input[name=assessment],input[name=carving]){grid-column:auto}
+}
+@media(max-width:900px){
+.finder-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+.finder-stock{position:static;max-height:none}
+}
+@media(max-width:600px){
+.shell .page .panel{padding:10px}
+.shell .page .quick-part{grid-template-columns:minmax(0,1fr) 29px 48px 70px;font-size:13px}
+.shell .page .reference-loot .reference-ingredients tr:not(.loot-extra){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:8px 0;border:0;border-bottom:1px solid #39383d;background:none}
+.shell .page .reference-loot .reference-ingredients td{padding:2px;font-size:13px;overflow-wrap:anywhere}
+.shell .page .reference-loot .reference-ingredients td:first-child{grid-column:1/-1}
+.shell .page .reference-loot .reference-ingredients td:before{font-size:11px}
+.shell .page .reference-loot .reference-ingredients .loot-extra{display:block;padding:0}
+.shell .page :is(.action-button,.quiet-button){min-height:40px}
+}
+
+.shell .page details{margin:0}
+.shell .page .harvest-guide>details{margin:0;padding:3px 0}
+.shell .page .finder-stock,.shell .page .finder-stock .stack{gap:6px}
+.shell .page .finder-stock .quiet-button{background:transparent;border-color:#403a34;min-height:36px}
+.shell .page .finder-stock .quiet-button:hover{background:#352e28;border-color:#ac885e}
+.shell .page .finder-stock .roll-field{font-size:13px}
+.shell .page .finder-results .panel{margin:0;padding:8px 12px}
+.shell .page .finder-results details.panel{border-radius:0;background:none;border-width:0 0 1px}
+.shell .page .finder-grid .panel{align-content:start}
+
+.shell .page .harvest-guide fieldset{padding:10px;margin:6px 0;min-width:0}
+.shell .page .harvest-guide .quick-heliana{padding:5px 0}
+.shell .harvest-guide .obtained{color:#97d9a9}
+.shell .page .finder-results .action-row .roll-field{overflow-wrap:anywhere}
+.shell .page .finder-results summary{display:block;cursor:pointer;padding:9px 0}
+.shell .page .finder-results summary::before{content:'▸ ';color:#ddba78}
+.shell .page .finder-results details[open]>summary::before{content:'▾ '}
+.shell .page .finder-results .panel>p,.shell .page .harvest-guide p{font-size:14px}
+.shell .page .finder-results input[type=search]{width:100%}
+.shell .page .harvest-guide .anatomy-part summary small{font-weight:normal}

@@ -4,7 +4,7 @@ import {anatomyLabels,anatomyStatus} from '../encyclopedia/anatomyStatus';
 import type {PlayerRecord} from '../player/catalog';
 import RecipeReference from './RecipeReference';
 
-function Part({donor,part,records,query}:{donor:PlayerRecord;part:PlayerRecord;records:PlayerRecord[];query:URLSearchParams}){
+function Part({donor,part,records,onChoose}:{donor:PlayerRecord;part:PlayerRecord;records:PlayerRecord[];onChoose:(id:string)=>void}){
  const [open,setOpen]=useState(false);
  const info=anatomyStatus(donor,part);
  if(!info)return null;
@@ -18,7 +18,7 @@ function Part({donor,part,records,query}:{donor:PlayerRecord;part:PlayerRecord;r
    <p>{part.componentGuide?.summary}</p>
    {part.componentGuide?.hazard&&<p className="reference-hold">{part.componentGuide.hazard}</p>}
    <Link className="text-link" to={'/materials?entry='+encodeURIComponent(part.id)}>Карточка материала</Link>
-   {info.status!=='excluded'&&<> · <Link className="text-link" to={'/harvest?'+query+'&helianaComponent='+encodeURIComponent(part.id.split(':')[2])}>Выбрать для сбора</Link></>}
+   {info.status!=='excluded'&&<> · <button type="button" className="quiet-button" onClick={()=>onChoose(part.id)}>Выбрать для сбора</button></>}
    {recipes.length>0&&<p>Способы изготовления · {recipes.length}</p>}
    {recipes.map(r=><RecipeChoice key={r.id} record={r} records={records}/>)}
   </>}
@@ -30,17 +30,19 @@ function RecipeChoice({record,records}:{record:PlayerRecord;records:PlayerRecord
   {open&&<RecipeReference record={record} records={records} showItem/>}
  </details>;
 }
-export default function CreatureAnatomy({donor,records,query}:{donor:PlayerRecord;records:PlayerRecord[];query:URLSearchParams}){
+export default function CreatureAnatomy({donor,records,onChoose}:{donor:PlayerRecord;records:PlayerRecord[];onChoose:(id:string)=>void}){
  const ranked=records.flatMap(part=>{
   if(part.section!=='materials'||part.source!=='heliana-en-v2'||!part.creatureType)return [];
   const info=anatomyStatus(donor,part);
   return info?[{part,rank:Object.keys(anatomyLabels).indexOf(info.status),excluded:info.status==='excluded'}]:[];
  }).sort((a,b)=>a.rank-b.rank);
- const render=({part}:typeof ranked[number])=><Part key={part.id} donor={donor} part={part} records={records} query={query}/>;
- const excluded=ranked.filter(r=>r.excluded);
+ const render=({part}:typeof ranked[number])=><Part key={part.id} donor={donor} part={part} records={records} onChoose={onChoose}/>;
+ const situational=ranked.filter(r=>r.rank===2),unknown=ranked.filter(r=>r.rank===3);
+ const main=ranked.filter(r=>r.rank<2);
  return <div className="anatomy-options">
   <p>Проверьте наличие и сохранность частей. Сложность каждой выбранной единицы прибавляется к предыдущей. Раскройте компонент, чтобы увидеть его свойства и рецепты.</p>
-  {ranked.filter(r=>!r.excluded).map(render)}
-  {!!excluded.length&&<details><summary>Не подходят для этой формы · {excluded.length}</summary>{excluded.map(render)}</details>}
+   {main.length?main.map(render):<small>Для этой формы нет уверенно установленных частей. Уточните строение у мастера.</small>}
+  {!!situational.length&&<details><summary>Зависят от обстоятельств · {situational.length}</summary>{situational.map(render)}</details>}
+  {!!unknown.length&&<details><summary>На проверку мастеру · {unknown.length}</summary>{unknown.map(render)}</details>}
  </div>;
 }

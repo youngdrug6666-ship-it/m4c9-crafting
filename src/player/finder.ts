@@ -22,8 +22,8 @@ export function parseLine(raw:string){
 }
 export function materialIndex(records:readonly PlayerRecord[]){
  const entries=records.filter(r=>r.section==='materials').map(row=>({
-  row,names:prepareSearchText([row.name,row.aliases,row.searchAliases].filter(Boolean).join(' ')),
-  exact:[row.name,...(row.aliases??'').split(/[;|]/)].filter(Boolean).map(normalizeSearch)
+  row,names:prepareSearchText([row.displayName,row.name,row.aliases,row.searchAliases].filter(Boolean).join(' ')),
+  exact:[row.displayName??'',row.name,...(row.aliases??'').split(/[;|]/)].filter(Boolean).map(normalizeSearch)
  }));
  return (value:string)=>{
   const query=prepareSearchText(value);
@@ -52,7 +52,7 @@ export function finderIndex(records:readonly PlayerRecord[]){
  for(const item of records)if(item.section==='items')for(const id of item.related??[])items.set(id,item);
  const recipes=records.filter(x=>x.section==='recipes');
  return (entries:InventoryLine[])=>{
-  const ranked=rankBookIngredients(recipes,{entries:combineStock(entries),id:'finder',name:'Подбор',history:[]});
+  const ranked=rankBookIngredients(recipes,{entries:combineStock(entries),id:'finder',name:'Подбор',history:[]},true);
   const known=new Map(ranked.all.map(x=>[x.recipe.id,x]));
   const held=new Set(entries.map(x=>x.sourceBookId+'|'+x.materialId));
   return recipes.flatMap(recipe=>{
@@ -62,7 +62,7 @@ export function finderIndex(records:readonly PlayerRecord[]){
    const key=item?(representativeById.get(item.id)??item.id):recipe.id;
    const score=row?.lines.reduce((n,x)=>n+Math.min(1,x.held/x.amount),0)??0;
    const fraction=row?.lines.length?score/row.lines.length:0;
-   const status=!row?.hasStock?'Особые условия':!row.missing.length?'Можно создать':fraction>=0.5||row.missing.length===1?'Почти собрано':'Есть часть';
+   const status=!row?.hasStock?'Особые условия':!row.missing.length?'Можно создать':fraction>=0.5||row.missing.length===1?'Почти собрано':'Не хватает материалов';
    return [{recipe,item,key,row,status,fraction}];
   }).sort((a,b)=>b.fraction-a.fraction||a.recipe.name.localeCompare(b.recipe.name,'ru'));
  };

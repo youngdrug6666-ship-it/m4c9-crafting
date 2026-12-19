@@ -13,7 +13,7 @@ export const rulesBySource: Record<string, string> = {
   'kibbles-ru': 'kibbles',
 };
 
-export function rankBookIngredients(records: readonly PlayerRecord[], campaign: CampaignInventory) {
+export function rankBookIngredients(records: readonly PlayerRecord[], campaign: CampaignInventory,includeOrdinary=false) {
   const stock = new Map(campaign.entries.filter(line => !line.instance).map(line => [lineKey(line), line.quantity]));
   const sacs={fireProtection:0,coldProtection:0};
   const minds=new Map<string,number>();
@@ -39,7 +39,7 @@ export function rankBookIngredients(records: readonly PlayerRecord[], campaign: 
     if (recipe.section !== 'recipes' || recipe.blocked) return [];
     if (recipe.enchantmentStock) {
       const {baseIds, baseCount, variants} = recipe.enchantmentStock;
-      const baseHeld = [...new Set(baseIds)].reduce((sum, id) => sum + (helianaBases.get(id) ?? 0), 0);
+      const baseHeld = [...new Set([...baseIds,...(includeOrdinary?recipe.enchantmentStock.ordinary??[]:[])])].reduce((sum, id) => sum + (helianaBases.get(id) ?? 0), 0);
       const options = variants.map(variant => {
         const byId=new Map<string,IngredientStock>();
         for(const part of variant.ingredients){

@@ -40,11 +40,12 @@ export function HarvestSession({entry,records,children}:{entry:PlayerRecord;reco
    catch(e){setError(e instanceof Error?e.message:'Ошибка расчёта');return false}
   }};
  return <WorkspaceContext.Provider value={context}>
- <section className="panel stack">
- <h2>Разделка · {selected.name}</h2>
+ <Session.Provider value={{donor,body,...(override?{override:true}:{})}}><Fragment key={body}>{children}</Fragment></Session.Provider>
+ <section className="harvest-controls">
+ <details><summary>{outer.selected?selected.name:'Без кампании'} · правила учёта</summary>
  {!outer.selected&&<p>Без кампании добыча останется только до закрытия карточки.</p>}
- <small>Домашнее правило · одно тело — одна система. По Кибблзу можно сочетать обычную и экзотическую разделку с помехой на вторую проверку.</small>
- <details><summary>Несколько тел · сейчас {active+1} из {bodies.length}</summary>
+ <small>Домашнее правило · одно тело — одна система. По Кибблзу можно сочетать обычную и экзотическую разделку с помехой на вторую проверку.</small></details>
+ <details><summary>Несколько тел{bodies.length>1?' · '+(active+1)+' из '+bodies.length:''}</summary>
  <p>Каждое тело получает отдельные проверки. Для общей проверки Хамунда используйте групповую разделку.</p>
  <div className="action-row">
  <label className="roll-field">Количество тел<input type="number" min={bodies.length} max={500} value={amount} onChange={e=>setAmount(e.target.value)}/></label>
@@ -61,7 +62,7 @@ export function HarvestSession({entry,records,children}:{entry:PlayerRecord;reco
    const sac=c.instance?.helianaBreathSac;
    const protection=(tag?:string)=>tag==='immune'?'иммунитет':tag==='resistant'?'сопротивление':undefined;
    const info=[m?.harvest?.price,m?.harvest?.weight,sac&&protection(sac.fireProtection)&&'огонь · '+protection(sac.fireProtection),sac&&protection(sac.coldProtection)&&'холод · '+protection(sac.coldProtection),c.instance?.charges?'зарядов '+c.instance.charges:undefined].filter(Boolean).join(' · ');
-   return {quantity:c.quantity,text:(c.materialName||m?.name||'Компонент')+' × '+c.quantity+' '+c.unit,info,summary:findMaterialProperties(c.materialId)?.summary};
+   return {quantity:c.quantity,text:(m?.displayName||c.materialName||m?.name||'Компонент')+' × '+c.quantity+' '+c.unit,info,summary:findMaterialProperties(c.materialId)?.summary};
   });
   const copied=rows.filter(c=>c.quantity>0).map(c=>c.text+' ['+origin+(c.info?' · '+c.info:'')+']').join('\n');
   return <div key={h.id} className="stack">
@@ -74,9 +75,8 @@ export function HarvestSession({entry,records,children}:{entry:PlayerRecord;reco
  })}
  {message&&<p role="status" style={{whiteSpace:'pre-line'}}>{message}</p>}
  {!!results.length&&<label><input type="checkbox" checked={override} onChange={e=>allow(e.target.checked)}/> Мастер разрешает дополнительную систему для этого тела</label>}
- <button type="button" className="quiet-button" disabled={outer.saving} onClick={()=>{if(active+1===bodies.length){setBodies([...bodies,crypto.randomUUID()]);setAmount(String(bodies.length+1))}choose(active+1)}}>Следующее тело</button>
+ {bodies.length>1&&<button type="button" className="quiet-button" disabled={outer.saving} onClick={()=>{if(active+1===bodies.length){setBodies([...bodies,crypto.randomUUID()]);setAmount(String(bodies.length+1))}choose(active+1)}}>{active+1===bodies.length?'Добавить тело':'Следующее тело'}</button>}
  {context.error&&<p role="alert">{context.error}</p>}
  </section>
- <Session.Provider value={{donor,body,...(override?{override:true}:{})}}><Fragment key={body}>{children}</Fragment></Session.Provider>
  </WorkspaceContext.Provider>;
 }

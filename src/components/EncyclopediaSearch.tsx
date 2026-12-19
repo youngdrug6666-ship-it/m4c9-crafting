@@ -51,7 +51,7 @@ export default function EncyclopediaSearch(){
   {open&&query.trim()&&<div id="encyclopedia-search-results" className="encyclopedia-search-results" aria-label="Результаты поиска">
    {loading?<p role="status">Открываем справочник…</p>:!found.length&&!extra.length&&<p role="status">Ничего не найдено.</p>}
    {visible.filter(group=>group.matches.length).map(group=><section key={group.section}>
-    <h2>{group.label}</h2>{group.matches.slice(0,5).map(record=><Link key={record.id} to={'/'+group.section+'?entry='+encodeURIComponent(record.id)}>{record.name}</Link>)}
+    <h2>{group.label}</h2>{group.matches.slice(0,5).map(record=><Link key={record.id} to={'/'+group.section+'?entry='+encodeURIComponent(record.id)}>{record.displayName??record.name}</Link>)}
    </section>)}
    {(['dishes','rules'] as const).map(group=>extra.some(row=>row.group===group)&&<section key={group}><h2>{group==='dishes'?'Блюда':'Правила'}</h2>
     {extra.filter(row=>row.group===group).slice(0,5).map(row=><Link key={row.id} to={row.url}>{row.name}</Link>)}</section>)}

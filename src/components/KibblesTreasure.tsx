@@ -22,7 +22,7 @@ export default function KibblesTreasure({preset,records}:{preset?:URLSearchParam
   const drops=result?.drops.map(part=>({...part,quantity:part.die?Number(amounts[part.id]):part.fixed??1}))??[];
   const valid=result && !result.issue && (!hoard || replacement) && drops.every(part=>Number.isInteger(part.quantity)&&part.quantity>=1&&part.quantity<=(part.die??part.fixed??1));
   return <section className="panel stack">
-    <h2>{hoard?'Замена ценностей в сокровищнице':'Добыча с гуманоидов'} · Кибблз</h2>
+    {preset?<strong>Гуманоид · ПО {remainsBandLabels[band]}</strong>:<h2>{hoard?'Замена ценностей в сокровищнице':'Добыча с гуманоидов'} · Кибблз</h2>}
     <p>{hoard?'Используйте бросок сокровищницы. Полученные материалы заменяют часть её ценностей.':'Индивидуальные сокровища всех диапазонов ПО. Монеты и их альтернативный эквивалент учитывает мастер.'}</p>
     {records&&!hoard&&<details><summary>Индивидуальные сокровища · к100</summary>
      <p>Это содержимое карманов и снаряжения, а не органы. Денежный эквивалент — альтернатива, не дополнительная награда.</p>
@@ -34,9 +34,9 @@ export default function KibblesTreasure({preset,records}:{preset?:URLSearchParam
     </details>}
     <fieldset disabled={saved||saving}>
       <legend>Бросок по таблице</legend>
-      <label className="roll-field">ПО<select disabled={!!preset} value={band} onChange={e=>{setBand(parseRemainsBand(e.target.value));setAmounts({});setReplacement(false);}}>
+      {!preset&&<label className="roll-field">ПО<select disabled={!!preset} value={band} onChange={e=>{setBand(parseRemainsBand(e.target.value));setAmounts({});setReplacement(false);}}>
         {Object.entries(remainsBandLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}
-      </select></label>
+      </select></label>}
       <label className="roll-field">Результат к100<input type="number" min="1" max="100" value={roll} onChange={e=>{setRoll(e.target.value);setAmounts({});setReplacement(false);}}/></label>
       <button className="quiet-button" onClick={()=>{setRoll(String(1+Math.floor(Math.random()*100)));setAmounts({});setReplacement(false);}}>Бросить к100</button>
       {result && <>

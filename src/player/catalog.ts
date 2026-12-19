@@ -1,3 +1,4 @@
+import {distinguish} from './displayNames';
 import {baseFormulas,gemCutting,type GemCutting,type BaseFormula} from '../encyclopedia/kibblesBaseFormulas';
 import {marketSource,magicSource,type MarketSource,type MagicSource} from '../encyclopedia/kibblesAcquisition';
 import {clarifyHeldHeliana} from '../encyclopedia/helianaHeldReference';
@@ -29,7 +30,7 @@ import { individualTreasureMaterials, hoardMaterials } from '../rulesets/kibbles
 import { essenceTiers } from '../rulesets/helianaHarvesting';
 import { basicMaterials, kibblesMeatGrades, kibblesSturdyCovers, kibblesResistantCovers } from '../rulesets/kibblesBasic';
 import { exoticMaterials } from '../rulesets/kibblesExotic';
-import { helianaCatalogBaseIds, helianaCatalogForgingBase } from '../rulesets/helianaCatalogInventory';
+import { helianaManufacturedBaseIds, helianaCatalogBaseIds, helianaCatalogForgingBase } from '../rulesets/helianaCatalogInventory';
 import {availableHarvestCatalog as loadHarvestCatalog,availableV2Catalog as loadV2Catalog,availableV3HarvestRows as loadV3HarvestRows,availableV3Recipes as loadV3Recipes,availableV3Quests as loadV3Quests,availableHamundRecipes as listHamundRecipes,availableV2Recipes as listV2Recipes,availableHelianaRecipeText as loadHelianaRecipeText,availableHelianaHarvestText as loadHelianaHarvestText} from '../publicData/library';
 import {hasRuleData,hasPrivateLibrary} from '../privateRuntime/tables';
 import {publicCreatures,publicSrdItems,publicItemIdentity} from '../publicData/catalog';
@@ -55,6 +56,7 @@ import { helianaSpecialHunts, helianaSpecialHuntVariants, helianaSpecialHuntType
 import { collections, sourceName, type Section } from '../data/catalog';
 
 export interface PlayerRecord {
+  displayName?:string;
   baseFormulas?:BaseFormula[];
   gemCutting?:GemCutting;
   marketSource?:MarketSource;
@@ -70,7 +72,7 @@ export interface PlayerRecord {
   enchantmentMethods?: string[];
   essences?: {id:string;name:string}[];
   enchantmentStock?: {
-    baseIds: string[]; baseCount: number;
+    ordinary?:string[];baseIds: string[]; baseCount: number;
     variants: { label?:string; ingredients: { id: string; name: string; quantity: number }[] }[];
   };
   harvest?: { dc: number | null; difficultyCondition?: string; quantity: number | null; price?: string; weight?: string; supplies?: string; quantityCondition?: string; uses?: number };
@@ -366,7 +368,7 @@ export async function loadPlayerCatalog(): Promise<{ records: PlayerRecord[]; er
         return matching.length===1?{...ingredient,id:matching[0].id}:ingredient;
       });
     }
-    for(const section of ['items','recipes']){const entry=records.get(`${section}:${r.id}`);if(entry){entry.referenceVariants=referenceVariants;entry.ingredients=[...ingredients.values()];entry.enchantmentMethods=[...methods];entry.essences=[...requiredEssences].map(([id,name])=>({id,name}));entry.enchantmentStock={baseIds:r.id==='flame-tongue'?['heliana:base:steel-longsword']:helianaCatalogBaseIds(r),baseCount:r.id==='jaw-breakers'?2:1,variants:[...stockVariants.values()]};}}
+    for(const section of ['items','recipes']){const entry=records.get(`${section}:${r.id}`);if(entry){entry.referenceVariants=referenceVariants;entry.ingredients=[...ingredients.values()];entry.enchantmentMethods=[...methods];entry.essences=[...requiredEssences].map(([id,name])=>({id,name}));entry.enchantmentStock={ordinary:r.id==='flame-tongue'?['heliana:base:steel-longsword']:helianaManufacturedBaseIds(r),baseIds:r.id==='flame-tongue'?['heliana:base:steel-longsword']:helianaCatalogBaseIds(r),baseCount:r.id==='jaw-breakers'?2:1,variants:[...stockVariants.values()]};}}
   }
   }
   for (const part of kibblesResistantCovers) add({id:part.id,name:part.name,section:'materials',
@@ -487,5 +489,6 @@ export async function loadUnifiedCatalog(){
   catalog.records.push({id,section:'monsters',name,source:'tracker',aliases:aliases[0],searchAliases,
    challenge:typeof cr==='number'?fractions[cr]??String(cr):undefined,size,creatureType:type,tracker});
  }
+ distinguish(catalog.records);
  return catalog;
 }

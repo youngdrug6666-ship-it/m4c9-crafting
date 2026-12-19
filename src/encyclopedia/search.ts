@@ -36,7 +36,7 @@ export function createCatalogSearch(records:readonly PlayerRecord[]) {
    ?findItemDescription(record.id,record.aliases,record.related):undefined;
   const material=record.section==='materials'?findMaterialProperties(record.id):undefined;
   const variants=(description?.variantIds??[]).flatMap(id=>{const row=findItemDescription(id);return row?[row.russianName,row.englishName,...(row.alternativeNames??[])]:[];});
-  const names=prepareSearchText([record.name,record.aliases,record.searchAliases,description?.russianName,
+  const names=prepareSearchText([record.displayName,record.name,record.aliases,record.searchAliases,description?.russianName,
    description?.englishName,...(description?.alternativeNames??[]),...variants].filter(Boolean).join(' '));
   const uses=material?prepareSearchText([material.summary,...material.independentUses].join(' ')):undefined;
   return {record,key:catalogSearchKey(record),names,uses};

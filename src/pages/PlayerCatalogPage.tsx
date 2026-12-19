@@ -1,3 +1,5 @@
+import { baseName } from '../player/displayNames';
+import {profiles} from '../encyclopedia/anatomyStatus';
 import KibblesTreasure from '../components/KibblesTreasure';
 import KibblesBasic from '../components/KibblesBasic';
 import {HarvestSession,HarvestChannel} from '../components/HarvestSession';
@@ -31,6 +33,7 @@ import {referenceAmount} from '../encyclopedia/format';
 import {catalogSearchKey,createCatalogSearch} from '../encyclopedia/search';
 import ItemPropertyDetails from '../components/ItemPropertyDetails';
 import { helianaAlloyStock } from '../rulesets/helianaManufacturingInventory';
+import {helianaEssenceLabel} from '../data/helianaLabels';
 import { essenceTiers } from '../rulesets/helianaHarvesting';
 import { playerText } from '../player/text';
 import {useWorkspace} from '../storage/WorkspaceProvider';
@@ -127,6 +130,8 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
   const [material,setMaterial]=useState('');
   const [stockOnly,setStockOnly]=useState(false);
   const [params,setParams]=useSearchParams();const selected=params.get('entry');
+  const quickPanel=useRef<HTMLDetailsElement>(null);
+  const selectPart=useRef<((id:string)=>void)|null>(null);
   const detailRoot=useRef<HTMLDivElement>(null);
   const listScroll = useRef(0);
   const activatedCard = useRef('');
@@ -178,7 +183,7 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
           if (essenceTier && options.essence?.tier !== essenceTier) return false;
           if (harvestSystem === 'hamund' && !options.fixedSource) return false;
           if (harvestSystem === 'kibbles' && !options.kibblesTable && !options.basic) return false;
-          if (harvestSystem === 'heliana' && !(row.source === 'heliana-en-v2' || (options.fixedSource || row.source==='tracker') && options.type && options.size)) return false;
+          if (harvestSystem === 'heliana' && !(row.source === 'heliana-en-v2' || options.generic && options.type && options.size)) return false;
         }
         if (normalize(material) && !donors.has(row.id)) return false;
       }
@@ -238,9 +243,9 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
   const materialRecipes = section === 'materials' && entry
     ? records.filter(row => row.section === 'recipes' && (row.ingredients?.some(i => i.id === entry.id) || row.essences?.some(e => e.id === entry.id) || row.referenceVariants?.some(variant=>variant.ingredients.some(i=>i.id===entry.id))))
     : [];
-  const {basic,fixedSource, type: creatureType, size: creatureSize, challenge: challengeNumber, kibblesTable, essence} =
+  const {generic,basic,fixedSource, type: creatureType, size: creatureSize, challenge: challengeNumber, kibblesTable, essence} =
     section === 'monsters' && entry ? creatureHarvestOptions(entry) : {};
-  const helianaHarvest = entry && (fixedSource || entry.source==='tracker') && creatureType && creatureSize
+  const helianaHarvest = entry && generic && creatureType && creatureSize
     ? new URLSearchParams({source:'heliana', helianaCreature:entry.name, helianaType:creatureType,
       helianaSize:creatureSize, ...(entry.challenge ? {helianaCr:entry.challenge} : {})})
     : undefined;
@@ -255,6 +260,7 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
     ? records.filter(row => {
       if (row.section !== 'monsters' || (!hasInlineHarvest(row.source)&&row.source!=='tracker')) return false;
       const options = creatureHarvestOptions(row);
+      if(!options.generic||profiles[row.id]?.parts[entry.id.split(':')[2]]?.[0]==='excluded')return false;
       return requestedEssence ? options.essence?.tier === requestedEssence.tier : options.type === entry.creatureType;
     }).sort((left,right) => left.name.localeCompare(right.name,'ru')) : [];
   const giantOnly=section==='materials'&&entry?.source==='kibbles-ru'&&requiresGiant(entry.id,entry.name);
@@ -266,7 +272,7 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
   const fromHunt=entry&&donorId?huntMaterialAction(entry,records.find(r=>r.section==='monsters'&&r.id===donorId)):undefined;
   const action = fromHunt??(entry?.action?.startsWith('/' + section + '/') ? undefined : entry?.action);
 
-  if(entry)return <div ref={detailRoot} className="page encyclopedia-detail"><LinkedPreview key={section+entry.id} root={detailRoot} records={records}/><Link className="back-link" to={`/${section}`}>← {titles[section]}</Link><ItemRecipeTabs section={section}/><p className="eyebrow gold">{playerSourceName(entry.source)}</p><h1 ref={heading} tabIndex={-1} className="page-title">{entry.name}</h1>{entry.aliases&&entry.aliases!==entry.name&&<p className="original-name">{entry.aliases}</p>}{['items','recipes'].includes(section)&&<ItemPropertyDetails key={'ItemPropertyDetails:'+entry.id} id={entry.id} englishName={official?.englishName} related={entry.related}/>}{official&&<p><a className="text-link" href={official.url}>Открыть справочную карточку</a></p>}{entry.referenceUrl&&<a className="text-link" href={entry.referenceUrl}>Сведения о существе</a>}{conditions&&section!=='recipes'&&!(section==='items'&&matchingRecipes.length)&&(entry.blocked?<p className="missing">{conditions}</p>:<details className="panel"><summary>Условия и особенности</summary><p>{conditions}</p></details>)}{!!entry.facts?.length&&section!=='recipes'&&!(section==='items'&&matchingRecipes.length)&&<div className="facts-grid">{entry.facts.map(f=><div key={f.label}><small>{f.label}</small><strong>{f.value}</strong></div>)}</div>}{entry.kind&&section!=='monsters'&&<p>{helianaItemTypeLabel(helianaCreatureTypeLabel(entry.kind))}</p>}{section==='monsters'&&<div className="facts-grid">
+  if(entry)return <div ref={detailRoot} className="page encyclopedia-detail"><LinkedPreview key={section+entry.id} root={detailRoot} records={records}/><Link className="back-link" to={`/${section}`}>← {titles[section]}</Link><ItemRecipeTabs section={section}/><p className="eyebrow gold">{playerSourceName(entry.source)}</p><h1 ref={heading} tabIndex={-1} className="page-title">{entry.displayName??entry.name}</h1>{entry.aliases&&entry.aliases!==entry.name&&<p className="original-name">{entry.aliases}</p>}{['items','recipes'].includes(section)&&<ItemPropertyDetails key={'ItemPropertyDetails:'+entry.id} id={entry.id} englishName={official?.englishName} related={entry.related}/>}{official&&<p><a className="text-link" href={official.url}>Открыть справочную карточку</a></p>}{entry.referenceUrl&&<a className="text-link" href={entry.referenceUrl}>Сведения о существе</a>}{conditions&&section!=='recipes'&&!(section==='items'&&matchingRecipes.length)&&(entry.blocked?<p className="missing">{conditions}</p>:<details className="panel"><summary>Условия и особенности</summary><p>{conditions}</p></details>)}{!!entry.facts?.length&&section!=='recipes'&&!(section==='items'&&matchingRecipes.length)&&<div className="facts-grid">{entry.facts.map(f=><div key={f.label}><small>{f.label}</small><strong>{f.value}</strong></div>)}</div>}{entry.kind&&section!=='monsters'&&<p>{helianaItemTypeLabel(helianaCreatureTypeLabel(entry.kind))}</p>}{section==='monsters'&&<div className="facts-grid">
       <div><small>Показатель опасности</small><strong>{entry.challenge??entry.creatureContext?.challengeLabel??'Не указан'}</strong></div>
       <div><small>Размер</small><strong>{entry.size?sizeLabel(entry.size):entry.creatureContext?'По исходному существу':'Не указан'}</strong></div>
       <div><small>Тип существа</small><strong>{entry.creatureType?helianaCreatureTypeLabel(entry.creatureType):entry.kind?helianaCreatureTypeLabel(entry.kind):entry.creatureContext?'По исходному существу':'Не указан'}</strong></div>
@@ -316,11 +322,11 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
       {entry.enchantmentStock && <p>Количество для одного варианта зачарования готовой основы. Другие варианты доступны в мастерской.</p>}
       <ul className="stack">
         {recipeStock.lines.map(line => <li key={(line.id ?? line.name) + ':' + line.unit}>
-          <strong>{line.name}</strong>
+          <strong>{line.name==='Подходящая готовая основа'?baseName(entry):line.name}</strong>
           {' · есть '}{Number(line.held.toPrecision(8))}{' из '}{Number(line.amount.toPrecision(8))}{' '}{line.unit}
         </li>)}
       </ul>
-      {recipeStock.missing.length ? recipeStock.missing.map(line => <MissingMaterialLinks key={(line.id ?? line.name) + ':' + line.unit} line={line} recipeId={entry.id}
+      {recipeStock.missing.length ? recipeStock.missing.map(line => <MissingMaterialLinks key={(line.id ?? line.name) + ':' + line.unit} line={line.name==='Подходящая готовая основа'?{...line,name:baseName(entry)}:line} recipeId={entry.id}
         material={records.find(row=>row.section==='materials'&&row.id===line.id)}/>) :
         <p>Компоненты собраны. Условия изготовления проверьте в мастерской.</p>}
     </section>}
@@ -339,44 +345,53 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
     </section>}
     {entry.tracker&&<p className="original-name">{[entry.tracker.book,entry.tracker.edition,entry.tracker.detail].filter(Boolean).join(' · ')}</p>}
     {entry.source==='tracker'&&<p>Индивидуальная добыча Хамунда не сопоставлена.{!creatureType?' Тип существа требует уточнения мастером.':''}</p>}
-    {section==='monsters'&&<HarvestSession entry={entry} records={records} key={JSON.stringify([entry.id,campaign?.id])}>
-    <section className="panel stack">
-    <h2>Способы добычи</h2>
+    {profiles[entry.id]?.body==='abbot'&&<p className="essence-note">Аббат — дэва. После смерти возвращается в истинную форму. Сначала определите, осталась ли туша на этом плане.</p>}
+    {profiles[entry.id]?.body==='snow'&&<p className="essence-note">Симулякр при разрушении превращается в снег и лёд. Тела для обычной разделки не остаётся.</p>}
+    {section==='monsters'&&profiles[entry.id]?.body!=='snow'&&<HarvestSession entry={entry} records={records} key={JSON.stringify([entry.id,campaign?.id])}>
+    <section className="panel stack harvest-guide">
     {entry.source!=='tracker'&&<details>
-     <summary>{fixedSource?playerSourceName(fixedSource)+' · индивидуальная добыча':'Хелиана · особая охота'}</summary>
+     <summary>{fixedSource?playerSourceName(fixedSource)+' · индивидуальная добыча · '+loot.length:'Хелиана · особая охота'}</summary>
     {section==='monsters'&&entry.source!=='tracker'&&<HarvestReference bookId={entry.source} creatureType={entry.creatureType??(entry.source==='heliana-en-v2'?entry.kind:undefined)} size={entry.size}/>}
     {(hunt||loot.length > 0) && <section className="panel reference-loot">
-      <h2>Добыча</h2>
-      {hunt?<HuntLootReference loot={hunt} records={records}/>:<ReferenceLoot records={loot} source={entry.source}/>}
+
+      {hunt?<HuntLootReference loot={hunt} records={records}/>:<ReferenceLoot all={records} records={loot} source={entry.source}/>}
     </section>}
-    {(loot.some(material=>findMaterialProperties(material.id))||materialRuleGroups(loot.map(row=>row.id)).length>0)&&<section className="panel reference-applications"><h2>Применение и особые условия добычи</h2>
+    {hunt&&(loot.some(material=>findMaterialProperties(material.id))||materialRuleGroups(loot.map(row=>row.id)).length>0)&&<section className="panel reference-applications"><h2>Применение и особые условия добычи</h2>
       {groupLootVariants(loot).flatMap(lootPropertyCards).map(variant=><MaterialReference key={variant.id} id={variant.id} name={variant.name}/>)}
       <MaterialRuleNotices ids={loot.map(row=>row.id)}/>
     </section>}
     {fixedSource && <HarvestChannel system="hamund"><CreatureHarvest key={'CreatureHarvest:'+entry.id} source={fixedSource} monsterId={entry.id}/></HarvestChannel>}
-    {lootRecipes.length > 0 && <section className="panel reference-applications">
-      <h2>Что можно изготовить из добычи</h2>
+    {lootRecipes.length > 0 && <details className="reference-applications"><summary>Все рецепты из добычи · {lootRecipes.length}</summary>
+
       <RecipeAlternatives key={'RecipeAlternatives:'+entry.id} recipes={lootRecipes} records={records} showItem/>
-    </section>}
+    </details>}
     </details>}
 
       {helianaHarvest&&<details>
-        <summary>Хелиана · компоненты по анатомии</summary>
-        {creatureType&&creatureSize&&<details><summary>Быстрая разделка</summary>
-         <HarvestChannel system="heliana"><QuickHeliana key={entry.id} donor={entry} records={records} type={creatureType} size={creatureSize} challenge={challengeNumber}/></HarvestChannel>
+        <summary>Хелиана · оценка + извлечение{essence?' · '+helianaEssenceLabel(essence.tier):''}</summary>
+      {essence&&<div className="essence-note"><Link className="ref-link"  to={'/materials?entry=' + encodeURIComponent('heliana:essence:' + essence.tier)}>
+        {helianaEssenceLabel(essence.tier)} · {helianaRarityLabel(essence.rarity)} · СЛ {essence.componentDc}
+      </Link><p>Эссенция нужна для зачарования обычной основы. Выберите её в очереди один раз, если состояние тела позволяет сбор. СЛ прибавится к предыдущим частям.</p>
+      <details><summary>Уровни эссенций и зачарование</summary>
+      {essenceTiers.map(t=><p key={t.tier}>ПО от {t.minimumCr} · {helianaEssenceLabel(t.tier)} · {helianaRarityLabel(t.rarity)} · СЛ {t.componentDc}</p>)}
+      <p>Подготовьте основу, компоненты по рецепту и эссенцию нужного уровня. Время, инструменты и проверку определяет выбранный вариант зачарования.</p></details></div>}
+        <CreatureAnatomy donor={entry} records={records} onChoose={id=>{
+         if(!quickPanel.current)return;
+         quickPanel.current.open=true;
+         selectPart.current?.(id);
+         quickPanel.current.scrollIntoView({block:'center'});
+        }}/>
+        {creatureType&&creatureSize&&<details ref={quickPanel}><summary>Быстрая разделка · выбрать части и броски</summary>
+         <HarvestChannel system="heliana"><QuickHeliana selectPart={selectPart} key={entry.id} donor={entry} records={records} type={creatureType} size={creatureSize} challenge={challengeNumber}/></HarvestChannel>
         </details>}
-      {helianaHarvest && <Link className="quiet-button" to={'/harvest?' + helianaHarvest}>Подготовить разделку Хелианы</Link>}
-      {essence && <Link className="ref-link" to={'/materials?entry=' + encodeURIComponent('heliana:essence:' + essence.tier)}>
-        Возможная эссенция · СЛ {essence.componentDc}
-      </Link>}
-        <CreatureAnatomy donor={entry} records={records} query={helianaHarvest}/>
+      {helianaHarvest && <Link className="quiet-button" to={'/harvest?' + helianaHarvest}>Дополнительные условия и расходники</Link>}
       </details>}
       {basic&&creatureSize&&creatureType&&<details><summary>Кибблз · базовая разделка</summary><HarvestChannel system="kibbles"><KibblesBasic records={records} preset={{name:entry.name,type:creatureType,size:sizeLabels[creatureSize],challenge:challengeNumber}}/></HarvestChannel></details>}
-      {kibblesHarvest && <details><summary>Кибблз · {kibblesTable?.method==='individual'?'индивидуальные сокровища':'сбор добычи'}</summary><HarvestChannel system="kibbles">{kibblesTable?.method==='individual'?<KibblesTreasure records={records} preset={kibblesHarvest}/>:<KibblesRemains records={records} preset={kibblesHarvest}/>}</HarvestChannel></details>}
+      {kibblesHarvest && <details><summary>Кибблз · {kibblesTable?.method==='individual'?'обыск гуманоида · к100':kibblesTable?.method==='remains'?'магические останки · к100':'экзотическая разделка · проверка и к100'}</summary><HarvestChannel system="kibbles">{kibblesTable?.method==='individual'?<KibblesTreasure records={records} preset={kibblesHarvest}/>:<KibblesRemains records={records} preset={kibblesHarvest}/>}</HarvestChannel></details>}
 
 
     {!helianaHarvest&&entry.source!=='heliana-en-v2'&&<small>Хелиана · для таблицы компонентов нужны подтверждённые тип и размер.</small>}
-    {!basic&&!kibblesHarvest&&<small>Кибблз · {!creatureType?'тип существа не установлен':challengeNumber===undefined?'для выбора таблицы не хватает ПО':'для этого типа и состояния тела нет сопоставленной таблицы'}.</small>}
+    {!basic&&!kibblesHarvest&&<small>Кибблз · {profiles[entry.id]?.body==='incorporeal'?'бестелесная форма не оставляет обычной туши':!creatureType?'тип существа не установлен':challengeNumber===undefined?'для выбора таблицы не хватает ПО':'для этого типа и состояния тела нет сопоставленной таблицы'}.</small>}
     </section>
     </HarvestSession>}
     {section === 'materials' ? <>
@@ -515,7 +530,7 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
       </select></label>
       <label className="roll-field">Название добываемого материала<input value={material} onChange={event=>setMaterial(event.target.value)} placeholder="Например, оковы мирмидона"/></label>
     </details>}
-    {section==='items'&&<label className="roll-field">Способ изготовления<select value={recipeState} onChange={event=>setRecipeState(event.target.value)}><option value="">Все предметы</option><option value="yes">Есть рецепт</option><option value="no">Рецепт не указан</option></select></label>}<p role="status">{busy?'Загрузка библиотеки…':`Найдено: ${filtered.length}`}</p><div className="catalog-grid">{[...filtered].sort((a,b)=>Number(a.id.startsWith('demo-'))-Number(b.id.startsWith('demo-'))||a.name.localeCompare(b.name,'ru')).slice((page-1)*36,page*36).map(r=><div key={r.id} className="catalog-preview"><Link className="catalog-card" onClick={event=>{listScroll.current=window.scrollY; activatedCard.current=event.currentTarget.hash;}} to={`/${section}?entry=${encodeURIComponent(r.id)}`}><p className="eyebrow gold">{playerSourceName(r.source)}</p><h2>{r.name}</h2>{r.rarity&&<span className="rarity">{rarityLabel(r.rarity)}</span>}{r.challenge&&<span>ПО {r.challenge}</span>}{r.blocked&&<p className="missing">Изготовление недоступно · требуется уточнение правил</p>}<span className="text-link">Открыть →</span></Link><ReferenceTooltip card label={r.name}>{()=>catalogPreview(r,records,sizeLabel)}</ReferenceTooltip></div>)}</div>
+    {section==='items'&&<label className="roll-field">Способ изготовления<select value={recipeState} onChange={event=>setRecipeState(event.target.value)}><option value="">Все предметы</option><option value="yes">Есть рецепт</option><option value="no">Рецепт не указан</option></select></label>}<p role="status">{busy?'Загрузка библиотеки…':`Найдено: ${filtered.length}`}</p><div className="catalog-grid">{[...filtered].sort((a,b)=>Number(a.id.startsWith('demo-'))-Number(b.id.startsWith('demo-'))||a.name.localeCompare(b.name,'ru')).slice((page-1)*36,page*36).map(r=><div key={r.id} className="catalog-preview"><Link className="catalog-card" onClick={event=>{listScroll.current=window.scrollY; activatedCard.current=event.currentTarget.hash;}} to={`/${section}?entry=${encodeURIComponent(r.id)}`}><p className="eyebrow gold">{playerSourceName(r.source)}</p><h2>{r.displayName??r.name}</h2>{r.rarity&&<span className="rarity">{rarityLabel(r.rarity)}</span>}{r.challenge&&<span>ПО {r.challenge}</span>}{r.blocked&&<p className="missing">Изготовление недоступно · требуется уточнение правил</p>}<span className="text-link">Открыть →</span></Link><ReferenceTooltip card label={r.name}>{()=>catalogPreview(r,records,sizeLabel)}</ReferenceTooltip></div>)}</div>
     {filtered.length>36&&<div className="action-row"><button disabled={page===1} onClick={()=>setPage(p=>p-1)}>Назад</button><span>{page} / {Math.ceil(filtered.length/36)}</span><button disabled={page*36>=filtered.length} onClick={()=>setPage(p=>p+1)}>Далее</button></div>}
     {!busy&&!filtered.length&&<p>Записей нет. Измените фильтры или подключите книгу в личной библиотеке.</p>}
   </div>;

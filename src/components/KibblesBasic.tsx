@@ -1,3 +1,4 @@
+import CheckRoll from './CheckRoll';
 import type {PlayerRecord} from '../player/catalog';
 import HarvestYields from './HarvestYields';
 import { useSearchParams } from 'react-router-dom';
@@ -60,20 +61,21 @@ export default function KibblesBasic({preset,records}:{records?:PlayerRecord[];p
   }
   const valid = validBase && !upgradeError && !coverError;
   return <section className="panel stack">
-    <h2>Базовая разделка · Кибблз</h2>
-    <p>Для зверей, драконов и монстров. Мастер может разрешить сбор пищи с растения. Проверка Мудрости (Выживание), обычно 10 минут. При второй разделке той же туши учитывайте помеху.</p>
+    {preset?<strong>{preset.size} · Мудрость (Выживание) · 10 минут</strong>:<h2>Базовая разделка · Кибблз</h2>}
+    {preset?<p>{preset.type==='plant'?'Для растения мастер должен разрешить сбор пищи.':'Выберите сохранившийся покров туши. Размер определяет количество добычи.'} При повторной разделке бросайте с помехой.</p>:<p>Для зверей, драконов и монстров. Мастер может разрешить сбор пищи с растения. Проверка Мудрости (Выживание), обычно 10 минут. При второй разделке той же туши учитывайте помеху.</p>}
     <fieldset disabled={saved || saving}>
       <legend>Туша и проверка</legend>
-      <label className="roll-field">Размер<select disabled={!!preset} value={size} onChange={e=>{setSize(basicSizes.find(value=>value===e.target.value)??'Средний');setSturdy(false);setAmounts({});}}>
+      {!preset&&<label className="roll-field">Размер<select disabled={!!preset} value={size} onChange={e=>{setSize(basicSizes.find(value=>value===e.target.value)??'Средний');setSturdy(false);setAmounts({});}}>
         {basicSizes.map(value=><option key={value}>{value}</option>)}
-      </select></label>
-      <label className="checkbox-label"><input type="checkbox" disabled={!!preset&&preset.type!=="plant"} checked={plant} onChange={e=>{setPlant(e.target.checked);setSturdy(false);setAmounts({});}}/>Мастер разрешил собрать пищу с растения</label>
+      </select></label>}
+      {(!preset||preset.type==="plant")&&<label className="checkbox-label"><input type="checkbox" disabled={!!preset&&preset.type!=="plant"} checked={plant} onChange={e=>{setPlant(e.target.checked);setSturdy(false);setAmounts({});}}/>Мастер разрешил собрать пищу с растения</label>}
       {!plant && <label className="roll-field">Покров<select value={cover} onChange={e=>{setCover(basicCovers.find(value=>value===e.target.value)??'Без покрова');setSturdy(false);setModifier('sturdy');setAmounts({});}}>
         {basicCovers.map(value=><option key={value}>{value}</option>)}
       </select></label>}
       {plan.yields.length > 0 ? <label className="roll-field">Итог проверки · СЛ {plan.dc}
         <input type="number" value={check} onChange={e=>setCheck(e.target.value)}/>
       </label> : <p>Для выбранной туши в таблице нет добычи.</p>}
+      {plan.yields.length>0&&<CheckRoll onRoll={setCheck}/>}
       {plan.yields.map(row=><div key={row.id}>
         {records?<HarvestYields records={records} id={row.id} name={row.name} label={String(row.fixed||row.dice+'к'+row.sides)}/>:<p>{row.name} · {row.fixed || row.dice+'к'+row.sides}</p>}
         {passed && row.dice > 0 && <label className="roll-field">Количество: {row.name}

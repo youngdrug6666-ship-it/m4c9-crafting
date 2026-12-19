@@ -1,3 +1,4 @@
+import {profiles} from '../encyclopedia/anatomyStatus';
 import type {PlayerRecord} from './catalog';
 import {harvestType} from '../encyclopedia/anatomy';
 import {essenceTiers,helianaEssenceForCr} from '../rulesets/helianaHarvesting';
@@ -31,10 +32,10 @@ export function creatureHarvestOptions(row: PlayerRecord) {
   const [numerator, denominator = '1'] = row.challenge?.split('/') ?? [];
   const rating = numerator ? Number(numerator) / Number(denominator) : NaN;
   const challenge = Number.isFinite(rating) && rating >= 0 ? rating : undefined;
-  const generic = fixedSource || row.source==='tracker';
-  const kibblesTable = generic && type && challenge !== undefined ? kibblesCreatureTables[type] : undefined;
+  const generic = profiles[row.id]?.body!=='snow'&&(fixedSource || row.source==='tracker');
+  const kibblesTable = generic && profiles[row.id]?.body!=='incorporeal' && type && challenge !== undefined ? kibblesCreatureTables[type] : undefined;
   const essence = generic && type && size && challenge !== undefined && essenceTiers.length
     ? helianaEssenceForCr(challenge) : undefined;
   const basic=!!(generic&&size&&type&&['beast','monstrosity','dragon','plant'].includes(type));
-  return {basic,fixedSource, type, size, challenge, kibblesTable, essence};
+  return {generic,basic,fixedSource, type, size, challenge, kibblesTable, essence};
 }

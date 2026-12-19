@@ -64,6 +64,11 @@ test('Все профили проверены по таблицам, подтв
   expect(examples.length,body).toBeGreaterThan(0);
   expect(examples.some(p=>p.parts[key]?.[0]===status),body).toBe(true);
  }
+ expect(profiles['tracker-3tROzQYFTK2NH6wD'].body).toBe('abbot');
+ expect(profiles['tracker-3tROzQYFTK2NH6wD'].parts.eye).toEqual(['plausible','deva']);
+ expect(Object.values(profiles['tracker-WMLHioUtk3qN6Pvg'].parts).every(p=>p[0]==='excluded')).toBe(true);
+ expect(profiles['hamund-v1-iron-golem'].parts.liver[0]).toBe('excluded');
+ expect(profiles['hamund-v1-aboleth'].parts['phial-of-mucus'][0]).toBe('plausible');
  const wolf=profiles['tracker-0GnA6FBdPjnfgNqc'];
  expect(wolf.parts.egg[0]).toBe('excluded');
  expect(wolf.parts.pelt[0]).toBe('plausible');
@@ -109,7 +114,7 @@ test('Ведомость применимости разделки исполь�
   const o=creatureHarvestOptions(r);
   const parts=materials.filter(m=>m.related?.includes(r.id)).map(m=>m.id);
   return {id:r.id,name:r.name,type:o.type??null,size:o.size||null,cr:o.challenge??null,
-   hamund:o.fixedSource??null,heliana:r.source==='heliana-en-v2'?'hunt':o.type&&o.size?'type':null,
+   hamund:o.fixedSource??null,heliana:r.source==='heliana-en-v2'?'hunt':o.generic&&o.type&&o.size?'type':null,
    basic:o.basic,other:o.kibblesTable?.method??null,profile:profiles[r.id]?.body??null,
    parts,recipes:[...new Set(parts.flatMap(id=>[...use.get(id)??[]]))]};
  });

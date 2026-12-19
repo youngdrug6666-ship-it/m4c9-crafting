@@ -1,3 +1,4 @@
+import {display,baseName,ordinaryName} from '../player/displayNames';
 import {helianaItemTypeLabel,helianaRarityLabel} from '../data/helianaLabels';
 import {substitutionIndex} from '../player/finderCompatibility';
 import {useEffect,useMemo,useState} from 'react';
@@ -14,7 +15,7 @@ import MaterialReference from '../components/MaterialReference';
 
 type Draft=ReturnType<typeof parseLine>&{choice?:PlayerRecord};
 import {finderBasket} from '../player/finderBasket';
-const label=(r:PlayerRecord)=>[r.name,playerSourceName(r.source),r.unit||'единица не указана'].join(' · ');
+const label=(r:PlayerRecord)=>[display(r),playerSourceName(r.source),r.unit||'единица не указана'].join(' · ');
 export default function FinderPage(){
  const {selected}=useWorkspace();
  const [records,setRecords]=useState<PlayerRecord[]>([]),[errors,warn]=useState<string[]>([]);
@@ -23,6 +24,18 @@ export default function FinderPage(){
  const [query,search]=useState(''),[amount,count]=useState('1'),[paste,write]=useState('');
  const [status,filter]=useState(''),[book,source]=useState(''),[quality,rarity]=useState(''),[kind,type]=useState(''),[text,find]=useState('');
  const [limit,more]=useState(16);
+ const bases=useMemo(()=>records.filter(r=>r.section==='recipes'&&!r.blocked&&r.enchantmentStock?.baseIds.length).map(r=>({recipe:r,name:baseName(r)})),[records]);
+ const physical=useMemo(()=>[...new Set(bases.flatMap(b=>b.recipe.enchantmentStock?.ordinary??[]))].filter(ordinaryName),[bases]);
+ function addPhysical(id:string){
+  update([...lines,{materialId:id,materialName:ordinaryName(id),sourceBookId:'heliana-en-v2',unit:'шт.',ruleSetId:'heliana',quantity:1,instance:{id:crypto.randomUUID(),charges:0}}]);
+  search('');
+ }
+ function addBase(recipe:PlayerRecord){
+  const materialId=recipe.enchantmentStock?.baseIds[0];
+  if(!materialId)return;
+  update([...lines,{materialId,materialName:baseName(recipe),sourceBookId:recipe.source,unit:'шт.',ruleSetId:'heliana',quantity:1,instance:{id:crypto.randomUUID(),charges:0}}]);
+  search('');
+ }
  const lookup=useMemo(()=>{
   const match=materialIndex(records),cache=new Map<string,ReturnType<typeof match>>();
   return (term:string)=>{
@@ -58,14 +71,19 @@ export default function FinderPage(){
  },[index,lines,compatible,options]);
  const materials=useMemo(()=>new Map(records.filter(r=>r.section==='materials').map(r=>[r.source+'|'+r.id,r])),[records]);
  const held=lines.map(x=>materials.get(x.sourceBookId+'|'+x.materialId));
+ const stockGroups=new Map<string,number[]>();
+ lines.forEach((l,i)=>{
+  const key=l.materialId.startsWith('heliana:base:')&&l.instance&&Object.keys(l.instance).every(k=>['id','charges'].includes(k))&&!l.instance.charges&&!l.note?JSON.stringify([l.sourceBookId,l.materialId,l.unit,l.materialName]):lineKey(l);
+  stockGroups.set(key,[...stockGroups.get(key)??[],i]);
+ });
  const results=new Map<string,typeof matches>();
  for(const x of matches){
-  if(status&&x.status!==status||!status&&x.status==='Есть часть'||book&&x.recipe.source!==book||quality&&x.recipe.rarity!==quality||kind&&(x.item?.kind??x.recipe.kind)!==kind||text&&!searchTextMatches([x.recipe.name,x.recipe.aliases,x.item?.name].join(' '),text))continue;
+  if(status&&x.status!==status||book&&x.recipe.source!==book||quality&&x.recipe.rarity!==quality||kind&&(x.item?.kind??x.recipe.kind)!==kind||text&&!searchTextMatches([x.recipe.name,x.recipe.aliases,x.item?.name].join(' '),text))continue;
   results.set(x.key,[...results.get(x.key)??[],x]);
  }
  function update(next:InventoryLine[]){setLines(finderBasket.update(next));more(16)}
  function menu(title:string,value:string,set:(s:string)=>void,values:(string|undefined)[],names=(v:string)=>v){
-  return <label className="roll-field">{title}<select value={value} onChange={e=>set(e.target.value)}><option value="">Все основные</option>
+  return <label className="roll-field">{title}<select value={value} onChange={e=>set(e.target.value)}><option value="">Все</option>
   {[...new Set(values)].sort().map(v=>v&&<option key={v} value={v}>{names(v)}</option>)}</select></label>
  }
  function parse(){
@@ -86,14 +104,16 @@ export default function FinderPage(){
  }
  return <div className="page stack">
  <h1 className="page-title">Подбор крафта</h1>
- <p>Соберите список из разных книг. Запасы кампании не расходуются. Каждый результат — отдельный вариант использования тех же материалов.</p>
+ <small>Запасы не списываются. Рецепты показаны как альтернативы.</small>
  {errors.map(e=><p key={e} role="alert">{e}</p>)}
  {!records.length?<p>Загрузка каталога…</p>:<>
- <section className="panel stack">
- <h2>Что есть под рукой</h2>
+ <div className="finder-grid"><section className="panel stack finder-stock">
+ <h2>Материалы и основы</h2>
  <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(6rem,22%)",gap:"0.75rem"}}><label className="roll-field">Материал<input type="search" value={query} onChange={e=>search(e.target.value)} placeholder="Поиск · RU / EN"/></label>
  <label className="roll-field">Количество<input value={amount} onChange={e=>count(e.target.value)}/></label></div>
+ {query&&physical.filter(id=>searchTextMatches(ordinaryName(id),query)).slice(0,8).map(id=><button className="quiet-button" key={id} onClick={()=>addPhysical(id)}>+ {ordinaryName(id)} · основа</button>)}
  {query&&<div className="stack">{lookup(query).slice(0,12).map(({row})=><button className="quiet-button" key={row.id} disabled={!materialLine(row,quantityOf(amount)??0)} onClick={()=>{update([...lines,materialLine(row,quantityOf(amount)!)!]);search('');count('1')}}>+ {label(row)}</button>)}</div>}
+ {query&&bases.filter(b=>!b.recipe.enchantmentStock?.ordinary?.some(ordinaryName)&&searchTextMatches(b.name+' '+b.recipe.name,query)).slice(0,8).map(b=><button className="quiet-button" key={b.recipe.id} onClick={()=>addBase(b.recipe)}>+ {b.name} · {b.recipe.name}</button>)}
  <details><summary>Вставить список материалов</summary>
  <textarea style={{width:'100%'}} rows={5} value={paste} onChange={e=>write(e.target.value)} placeholder="1 глаз аболета"/>
  <button className="quiet-button" disabled={!paste.trim()||!!draft.length} onClick={parse}>Разобрать список</button>
@@ -114,14 +134,15 @@ export default function FinderPage(){
  </details>
  {selected&&<button className="quiet-button" onClick={()=>{setLines(finderBasket.fromCampaign(selected));more(16)}}>Заменить список запасами · {selected.name}</button>}
  {!!lines.length&&<button className="quiet-button" onClick={()=>update([])}>Очистить подбор</button>}
- {lines.map((line,i)=><div className="action-row" key={lineKey(line)}>
- <strong>{held[i]?.name??line.materialName??'Отдельный экземпляр'}</strong><small>{playerSourceName(line.sourceBookId)} · {line.unit}</small>
- <input aria-label="Количество в подборе" style={{width:'7em'}} key={line.quantity} defaultValue={line.quantity} readOnly={!!line.instance} onBlur={e=>{
+ {[...stockGroups].map(([key,positions])=>{const i=positions[0],line=lines[i];return <div className="stock-row" key={key}>
+ <strong>{held[i]?.displayName??held[i]?.name??line.materialName??'Отдельный экземпляр'}</strong><small>{playerSourceName(line.sourceBookId)} · {line.unit}</small>
+ <input aria-label="Количество в подборе" style={{width:'7em'}} key={positions.length+'-'+line.quantity} defaultValue={positions.length>1?positions.length:line.quantity} readOnly={!!line.instance} onBlur={e=>{
  const n=quantityOf(e.target.value);if(!n){e.target.value=String(line.quantity);return}
  update(lines.map((l,j)=>i===j?{...l,quantity:n}:l));
  }}/>
- <button className="quiet-button" onClick={()=>update(lines.filter((_,j)=>i!==j))}>Убрать</button></div>)}
- </section>
+ <button className="quiet-button" onClick={()=>update(lines.filter((_,j)=>i!==j))}>{positions.length>1?'−1':'Убрать'}</button></div>})}
+ </section><div className="finder-results">
+ {!lines.length&&<section className="panel"><h2>Что можно изготовить?</h2><p>Добавьте материалы или готовую основу. Здесь появятся рецепты из пяти книг.</p></section>}
  {held.map((r,i)=>r&&findMaterialProperties(r.id)?.independentUses.length?<details className="panel" key={i}><summary>Самостоятельное применение · {r.name}</summary><MaterialReference id={r.id} name={r.name}/></details>:null)}
  {!!lines.length&&<section className="panel stack">
  <label className="checkbox-label"><input type="checkbox" checked={compatible} onChange={e=>{permit(e.target.checked);filter('')}}/> Показать возможные замены по решению мастера</label>
@@ -132,30 +153,29 @@ export default function FinderPage(){
  </details>}
  <h2>Варианты изготовления · {results.size}</h2>
  <p>«Можно создать» означает, что материалы собраны. Инструменты, проверки, время и особые условия проверьте в рецепте.</p>
- <input type="search" placeholder="Найти предмет" value={text} onChange={e=>find(e.target.value)}/>
+ {!results.size&&<small>Нет совпадений. Проверьте фильтры или добавьте другой материал.</small>}
+ <input type="search" placeholder="Найти предмет"  value={text} onChange={e=>find(e.target.value)}/>
  <div className="action-row">
- {menu('Готовность',status,filter,['Можно создать','Почти собрано','Особые условия','Есть часть',compatible?'Возможна замена':undefined])}
+ {menu('Готовность',status,filter,['Можно создать','Почти собрано','Особые условия','Не хватает материалов',compatible?'Возможна замена':undefined])}
  {menu('Источник',book,source,matches.map(x=>x.recipe.source),playerSourceName)}
- {menu('Редкость',quality,rarity,matches.map(x=>x.recipe.rarity),helianaRarityLabel)}
+ {menu('Редкость',quality,rarity,matches.map(x=>x.recipe.rarity),v=>v.split(' / ').map(helianaRarityLabel).join(' / '))}
  {menu('Тип',kind,type,matches.map(x=>x.item?.kind??x.recipe.kind),helianaItemTypeLabel)}
  </div>
  {[...results].slice(0,limit).map(([key,group])=><details key={key} className="panel">
- <summary>{group[0].item?.name??group[0].recipe.name} · {group[0].status}{group.length>1?' · вариантов '+group.length:''}</summary>
+ <summary>{group[0].item?.name??group[0].recipe.name} · {group[0].status} <small>{playerSourceName(group[0].recipe.source)} · {group[0].row?.missing.length?'не хватает позиций: '+group[0].row.missing.length:''}</small>{group.length>1?' · вариантов '+group.length:''}</summary>
  {group.map(({recipe,row,status,substitution})=><Result key={recipe.id+status} title={status+' · '+playerSourceName(recipe.source)}>
  {substitution&&<p>Расчёт с разрешения мастера · {substitution.original.name+' → '+substitution.target.name}. Проверьте свойства и ценность компонента.</p>}
  {row?.variantLabel&&<p>Расчёт для варианта · {row.variantLabel}</p>}
  {recipe.ingredients?.some(i=>i.id==='hamund-v2-cranium-rat-swarm-mind')&&<p>Нужно выбрать конкретный экземпляр Разума стаи в мастерской.</p>}
- {row?.lines.map((l,i)=><p key={i}>{l.id?<Link to={'/materials?entry='+encodeURIComponent(l.id)}>{l.name}</Link>:l.name} · {l.held} из {l.amount} {l.unit} {l.amount>l.held&&<strong> · не хватает {Number((l.amount-l.held).toPrecision(6))}</strong>}</p>)}
+ {row?.lines.map((l,i)=><p key={i}>{l.id?<Link to={'/materials?entry='+encodeURIComponent(l.id)}>{l.name}</Link>:baseName(recipe)} · {l.held} из {l.amount} {l.unit} {l.amount>l.held&&<strong> · не хватает {Number((l.amount-l.held).toPrecision(6))}</strong>}</p>)}
  {recipe.enchantmentStock?.baseIds[0]&&row?.missing.some(m=>!m.id)&&
- <button className="quiet-button" onClick={()=>update([...lines,{
-  materialId:recipe.enchantmentStock!.baseIds[0],materialName:'Основа · '+recipe.name,ruleSetId:'heliana',sourceBookId:recipe.source,
-  quantity:1,unit:'шт.',instance:{id:crypto.randomUUID(),charges:0},
- }])}>У меня есть подходящая готовая основа · добавить одну только в подбор</button>}
+ (recipe.enchantmentStock.ordinary?.some(ordinaryName)?<div className="action-row">{recipe.enchantmentStock.ordinary.filter(ordinaryName).map(id=><button key={id} className="quiet-button" onClick={()=>addPhysical(id)}>У меня есть · {ordinaryName(id)}</button>)}</div>:<button className="quiet-button" onClick={()=>addBase(recipe)}>У меня есть · {baseName(recipe)}</button>)}
  {!row&&<p>{recipe.blocked?'Изготовление заблокировано':'Нужна ручная проверка требований'}</p>}
  <RecipeReference record={recipe} records={records} showItem/>
  </Result>)}</details>)}
  {results.size>limit&&<button className="quiet-button" onClick={()=>more(limit+16)}>Показать ещё</button>}
  </section>}
+ </div></div>
  </>}
  </div>;
 }

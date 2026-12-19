@@ -85,3 +85,31 @@ test('Полный каталог для приёмки, в том числе с
   await writeFile(process.env.M4C9_FINDER_REPORT,JSON.stringify({sample,ambiguous:ambiguous?.name,missing,audit}));
  }
 },30000);
+test('Имена материалов сохраняют происхождение во всех 2243 записях',async()=>{
+ const {distinguish,display,baseName}=await import('../src/player/displayNames');
+ const rows=records.map(r=>({...r}));
+ distinguish(rows);
+ const materials=rows.filter(r=>r.section==='materials');
+ expect(materials).toHaveLength(2243);
+ const membrane=materials.filter(m=>m.name.toLowerCase()==='мембрана');
+
+ expect(membrane.length).toBeGreaterThanOrEqual(4);
+ expect(new Set(membrane.map(display)).size).toBe(membrane.length);
+ const labels=new Map<string,string[]>();
+ for(const r of materials){
+  const key=[r.source,display(r),r.unit].join('|');
+  labels.set(key,[...labels.get(key)??[],r.id]);
+ }
+ const dup=[...labels].filter(([,ids])=>ids.length>1);
+ expect(dup).toEqual([]);
+ const search=materialIndex(rows);
+ for(const m of membrane){
+  const parsed=parseLine(display(m)+' × 2 '+m.unit+' [Хелиана]');
+  expect(search(parsed.name).filter(x=>x.exact).map(x=>x.row.id)).toEqual([m.id]);
+ }
+ const bases=rows.filter(r=>r.section==='recipes'&&r.enchantmentStock&&!r.blocked);
+ expect(bases.some(b=>baseName(b).includes('щит'))).toBe(true);
+ const withShield=finderIndex(rows)([{materialId:'heliana:base:mundane-shield',ruleSetId:'heliana',sourceBookId:'heliana-en-v2',unit:'шт.',quantity:1,instance:{id:'shield',charges:0}}]);
+ expect(withShield.length).toBeGreaterThan(0);
+ expect(withShield.every(x=>x.recipe.kind==='armour (shield)')).toBe(true);
+});
