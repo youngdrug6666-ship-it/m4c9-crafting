@@ -1,3 +1,4 @@
+import KibblesTreasure from '../components/KibblesTreasure';
 import KibblesBasic from '../components/KibblesBasic';
 import {HarvestSession,HarvestChannel} from '../components/HarvestSession';
 import KibblesRemains from '../components/KibblesRemains';
@@ -83,7 +84,8 @@ function ItemRecipeTabs({section}: {section:Section}) {
     <Link className={section==='recipes'?'action-button':'quiet-button'} to="/recipes" aria-current={section==='recipes'?'page':undefined}>Рецепты</Link>
   </nav>;
 }
-const kibblesCreatureTables: Record<string, {method: 'remains' | 'exotic'; type: string}> = {
+const kibblesCreatureTables: Record<string, {method: 'remains' | 'exotic' | 'individual'; type: string}> = {
+  humanoid:{method:'individual',type:'Гуманоид'},
   celestial:{method:'remains', type:'Небожитель'},
   fiend:{method:'remains', type:'Исчадие'},
   elemental:{method:'remains', type:'Элементаль'},
@@ -368,7 +370,7 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
     </section>}
     {entry.tracker&&<p className="original-name">{[entry.tracker.book,entry.tracker.edition,entry.tracker.detail].filter(Boolean).join(' · ')}</p>}
     {entry.source==='tracker'&&<p>Индивидуальная добыча Хамунда не сопоставлена.{!creatureType?' Тип существа требует уточнения мастером.':''}</p>}
-    {section==='monsters'&&<HarvestSession source={entry.source} key={JSON.stringify([entry.id,campaign?.id])} donor={entry.id}>
+    {section==='monsters'&&<HarvestSession entry={entry} records={records} key={JSON.stringify([entry.id,campaign?.id])}>
     {section==='monsters'&&entry.source!=='tracker'&&<HarvestReference bookId={entry.source} creatureType={entry.creatureType??(entry.source==='heliana-en-v2'?entry.kind:undefined)} size={entry.size}/>}
     {(hunt||loot.length > 0) && <section className="panel reference-loot">
       <h2>Добыча</h2>
@@ -388,9 +390,9 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
         </details>}
         <CreatureAnatomy donor={entry} records={records} query={helianaHarvest}/>
       </details>}
-      {basic&&creatureSize&&creatureType&&<details><summary>Кибблз · базовая разделка</summary><HarvestChannel system="kibbles"><KibblesBasic preset={{name:entry.name,type:creatureType,size:sizeLabels[creatureSize],challenge:challengeNumber}}/></HarvestChannel></details>}
-      {kibblesHarvest && <details><summary>Кибблз · сбор добычи</summary><HarvestChannel system="kibbles"><KibblesRemains preset={kibblesHarvest}/></HarvestChannel></details>}
-      {kibblesHarvest && <Link className="quiet-button" to={'/harvest?' + kibblesHarvest}>Подготовить добычу по Кибблзу</Link>}
+      {basic&&creatureSize&&creatureType&&<details><summary>Кибблз · базовая разделка</summary><HarvestChannel system="kibbles"><KibblesBasic records={records} preset={{name:entry.name,type:creatureType,size:sizeLabels[creatureSize],challenge:challengeNumber}}/></HarvestChannel></details>}
+      {kibblesHarvest && <details><summary>Кибблз · {kibblesTable?.method==='individual'?'индивидуальные сокровища':'сбор добычи'}</summary><HarvestChannel system="kibbles">{kibblesTable?.method==='individual'?<KibblesTreasure records={records} preset={kibblesHarvest}/>:<KibblesRemains records={records} preset={kibblesHarvest}/>}</HarvestChannel></details>}
+      {kibblesHarvest && kibblesTable?.method!=="individual" && <Link className="quiet-button" to={'/harvest?' + kibblesHarvest}>Подготовить добычу по Кибблзу</Link>}
       <p>Перед сбором проверьте состояние туши и применимость выбранного способа.</p>
       {essence && <Link className="ref-link" to={'/materials?entry=' + encodeURIComponent('heliana:essence:' + essence.tier)}>
         Возможная эссенция · СЛ {essence.componentDc}

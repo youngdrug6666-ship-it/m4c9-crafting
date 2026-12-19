@@ -10,6 +10,7 @@ const lookup=materialIndex(records);
 test('Список с разными форматами количества и дробями',()=>{
  for(const raw of ['2 хитина','хитина ×2','хитина: 2 шт.','2x хитина'])expect(parseLine(raw)).toMatchObject({name:'хитина',amount:'2'});
  expect(quantityOf(parseLine('⅓ раковины').amount)).toBe(1/3);
+ expect(parseLine('Глаз × 3 флакона [Хамунд · том 1 · Аболет]')).toMatchObject({name:'Глаз',unit:'флакона',amount:'3',origin:'Хамунд · том 1 · Аболет'});
  expect(quantityOf('1/0')).toBeUndefined();
  expect(quantityOf('0')).toBeUndefined();
 });
@@ -76,6 +77,7 @@ test('Полный каталог для приёмки, в том числе с
  expect(new Set(sample).size).toBe(40);
  const ambiguous=materials.find(m=>lookup(m.name).filter(option=>option.exact).length>1);
  const missing=recipes.flatMap(r=>r.ingredients?.filter(i=>!materials.some(m=>m.id===i.id)).map(i=>[r.id,i.id])??[]);
+ expect(missing).toEqual([]);
  const audit=recipes.map(r=>({id:r.id,source:r.source,status:r.blocked?'blocked':all.find(x=>x.recipe.id===r.id)?.row?'calculated':'missing'}));
  expect(audit.filter(x=>x.status==='missing')).toEqual([]);
  if(process.env.M4C9_FINDER_REPORT){

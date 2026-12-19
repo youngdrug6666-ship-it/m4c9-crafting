@@ -70,7 +70,8 @@ export default function FinderPage(){
  }
  function parse(){
   setDraft(paste.split(/\r?\n/).filter(s=>s.trim()).map(raw=>{
-   const d=parseLine(raw),exact=lookup(d.name).filter(x=>x.exact);
+   const d=parseLine(raw),exact=lookup(d.name).filter(x=>x.exact&&
+    (!d.unit||d.unit===x.row.unit)&&(!d.origin||d.origin===playerSourceName(x.row.source)||d.origin.startsWith(playerSourceName(x.row.source)+' · ')));
    return {...d,choice:exact.length===1?exact[0].row:undefined};
   }));
  }

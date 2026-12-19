@@ -94,6 +94,13 @@ export function individualTreasure(band:keyof typeof individualTables,roll:numbe
   return row && {drops:row[1],coins:row[2],equivalentGp:row[3],issue:row[4]};
 }
 
+export function individualTreasureRanges(band:keyof typeof individualTables){
+ const rows=individualTables[band];
+ return rows.map(([max,drops,coins,equivalentGp,issue],index)=>({
+  min:(rows[index-1]?.[0]??0)+1,max,drops,coins,equivalentGp,issue,
+ }));
+}
+
 export function individualTreasureSources(materialId:string) {
   return (Object.keys(individualTables) as (keyof typeof individualTables)[]).flatMap(band =>
     individualTables[band].flatMap(([max,drops],index) => drops.some(drop=>drop.id===materialId)

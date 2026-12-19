@@ -1,10 +1,12 @@
+import type {PlayerRecord} from '../player/catalog';
+import HarvestYields,{rollRanges} from './HarvestYields';
 import { exoticTypes, kibblesExotic } from '../rulesets/kibblesExotic';
 import {useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {useWorkspace} from '../storage/WorkspaceProvider';
 import {recordKibblesLoot, kibblesRemains, remainsTypes, remainsBandLabels, parseRemainsBand} from '../rulesets/kibblesRemains';
 
-export default function KibblesRemains({preset}:{preset?:URLSearchParams}) {
+export default function KibblesRemains({preset,records}:{records?:PlayerRecord[];preset?:URLSearchParams}) {
   const {selected, state, commit, saving} = useWorkspace();
   const [search] = useSearchParams();
   const params=preset??search;
@@ -30,6 +32,12 @@ export default function KibblesRemains({preset}:{preset?:URLSearchParams}) {
     <h2>Добыча · Кибблз</h2>
     {creature && <p><strong>{creature}</strong></p>}
     {mode === 'remains' ? <p>Годится для существ, от которых остались только магические следы. Сбор занимает минуту и не требует проверки навыка.</p> : <p>Обычно 10 минут. Мастер подтверждает пригодность туши и навык. Для драконов и монстров используется Медицина, для конструктов и подходящей нежити — Магия, для растений — Природа. При второй разделке той же туши введите итог с учётом помехи.</p>}
+    {records&&<details><summary>Таблица добычи · к100 и применение</summary>
+     {rollRanges(n=>mode==='exotic'?kibblesExotic(exoticType,band,exotic.dc,n).drop:kibblesRemains(type,band,n)).map(({from,to,drop})=>{
+      const range=from===to?String(from):from+'–'+to;
+      return drop?<HarvestYields key={from+drop.id} records={records} id={drop.id} name={drop.name} label={range+' · '+(drop.die?'1к'+drop.die:'1 шт.')}/>:<p key={from}>{range} · нет добычи</p>;
+     })}
+    </details>}
     <fieldset disabled={saved || saving}>
       <legend>Существо</legend>
       <label className="roll-field">Способ<select disabled={!!preset} value={mode} onChange={e => { setMode(e.target.value); setRoll(''); setAmount(''); }}>

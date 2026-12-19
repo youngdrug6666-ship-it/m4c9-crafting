@@ -1,13 +1,16 @@
+import type {PlayerRecord} from '../player/catalog';
+import HarvestYields from './HarvestYields';
 import {remainsBandLabels,parseRemainsBand} from '../rulesets/kibblesRemains';
 import {useState} from 'react';
 import {useWorkspace} from '../storage/WorkspaceProvider';
 import {Link,useSearchParams} from 'react-router-dom';
-import {individualTreasure,hoardTreasure} from '../rulesets/kibblesTreasure';
+import {individualTreasure,individualTreasureRanges,hoardTreasure} from '../rulesets/kibblesTreasure';
 import {recordKibblesHarvest} from '../rulesets/kibblesRemains';
 
-export default function KibblesTreasure() {
+export default function KibblesTreasure({preset,records}:{preset?:URLSearchParams;records?:PlayerRecord[]}) {
   const {selected,commit,saving,state}=useWorkspace();
-  const [params]=useSearchParams();
+  const [search]=useSearchParams();
+  const params=preset??search;
   const hoard=params.get('method')==='hoard';
   const [replacement,setReplacement]=useState(false);
   const [band,setBand]=useState(()=>parseRemainsBand(params.get('band')));
@@ -21,9 +24,17 @@ export default function KibblesTreasure() {
   return <section className="panel stack">
     <h2>{hoard?'Замена ценностей в сокровищнице':'Добыча с гуманоидов'} · Кибблз</h2>
     <p>{hoard?'Используйте бросок сокровищницы. Полученные материалы заменяют часть её ценностей.':'Индивидуальные сокровища всех диапазонов ПО. Монеты и их альтернативный эквивалент учитывает мастер.'}</p>
+    {records&&!hoard&&<details><summary>Индивидуальные сокровища · к100</summary>
+     <p>Это содержимое карманов и снаряжения, а не органы. Денежный эквивалент — альтернатива, не дополнительная награда.</p>
+     {individualTreasureRanges(band).map(row=><section key={row.min}>
+      <strong>{row.min}–{row.max}</strong> {row.coins}{row.equivalentGp!==null&&' · эквивалент '+row.equivalentGp.toLocaleString('ru-RU')+' зм'}
+      {row.issue&&<p>{row.issue}</p>}
+      {row.drops.map(part=><HarvestYields key={part.id} id={part.id} name={part.name} records={records} label={part.die?'1к'+part.die:String(part.fixed??1)}/>)}
+     </section>)}
+    </details>}
     <fieldset disabled={saved||saving}>
       <legend>Бросок по таблице</legend>
-      <label className="roll-field">ПО<select value={band} onChange={e=>{setBand(parseRemainsBand(e.target.value));setAmounts({});setReplacement(false);}}>
+      <label className="roll-field">ПО<select disabled={!!preset} value={band} onChange={e=>{setBand(parseRemainsBand(e.target.value));setAmounts({});setReplacement(false);}}>
         {Object.entries(remainsBandLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}
       </select></label>
       <label className="roll-field">Результат к100<input type="number" min="1" max="100" value={roll} onChange={e=>{setRoll(e.target.value);setAmounts({});setReplacement(false);}}/></label>
@@ -49,7 +60,7 @@ export default function KibblesTreasure() {
         if(selected&&result) void commit(current=>recordKibblesHarvest(current,selected.id,id,hoard?'kibbles-hoard':'kibbles-individual-treasure',
           hoard?'Замена ценностей · '+result.equivalentGp+' зм':'Добыча с гуманоида','',new Date().toISOString(),drops));
       }}>{saved?'Материалы сохранены':'Начислить материалы'}</button>
-      {saved&&<button className="quiet-button" onClick={()=>{setRoll('');setAmounts({});setReplacement(false);setId(crypto.randomUUID());}}>Новая добыча</button>}
+      {saved&&!preset&&<button className="quiet-button" onClick={()=>{setRoll('');setAmounts({});setReplacement(false);setId(crypto.randomUUID());}}>Новая добыча</button>}
     </div>
   </section>;
 }

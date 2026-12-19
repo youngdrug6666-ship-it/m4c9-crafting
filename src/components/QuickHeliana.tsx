@@ -8,7 +8,7 @@ import {helianaHarvestProcedure,helianaHasExtraplanarRecall,resolveHelianaHarves
 import {confirmHelianaTypeHarvest,helianaEssenceRow} from '../rulesets/helianaHarvestInventory';
 import {anatomyStatus,anatomyLabels} from '../encyclopedia/anatomyStatus';
 import {useWorkspace} from '../storage/WorkspaceProvider';
-import type {PlayerRecord} from '../player/catalog';
+import {playerSourceName,type PlayerRecord} from '../player/catalog';
 import type {OperationRecord} from '../types/catalog';
 import {playerText} from '../player/text';
 
@@ -50,7 +50,7 @@ function Calculator({donor,records,type,size,challenge,rows}:Props&{rows:Rows}){
  const current=list.find(r=>r.materialId===choice);
  const already=selected?.history.some(h=>h.id===body);
  const consequences=result?.operation.summary.slice(donor.name.length).replace(/^ · /,'').replace(/heliana:[a-z-]+:[a-z-]+/g,id=>cards.get(id)?.name??'компонент');
- const loot=result?.operation.changes.map(line=>(cards.get(line.materialId)?.name??line.materialName)+' × '+line.quantity+' '+line.unit+' [Хелиана · '+donor.name+']').join('\n');
+ const loot=result?.operation.changes.map(line=>(cards.get(line.materialId)?.name??line.materialName)+' × '+line.quantity+' '+line.unit+' ['+playerSourceName('heliana-en-v2')+' · '+donor.name+']').join('\n');
  const reset=()=>{setNotice('');setResult(undefined)};
  let threshold=0;
  return <section className="quick-heliana">

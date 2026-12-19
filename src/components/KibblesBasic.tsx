@@ -1,3 +1,5 @@
+import type {PlayerRecord} from '../player/catalog';
+import HarvestYields from './HarvestYields';
 import { useSearchParams } from 'react-router-dom';
 import { resolveKibblesCoverModifier, kibblesElementLabels } from '../rulesets/kibblesBasic';
 import {useState} from 'react';
@@ -5,7 +7,7 @@ import {useWorkspace} from '../storage/WorkspaceProvider';
 import {basicSizes,basicCovers,basicMaterials,kibblesBasicPlan,kibblesMeatGrades,upgradeKibblesMeat} from '../rulesets/kibblesBasic';
 import {recordKibblesHarvest} from '../rulesets/kibblesRemains';
 
-export default function KibblesBasic({preset}:{preset?:{name:string;size:string;type:string;challenge?:number}}) {
+export default function KibblesBasic({preset,records}:{records?:PlayerRecord[];preset?:{name:string;size:string;type:string;challenge?:number}}) {
   const [params] = useSearchParams();
   const material=params.get('material') ?? '';
   const coverLink=/^kibbles-(sturdy|resistant-(fire|cold|acid|lightning|thunder)|dragon-(fire|cold|acid|lightning|thunder))-(hide|scales)$/.exec(material);
@@ -73,7 +75,7 @@ export default function KibblesBasic({preset}:{preset?:{name:string;size:string;
         <input type="number" value={check} onChange={e=>setCheck(e.target.value)}/>
       </label> : <p>Для выбранной туши в таблице нет добычи.</p>}
       {plan.yields.map(row=><div key={row.id}>
-        <p>{row.name} · {row.fixed || row.dice+'к'+row.sides}</p>
+        {records?<HarvestYields records={records} id={row.id} name={row.name} label={String(row.fixed||row.dice+'к'+row.sides)}/>:<p>{row.name} · {row.fixed || row.dice+'к'+row.sides}</p>}
         {passed && row.dice > 0 && <label className="roll-field">Количество: {row.name}
           <input type="number" min={row.dice} max={row.dice*row.sides} value={amounts[row.id]??''}
             onChange={e=>setAmounts({...amounts,[row.id]:e.target.value})}/>
