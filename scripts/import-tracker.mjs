@@ -112,7 +112,27 @@ try{
   ['marine',/^(killer whale|dolphin|whale|sperm whale)$/,
    'eye flesh phial-of-blood bone fat heart liver fin','egg beak antenna pincer chitin pouch-of-feathers antler tentacle stinger'],
  ];
+ const otherForms=[
+  ['dragon','trueDragon',/^(?:(?:ancient|adult|young) (?:black|blue|brass|bronze|copper|gold|green|red|silver|white) dragon|(?:black|blue|brass|bronze|copper|gold|green|red|silver|white) dragon wyrmling)$/,
+   'eye flesh phial-of-blood bone pouch-of-claws pouch-of-teeth liver pouch-of-scales heart',''],
+  ['plant','woody',/^(?:animated tree|awakened tree|treant|blighted sapling|twig blight|wood woad)$/,
+   'bark',''],
+  ['plant','fungal',/^(?:myconid (?:sprout|adult|sovereign)|violet fungus|shrieker)$/,
+   'pouch-of-hyphae pouch-of-spores','pouch-of-pollen pouch-of-seeds bark'],
+  ['humanoid','feathered',/^(?:kenku|aarakocra|aarakocra aeromancer)$/,
+   'eye phial-of-blood bone heart liver brain pouch-of-feathers',''],
+  ['humanoid','scaled',/^(?:kobold|kobold inventor|kobold dragonshield|winged kobold|lizardfolk|lizardfolk shaman|lizard king|lizard queen)$/,
+   'eye phial-of-blood bone heart liver brain pouch-of-scales',''],
+ ];
+ anatomyGroups.push(
+  ['reptile',/^(?:crocodile|lizard|gecko|allosaurus|tyrannosaurus rex|triceratops|stegosaurus|ankylosaurus|brontosaurus|diplodocus)$/,
+   'eye flesh phial-of-blood bone liver heart','pelt antenna pincer chitin stinger tentacle'],
+  ['shark',/^(?:reef shark|hunter shark|shark|hammerhead shark)$/,
+   'eye fin flesh phial-of-blood pouch-of-teeth heart liver','antler beak horn pelt bone talon pouch-of-feathers hair'],
+  ['octopus',/^octopus$/,'eye flesh tentacle beak','bone horn pelt hair fin antler pouch-of-feathers tusk stinger'],
+ );
  const groups=anatomyGroups.map(([key,re,yes,no])=>({key,re,yes:new Set(yes.split(' ')),no:new Set(no.split(' '))}));
+ const nonBeasts=otherForms.map(([type,key,re,yes,no])=>({type,key,re,yes:new Set(yes.split(' ')),no:new Set(no.split(' '))}));
  const alwaysAsk=new Set(['egg','poison-gland','instructions','lifespark','soul','psyche','breath-sac']);
  for(const creature of [...craft,...cards.filter(c=>!c.match)]){
   const card=attached.get(creature.id);
@@ -122,7 +142,7 @@ try{
   const ghost=source?.features?.some(r=>/^Бестелесное перемещение$/i.test(r.name))&&t==='undead';
   const skeletal=t==='undead'&&/(?:^| )скелет(?: |$)/i.test(creature.name);
   const species=(card?.aliases[0]??(typeof creature.aliases==='string'?creature.aliases:'')).toLowerCase().replace(/ \(legacy\)$/,'').replace(/^(giant|dire|armored) /,'');
-  const group=t==='beast'?groups.find(g=>g.re.test(species)):undefined;
+  const group=t==='beast'?groups.find(g=>g.re.test(species)):nonBeasts.find(g=>g.type===t&&g.re.test(species));
   const profile={type:t,body:group?.key??(ghost?'incorporeal':skeletal?'skeletal':!t?'unknown':t),parts:{}};
   for(const component of tables[t]??[]){
    const key=component.id.split(':')[2];

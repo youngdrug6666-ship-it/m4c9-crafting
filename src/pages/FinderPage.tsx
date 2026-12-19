@@ -146,6 +146,11 @@ export default function FinderPage(){
  {row?.variantLabel&&<p>Расчёт для варианта · {row.variantLabel}</p>}
  {recipe.ingredients?.some(i=>i.id==='hamund-v2-cranium-rat-swarm-mind')&&<p>Нужно выбрать конкретный экземпляр Разума стаи в мастерской.</p>}
  {row?.lines.map((l,i)=><p key={i}>{l.id?<Link to={'/materials?entry='+encodeURIComponent(l.id)}>{l.name}</Link>:l.name} · {l.held} из {l.amount} {l.unit} {l.amount>l.held&&<strong> · не хватает {Number((l.amount-l.held).toPrecision(6))}</strong>}</p>)}
+ {recipe.enchantmentStock?.baseIds[0]&&row?.missing.some(m=>!m.id)&&
+ <button className="quiet-button" onClick={()=>update([...lines,{
+  materialId:recipe.enchantmentStock!.baseIds[0],materialName:'Основа · '+recipe.name,ruleSetId:'heliana',sourceBookId:recipe.source,
+  quantity:1,unit:'шт.',instance:{id:crypto.randomUUID(),charges:0},
+ }])}>У меня есть подходящая готовая основа · добавить одну только в подбор</button>}
  {!row&&<p>{recipe.blocked?'Изготовление заблокировано':'Нужна ручная проверка требований'}</p>}
  <RecipeReference record={recipe} records={records} showItem/>
  </Result>)}</details>)}

@@ -65,6 +65,8 @@ function Calculator({donor,records,type,size,challenge,rows}:Props&{rows:Rows}){
    diedOnHomePlane:context==='home',diedInMagicCircle:context==='circle',
    helpers:Array.from({length:procedure.helpers},(_,i)=>({proficiencyBonus:value('bonus'+i),proficient:data.has('trained'+i)})).filter(h=>h.proficiencyBonus>0),
    naturalRolls:data.get('die1')&&data.get('die2')?{assessment:value('die1'),carving:value('die2')}:undefined,
+   fireProtection:(data.get('fireProtection')??undefined) as Attempt['fireProtection'],
+   coldProtection:(data.get('coldProtection')??undefined) as Attempt['coldProtection'],
    creatureHasAdditionalAttackDamage:data.has('damage')};
   try{
    if(data.has('damage')&&!data.get('die1'))throw Error('Для особого урона укажите оба натуральных броска.');
@@ -78,6 +80,10 @@ function Calculator({donor,records,type,size,challenge,rows}:Props&{rows:Rows}){
  }}>
  {planar&&<label>Место гибели<select required value={context} onChange={e=>{setContext(e.target.value);setPlan([]);setChoice('')}}>
  <option value="">Укажите условие</option><option value="home">Родной план</option><option value="circle">В магическом круге</option><option value="away">Чужой план без круга · только пыль</option></select></label>}
+ {plan.includes('heliana:dragon:breath-sac')&&<fieldset><legend>Свойства донора дыхательного мешка</legend>
+ {(['fireProtection','coldProtection'] as const).map(tag=><label key={tag}>{tag==='fireProtection'?'Огонь':'Холод'}
+ <select name={tag}><option value="unknown">Неизвестно</option><option value="none">Нет защиты</option><option value="resistant">Сопротивление</option><option value="immune">Иммунитет</option></select></label>)}
+ <small>Учитывается при подборе зачарований. Укажите только подтверждённые свойства дракона.</small></fieldset>}
  <label>Часть или эссенция<select value={choice} onChange={e=>setChoice(e.target.value)}>
  <option value="">Выберите компонент</option>
  {list.map(r=><option key={r.materialId} value={r.materialId}>{r.label} · +{r.componentDc}</option>)}</select></label>

@@ -59,6 +59,11 @@ test('Все профили проверены по таблицам, подтв
   }
  }
  expect(errors.slice(0,10)).toEqual([]);
+ for(const [body,key,status] of [['trueDragon','pouch-of-scales','plausible'],['fungal','bark','excluded'],['shark','bone','excluded'],['octopus','tentacle','plausible']]){
+  const examples=Object.values(profiles).filter(p=>p.body===body);
+  expect(examples.length,body).toBeGreaterThan(0);
+  expect(examples.some(p=>p.parts[key]?.[0]===status),body).toBe(true);
+ }
  const wolf=profiles['tracker-0GnA6FBdPjnfgNqc'];
  expect(wolf.parts.egg[0]).toBe('excluded');
  expect(wolf.parts.pelt[0]).toBe('plausible');
