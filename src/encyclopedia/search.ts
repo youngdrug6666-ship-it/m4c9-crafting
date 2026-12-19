@@ -17,11 +17,11 @@ function oneTypo(a:string,b:string):boolean {
   (a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2));
  return a.length>b.length?a.slice(i+1)===b.slice(i):a.slice(i)===b.slice(i+1);
 }
-function prepareSearchText(text:string) {
+export function prepareSearchText(text:string) {
  const normalized=normalizeSearch(text);
  return {normalized,tokens:normalized?normalized.split(' ').map(word=>({word,stem:stem(word)})):[]};
 }
-function matchesSearch(text:ReturnType<typeof prepareSearchText>,query:ReturnType<typeof prepareSearchText>):boolean {
+export function matchesSearch(text:ReturnType<typeof prepareSearchText>,query:ReturnType<typeof prepareSearchText>):boolean {
  if(!query.normalized||text.normalized.includes(query.normalized))return true;
  return query.tokens.every(term=>text.tokens.some(token=>token.word.startsWith(term.word)||
   (term.stem.length>=4&&term.stem===token.stem)||oneTypo(term.word,token.word)));

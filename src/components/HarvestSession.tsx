@@ -1,3 +1,4 @@
+import SendLoot from './SendLoot';
 import {createContext,useContext,useRef,useState,Fragment,type ReactNode} from 'react';
 import {WorkspaceContext,useWorkspace} from '../storage/WorkspaceProvider';
 import {recordBody} from '../features/harvestBody';
@@ -16,7 +17,7 @@ export function HarvestChannel({system,children}:{system:GameSystem;children:Rea
  })}}>{children}</WorkspaceContext.Provider>;
 }
 
-export function HarvestSession({donor,children}:{donor:string;children:ReactNode}){
+export function HarvestSession({donor,source,children}:{donor:string;source:string;children:ReactNode}){
  const outer=useWorkspace();
  const [guest,setGuest]=useState(()=>createCampaign(emptyWorkspace(),'preview','Временный расчёт'));
  const current=useRef(guest);
@@ -36,7 +37,7 @@ export function HarvestSession({donor,children}:{donor:string;children:ReactNode
  <h2>Разделка · {selected.name}</h2>
  {!outer.selected&&<p>Без кампании добыча останется только до закрытия карточки.</p>}
  <small>Домашнее правило · одно тело — одна система. По Кибблзу можно сочетать обычную и экзотическую разделку с помехой на вторую проверку.</small>
- {results.map(h=><div key={h.id}><strong>{h.summary}</strong>{h.changes.map((c,i)=><div key={i}>{c.materialName||'Компонент'} · {c.quantity} {c.unit}</div>)}</div>)}
+ {results.map(h=><div key={h.id}><strong>{h.summary}</strong><SendLoot operation={h} source={h.harvestBody?.system==="kibbles"?"kibbles-ru":h.harvestBody?.system==="heliana"?"heliana-en-v2":source}/>{h.changes.map((c,i)=><div key={i}>{c.materialName||'Компонент'} · {c.quantity} {c.unit}</div>)}</div>)}
  {!!results.length&&<label><input type="checkbox" checked={override} onChange={e=>allow(e.target.checked)}/> Мастер разрешает дополнительную систему для этого тела</label>}
  <button type="button" className="quiet-button" disabled={outer.saving} onClick={()=>{setBody(crypto.randomUUID());allow(false);setError('')}}>Следующее тело</button>
  {context.error&&<p role="alert">{context.error}</p>}

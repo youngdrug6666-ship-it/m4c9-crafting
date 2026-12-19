@@ -6,7 +6,7 @@ import { lineKey } from '../features/engine';
 export type MissingIngredient = {id?:string; name:string; unit:string; quantity:number};
 type IngredientStock = Omit<MissingIngredient,'quantity'> & {amount:number; held:number};
 
-const rulesBySource: Record<string, string> = {
+export const rulesBySource: Record<string, string> = {
   'hamund-v1-ru': 'hamund-v1',
   'hamund-v2-ru': 'hamund-v2',
   'hamund-v3-ru': 'hamund-v3',
@@ -28,18 +28,21 @@ export function rankBookIngredients(records: readonly PlayerRecord[], campaign: 
     if (recipe.section !== 'recipes' || recipe.blocked) return [];
     if (recipe.enchantmentStock) {
       const {baseIds, baseCount, variants} = recipe.enchantmentStock;
-      const baseHeld = baseIds.reduce((sum, id) => sum + (helianaBases.get(id) ?? 0), 0);
+      const baseHeld = [...new Set(baseIds)].reduce((sum, id) => sum + (helianaBases.get(id) ?? 0), 0);
       const options = variants.map(variant => {
-        const lines: IngredientStock[] = variant.ingredients.map(part => ({
-          id:part.id, name:part.name, unit:'шт.', amount:part.quantity,
-          held:stock.get(lineKey({materialId:part.id, ruleSetId:'heliana', sourceBookId:'heliana-en-v2', unit:'шт.'})) ?? 0,
-        }));
+        const byId=new Map<string,IngredientStock>();
+        for(const part of variant.ingredients){
+          const amount=(byId.get(part.id)?.amount??0)+part.quantity;
+          const held=stock.get(lineKey({materialId:part.id,ruleSetId:'heliana',sourceBookId:'heliana-en-v2',unit:'шт.'}))??0;
+          byId.set(part.id,{id:part.id,name:part.name,unit:'шт.',amount,held});
+        }
+        const lines=[...byId.values()];
         lines.push({ name:'Подходящая готовая основа', unit:'шт.', amount:baseCount, held:baseHeld });
         return { recipe, lines, hasStock:lines.some(line => line.held > 0),
           missing:lines.filter(line => line.amount > line.held).map(line => ({...line, quantity:line.amount - line.held})) };
       });
-      const best = options.find(option => !option.missing.length) ?? options.find(option => option.hasStock && option.missing.length === 1)
-        ?? options.reduce<(typeof options)[number] | undefined>((best, option) => !best || option.missing.length < best.missing.length ? option : best, undefined);
+      const score=(option:typeof options[number])=>option.lines.reduce((sum,line)=>sum+Math.min(1,line.held/line.amount),0)/option.lines.length;
+      const best=options.sort((a,b)=>Number(b.hasStock)-Number(a.hasStock)||a.missing.length-b.missing.length||score(b)-score(a))[0];
       return best ? [best] : [];
     }
     const ruleSetId = rulesBySource[recipe.source];

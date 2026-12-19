@@ -1,0 +1,156 @@
+import {helianaItemTypeLabel,helianaRarityLabel} from '../data/helianaLabels';
+import {substitutionIndex} from '../player/finderCompatibility';
+import {useEffect,useMemo,useState} from 'react';
+import {Link} from 'react-router-dom';
+import {useWorkspace} from '../storage/WorkspaceProvider';
+import {loadUnifiedCatalog,playerSourceName,type PlayerRecord} from '../player/catalog';
+import {finderIndex,materialIndex,materialLine,parseLine,quantityOf} from '../player/finder';
+import {lineKey} from '../features/engine';
+import type {InventoryLine} from '../types/catalog';
+import {findMaterialProperties} from '../encyclopedia/materials';
+import {searchTextMatches} from '../encyclopedia/search';
+import RecipeReference from '../components/RecipeReference';
+import MaterialReference from '../components/MaterialReference';
+
+type Draft=ReturnType<typeof parseLine>&{choice?:PlayerRecord};
+import {finderBasket} from '../player/finderBasket';
+const label=(r:PlayerRecord)=>[r.name,playerSourceName(r.source),r.unit||'единица не указана'].join(' · ');
+export default function FinderPage(){
+ const {selected}=useWorkspace();
+ const [records,setRecords]=useState<PlayerRecord[]>([]),[errors,warn]=useState<string[]>([]);
+ useEffect(()=>{let live=true;loadUnifiedCatalog().then(data=>{if(live){setRecords(data.records);warn(data.errors)}}).catch(()=>warn(['Не удалось открыть каталог']));return()=>{live=false}},[]);
+ const [lines,setLines]=useState(finderBasket.read),[draft,setDraft]=useState<Draft[]>([]);
+ const [query,search]=useState(''),[amount,count]=useState('1'),[paste,write]=useState('');
+ const [status,filter]=useState(''),[book,source]=useState(''),[quality,rarity]=useState(''),[kind,type]=useState(''),[text,find]=useState('');
+ const [limit,more]=useState(16);
+ const lookup=useMemo(()=>{
+  const match=materialIndex(records),cache=new Map<string,ReturnType<typeof match>>();
+  return (term:string)=>{
+   const cached=cache.get(term);
+   if(cached)return cached;
+   const result=match(term);
+   if(cache.size>=100)cache.clear();
+   cache.set(term,result);return result;
+  };
+ },[records]);
+ const index=useMemo(()=>finderIndex(records),[records]);
+ const [compatible,permit]=useState(false);
+ const alternatives=useMemo(()=>substitutionIndex(records),[records]);
+ const options=useMemo(()=>compatible?alternatives(lines):[],[compatible,alternatives,lines]);
+ const matches=useMemo(()=>{
+  const standard=index(lines).map(x=>({...x,substitution:undefined as typeof options[number]|undefined}));
+  if(!compatible)return standard;
+  const seen=new Set(standard.filter(x=>x.status==='Можно создать').map(x=>x.recipe.id));
+  const baseline=new Map(standard.map(x=>[x.recipe.id,x]));
+  const suggestions=new Map<string,typeof standard[number]>();
+  for(const option of options){
+   if(option.reason)continue;
+   const replacement=materialLine(option.target,option.line.quantity);
+   if(!replacement)continue;
+   for(const x of index([...lines.filter(l=>l!==option.line),replacement])){
+    if(!x.row||seen.has(x.recipe.id)||!x.row.lines.some(l=>l.id===replacement.materialId))continue;
+    const old=baseline.get(x.recipe.id);
+    if((suggestions.get(x.recipe.id)?.fraction??old?.fraction??0)>=x.fraction)continue;
+    suggestions.set(x.recipe.id,{...x,status:'Возможна замена',substitution:option});
+   }
+  }
+  return [...standard,...suggestions.values()];
+ },[index,lines,compatible,options]);
+ const materials=useMemo(()=>new Map(records.filter(r=>r.section==='materials').map(r=>[r.source+'|'+r.id,r])),[records]);
+ const held=lines.map(x=>materials.get(x.sourceBookId+'|'+x.materialId));
+ const results=new Map<string,typeof matches>();
+ for(const x of matches){
+  if(status&&x.status!==status||!status&&x.status==='Есть часть'||book&&x.recipe.source!==book||quality&&x.recipe.rarity!==quality||kind&&(x.item?.kind??x.recipe.kind)!==kind||text&&!searchTextMatches([x.recipe.name,x.recipe.aliases,x.item?.name].join(' '),text))continue;
+  results.set(x.key,[...results.get(x.key)??[],x]);
+ }
+ function update(next:InventoryLine[],reset=false){setLines(finderBasket.update(next,reset));more(16)}
+ function menu(title:string,value:string,set:(s:string)=>void,values:(string|undefined)[],names=(v:string)=>v){
+  return <label className="roll-field">{title}<select value={value} onChange={e=>set(e.target.value)}><option value="">Все основные</option>
+  {[...new Set(values)].sort().map(v=>v&&<option key={v} value={v}>{names(v)}</option>)}</select></label>
+ }
+ function parse(){
+  setDraft(paste.split(/\r?\n/).filter(s=>s.trim()).map(raw=>{
+   const d=parseLine(raw),exact=lookup(d.name).filter(x=>x.exact);
+   return {...d,choice:exact.length===1?exact[0].row:undefined};
+  }));
+ }
+ function accept(){
+  const next=[...lines];
+  setDraft(draft.filter(d=>{
+   const line=d.choice&&materialLine(d.choice,quantityOf(d.amount)??0);
+   if(!line)return true;
+   next.push(line);return false;
+  }));
+  update(next);write('');
+ }
+ return <div className="page stack">
+ <h1 className="page-title">Подбор крафта</h1>
+ <p>Соберите список из разных книг. Запасы кампании не расходуются. Каждый результат — отдельный вариант использования тех же материалов.</p>
+ {errors.map(e=><p key={e} role="alert">{e}</p>)}
+ {!records.length?<p>Загрузка каталога…</p>:<>
+ <section className="panel stack">
+ <h2>Что есть под рукой</h2>
+ <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(6rem,22%)",gap:"0.75rem"}}><label className="roll-field">Материал<input type="search" value={query} onChange={e=>search(e.target.value)} placeholder="Поиск · RU / EN"/></label>
+ <label className="roll-field">Количество<input value={amount} onChange={e=>count(e.target.value)}/></label></div>
+ {query&&<div className="stack">{lookup(query).slice(0,12).map(({row})=><button className="quiet-button" key={row.id} disabled={!materialLine(row,quantityOf(amount)??0)} onClick={()=>{update([...lines,materialLine(row,quantityOf(amount)!)!]);search('');count('1')}}>+ {label(row)}</button>)}</div>}
+ <details><summary>Вставить список материалов</summary>
+ <textarea style={{width:'100%'}} rows={5} value={paste} onChange={e=>write(e.target.value)} placeholder="1 глаз аболета"/>
+ <button className="quiet-button" disabled={!paste.trim()||!!draft.length} onClick={parse}>Разобрать список</button>
+ {draft.map((d,i)=>{
+  const patch=(change:Partial<Draft>)=>setDraft(draft.map((x,j)=>i===j?{...x,...change}:x));
+  const options=lookup(d.name);
+  return <div className="stack" key={i}><strong>{d.raw}</strong>
+   <div className="action-row"><label className="roll-field">Название<input value={d.name} onChange={e=>patch({name:e.target.value,choice:undefined})}/></label>
+   <label className="roll-field">Количество<input value={d.amount} onChange={e=>patch({amount:e.target.value})}/></label>
+   <button className="quiet-button" onClick={()=>setDraft(draft.filter((_,j)=>j!==i))}>Пропустить</button></div>
+   <select aria-label={d.raw} value={d.choice?.id??''} onChange={e=>patch({choice:options.find(x=>x.row.id===e.target.value)?.row})}>
+   <option value="">{options.length?'Уточните материал':'Не найдено · исправьте название'}</option>
+   {options.map(({row})=><option key={row.id} value={row.id}>{label(row)}</option>)}</select>
+   {!quantityOf(d.amount)&&<small>Нужно положительное количество</small>}
+  </div>
+ })}
+ {!!draft.length&&<button className="action-button" onClick={accept}>Добавить распознанное · остальные строки останутся</button>}
+ </details>
+ {selected&&<button className="quiet-button" onClick={()=>update(selected.entries,true)}>Заменить список запасами · {selected.name}</button>}
+ {!!lines.length&&<button className="quiet-button" onClick={()=>update([])}>Очистить подбор</button>}
+ {lines.map((line,i)=><div className="action-row" key={lineKey(line)}>
+ <strong>{held[i]?.name??line.materialName??'Отдельный экземпляр'}</strong><small>{playerSourceName(line.sourceBookId)} · {line.unit}</small>
+ <input aria-label="Количество в подборе" style={{width:'7em'}} key={line.quantity} defaultValue={line.quantity} readOnly={!!line.instance} onBlur={e=>{
+ const n=quantityOf(e.target.value);if(!n){e.target.value=String(line.quantity);return}
+ update(lines.map((l,j)=>i===j?{...l,quantity:n}:l));
+ }}/>
+ <button className="quiet-button" onClick={()=>update(lines.filter((_,j)=>i!==j))}>Убрать</button></div>)}
+ </section>
+ {held.map((r,i)=>r&&findMaterialProperties(r.id)?.independentUses.length?<details className="panel" key={i}><summary>Самостоятельное применение · {r.name}</summary><MaterialReference id={r.id} name={r.name}/></details>:null)}
+ {!!lines.length&&<section className="panel stack">
+ <label className="checkbox-label"><input type="checkbox" checked={compatible} onChange={e=>{permit(e.target.checked);filter('')}}/> Показать возможные замены по решению мастера</label>
+ {compatible&&<details><summary>Совместимость · {options.length}</summary>
+ <p>Строгий расчёт сохранён. Каждая замена показана отдельно в пропорции 1 к 1 только для оценки. Это домашнее правило. Сверьте редкость, свойства, сохранность органа, стоимость и требования конкретного рецепта.</p>
+ {!options.length&&<p>Для этих запасов нет подтверждённых анатомических связей с другими таблицами. Эссенции разных систем не взаимозаменяемы.</p>}
+ {options.map(({original,target,reason},i)=><p key={i}>{original.name} → {target.name} · {reason??'Совпадают часть тела, тип существа и единица. Требуется разрешение мастера.'}</p>)}
+ </details>}
+ <h2>Варианты изготовления · {results.size}</h2>
+ <p>«Можно создать» означает, что материалы собраны. Инструменты, проверки, время и особые условия проверьте в рецепте.</p>
+ <input type="search" placeholder="Найти предмет" value={text} onChange={e=>find(e.target.value)}/>
+ <div className="action-row">
+ {menu('Готовность',status,filter,['Можно создать','Почти собрано','Особые условия','Есть часть',compatible?'Возможна замена':undefined])}
+ {menu('Источник',book,source,matches.map(x=>x.recipe.source),playerSourceName)}
+ {menu('Редкость',quality,rarity,matches.map(x=>x.recipe.rarity),helianaRarityLabel)}
+ {menu('Тип',kind,type,matches.map(x=>x.item?.kind??x.recipe.kind),helianaItemTypeLabel)}
+ </div>
+ {[...results].slice(0,limit).map(([key,group])=><details key={key} className="panel">
+ <summary>{group[0].item?.name??group[0].recipe.name} · {group[0].status}{group.length>1?' · вариантов '+group.length:''}</summary>
+ {group.map(({recipe,row,status,substitution})=><Result key={recipe.id+status} title={status+' · '+playerSourceName(recipe.source)}>
+ {substitution&&<p>Расчёт с разрешения мастера · {substitution.original.name+' → '+substitution.target.name}. Проверьте свойства и ценность компонента.</p>}
+ {row?.lines.map((l,i)=><p key={i}>{l.id?<Link to={'/materials?entry='+encodeURIComponent(l.id)}>{l.name}</Link>:l.name} · {l.held} из {l.amount} {l.unit} {l.amount>l.held&&<strong> · не хватает {Number((l.amount-l.held).toPrecision(6))}</strong>}</p>)}
+ {!row&&<p>{recipe.blocked?'Изготовление заблокировано':'Нужна ручная проверка требований'}</p>}
+ <RecipeReference record={recipe} records={records} showItem/>
+ </Result>)}</details>)}
+ {results.size>limit&&<button className="quiet-button" onClick={()=>more(limit+16)}>Показать ещё</button>}
+ </section>}
+ </>}
+ </div>;
+}
+function Result({title,children}:{title:string;children:React.ReactNode}){
+ return <section className="stack"><h3>{title}</h3>{children}</section>;
+}

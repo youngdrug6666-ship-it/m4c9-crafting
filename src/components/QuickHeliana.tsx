@@ -1,3 +1,4 @@
+import SendLoot from './SendLoot';
 import {useEffect,useState} from 'react';
 import {availableHelianaHarvestText} from '../publicData/library';
 import {parseHelianaTypeHarvest} from '../private/helianaHarvestCatalog';
@@ -109,7 +110,7 @@ function Calculator({donor,records,type,size,challenge,rows}:Props&{rows:Rows}){
  <p role="status">{notice}</p>
  {result&&<div className="stack">
  {consequences&&<p className="reference-hold">{playerText(consequences)}</p>}
- {loot&&<><div style={{whiteSpace:'pre-line'}}>{loot}</div>
+ {loot&&<><SendLoot operation={result.operation} source="heliana-en-v2"/><div style={{whiteSpace:'pre-line'}}>{loot}</div>
  <button className="quiet-button" onClick={()=>navigator.clipboard.writeText(loot).then(()=>setNotice('Скопировано'),()=>setNotice('Выделите список и скопируйте вручную.'))}>Скопировать добычу</button></>}
  {selected&&<button className="action-button" disabled={saving||already} onClick={async()=>{
   const ok=await commit(state=>confirmHelianaTypeHarvest(state,selected.id,body,result.attempt,rows,result.timestamp));

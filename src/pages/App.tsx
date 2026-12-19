@@ -12,13 +12,14 @@ const CookingReferencePage = lazy(() => import('./CookingReferencePage'));
 const CampaignsPage = lazy(() => import('./CampaignsPage'));
 const AboutPage = lazy(() => import('./AboutPage'));
 const HarvestPage = lazy(() => import('./HarvestPage'));
+const FinderPage=lazy(()=>import('./FinderPage'));
 const PlayerCatalogPage = lazy(() => import('./PlayerCatalogPage'));
 const DetailPage = lazy(() => import('./DetailPage'));
 const InventoryPage = lazy(() => import('./InventoryPage'));
 const PrivateLibraryPage = lazy(() => import('./PrivateLibraryPage'));
 const WorkshopPage = lazy(() => import('./WorkshopPage'));
 
-const referenceLinks=[['/', 'Главная'], ['/monsters', 'Бестиарий'], ['/items', 'Предметы и крафт'], ['/materials', 'Материалы и эссенции'], ['/cooking', 'Кулинария'],['/rules','Добыча и ремесло']];
+const referenceLinks=[['/finder','Подбор крафта'],['/', 'Главная'], ['/monsters', 'Бестиарий'], ['/items', 'Предметы и крафт'], ['/materials', 'Материалы и эссенции'], ['/cooking', 'Кулинария'],['/rules','Добыча и ремесло']];
 const toolLinks=[['/harvest','Автоматическая разделка'],['/workshop','Мастерская'],['/kitchen','Кухня'],['/trade','Торговля'],['/inventory','Инвентарь'],['/campaigns','Кампании и персонажи'],['/systems','Игровые системы'],['/library','Библиотека и сохранения']];
 
 export default function App() {
@@ -64,7 +65,7 @@ export default function App() {
   <Route path="/kitchen" element={<WorkshopPage key="kitchen" dedicatedActivity="cooking"/>}/>
   <Route path="/trade" element={<WorkshopPage key="trade" dedicatedActivity="trade"/>}/>
   <Route path="/campaigns" element={<CampaignsPage/>}/>
-<Route path="/about" element={<AboutPage/>}/><Route path="/harvest" element={<HarvestPage/>}/><Route path="/" element={<OverviewPage/>}/><Route path="/items" element={<PlayerCatalogPage key="items" section="items"/>}/><Route path="/monsters" element={<PlayerCatalogPage key="monsters" section="monsters"/>}/><Route path="/materials" element={<PlayerCatalogPage key="materials" section="materials"/>}/><Route path="/recipes" element={<PlayerCatalogPage key="recipes" section="recipes"/>}/><Route path="/library" element={<PrivateLibraryPage/>}/><Route path="/:section/:id" element={<DetailPage/>}/><Route path="/workshop" element={<WorkshopPage key="workshop"/>}/><Route path="/inventory" element={<InventoryPage/>}/></Routes>
+<Route path="/finder" element={<FinderPage/>}/><Route path="/about" element={<AboutPage/>}/><Route path="/harvest" element={<HarvestPage/>}/><Route path="/" element={<OverviewPage/>}/><Route path="/items" element={<PlayerCatalogPage key="items" section="items"/>}/><Route path="/monsters" element={<PlayerCatalogPage key="monsters" section="monsters"/>}/><Route path="/materials" element={<PlayerCatalogPage key="materials" section="materials"/>}/><Route path="/recipes" element={<PlayerCatalogPage key="recipes" section="recipes"/>}/><Route path="/library" element={<PrivateLibraryPage/>}/><Route path="/:section/:id" element={<DetailPage/>}/><Route path="/workshop" element={<WorkshopPage key="workshop"/>}/><Route path="/inventory" element={<InventoryPage/>}/></Routes>
       </Suspense>
     </div>
   </div>;

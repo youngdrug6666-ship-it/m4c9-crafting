@@ -368,7 +368,7 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
     </section>}
     {entry.tracker&&<p className="original-name">{[entry.tracker.book,entry.tracker.edition,entry.tracker.detail].filter(Boolean).join(' · ')}</p>}
     {entry.source==='tracker'&&<p>Индивидуальная добыча Хамунда не сопоставлена.{!creatureType?' Тип существа требует уточнения мастером.':''}</p>}
-    {section==='monsters'&&<HarvestSession key={JSON.stringify([entry.id,campaign?.id])} donor={entry.id}>
+    {section==='monsters'&&<HarvestSession source={entry.source} key={JSON.stringify([entry.id,campaign?.id])} donor={entry.id}>
     {section==='monsters'&&entry.source!=='tracker'&&<HarvestReference bookId={entry.source} creatureType={entry.creatureType??(entry.source==='heliana-en-v2'?entry.kind:undefined)} size={entry.size}/>}
     {(hunt||loot.length > 0) && <section className="panel reference-loot">
       <h2>Добыча</h2>
