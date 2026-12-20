@@ -1,3 +1,4 @@
+import {artisanTools,backgrounds,backgroundTools,backgroundsFor} from '../player/backgrounds';
 import {useEffect,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {loadUnifiedCatalog,type PlayerRecord} from '../player/catalog';
@@ -79,7 +80,31 @@ export function MealBenefit(){
  const prefs=readSettings();
  return prefs.enabled&&!missing(trades[9],prefs.known).length?<p className="trade-note">Домашние правила M4C9 · Полевой повар. Без помощника 60 мин → {adjust(60,'time')} мин. Для помощи в течение полного часа оставьте 60 мин. Срок употребления и эффекты не меняются.</p>:null;
 }
-function route(r:PlayerRecord){return '/'+r.section+'?entry='+encodeURIComponent(r.id)+(hasPotionWork(r)?'&method=manufacture':'')}
+function route(r:PlayerRecord){return '/'+r.section+'?entry='+encodeURIComponent(r.id)+(hasPotionWork(r)||r.baseFormulas?.length?'&method=manufacture':'')}
+function BackgroundGuide({state,starters}:{state:ReturnType<typeof useTrades>;starters:PlayerRecord[]}){
+ const [name,setName]=useState('');
+ const [choice,choose]=useState<Tool>();
+ const bg=backgrounds.find(b=>b.name===name);
+ const chosen=bg?backgroundTools(bg,choice):[];
+ const available=starters.filter(r=>chosen.some(k=>starterTool(r)===k));
+ const add=chosen.filter(k=>!state.prefs.known.includes(k));
+ return <details className="trade-picker background-guide"><summary>Что даёт предыстория? · Книга игрока 2014</summary>
+ <p>Выберите стандартную предысторию для справки. Для изменённой предыстории отметьте владения вручную.</p>
+ <label>Предыстория <select value={name} onChange={e=>{setName(e.target.value);choose(undefined)}}>
+ <option value="">Выберите предысторию</option>{backgrounds.map(b=><option key={b.name}>{b.name}</option>)}</select></label>
+ {bg?.artisan&&<label>Одно ремесло <select value={choice??''} onChange={e=>choose(artisanTools.find(k=>k===e.target.value))}>
+ <option value="">Выберите ремесло</option>{artisanTools.map(k=><option key={k} value={k}>{tools[k]}</option>)}</select></label>}
+ {bg&&<>{chosen.length>0?<p>Владения · {chosen.map(k=>tools[k]+(k==='music'||k==='game'?' (один вид)':'')).join(' и ')}</p>:
+ !bg.artisan&&<p>Эта предыстория не даёт владения инструментами.</p>}
+ {(!bg.artisan||choice)&&chosen.length>0&&<>
+ {add.length?<button className="quiet-button" onClick={()=>state.change({...state.prefs,known:[...state.prefs.known,...add]})}>Добавить к моим владениям</button>:<p>Владения уже отмечены.</p>}
+ <small>При смене предыстории прежние отметки остаются. Убрать их можно в разделе «Мои владения».</small>
+ {available.length?<><p>Возможные стартовые знания M4C9 по решению мастера · {available.length}</p>
+ {available.map(r=><Link className="ref-link" key={r.id} to={route(r)}>{r.name}</Link>)}
+ <p>Чтобы отметить знания, добавьте владения, включите домашние правила в разделе «Мои владения» и откройте «Стартовые знания». Набор и сырьё нужны отдельно.</p></>:<p>Для этих владений в стартовом списке M4C9 пока нет рецептов.</p>}</>}</>}
+ {state.warning&&<small>Выбор действует до закрытия страницы. Хранилище недоступно.</small>}
+ </details>
+}
 export default function Trades(){
  const state=useTrades();
  const [rows,set]=useState<PlayerRecord[]>([]);
@@ -90,22 +115,23 @@ export default function Trades(){
  const selected=(state.prefs.starters??[]).filter(id=>eligible.some(r=>r.id===id));
  return <div className="page stack"><p className="eyebrow gold">Справочник · D&D 2014</p><h1>Ремесло и специализации</h1>
  <p>Выберите владения для <Link className="text-link" to="/finder">подбора рецептов</Link>. Они сохраняются только в этом браузере, отдельно от кампаний.</p>
+ <BackgroundGuide state={state} starters={starters}/>
  <TradePicker state={state}/>
  <details><summary>14 специализаций · домашние правила M4C9</summary>
  {trades.map(t=><section className="trade-note" key={t.name}><strong>{t.name}</strong><p>{[...t.needs.map(k=>tools[k]),...(t.transport?['Нужный вид транспорта']:[])].join(' + ')}</p>{t.scope} · {t.benefits.map(b=>effects[b]).join(' или ')}<div>{rows.filter(r=>recipeSpecialties(r).includes(t)||(t===trades[1]&&hasPotionWork(r))).map(r=><Link className="ref-link" key={r.id} to={route(r)}>{r.name}{hasPotionWork(r)?' · изготовление основы':''}</Link>)}</div></section>)}</details>
  {state.prefs.enabled&&<details><summary>Стартовые знания · домашние правила M4C9</summary>
- <p>До {balance.starters} базовых немагических рецептов по решению мастера. Для народного героя подтвердите выбранное ремесло. Знание не выдаёт набор и материалы, не отменяет книжные требования.</p>
+ <p>До {balance.starters} базовых немагических рецептов по решению мастера. Для народного героя и гильдейского ремесленника подтвердите выбранное ремесло. Знание не выдаёт набор и материалы, не отменяет книжные требования.</p>
  <strong>Одобрено {selected.length} из {balance.starters}</strong>
  {eligible.length?eligible.map(r=><div key={r.id} className="starter-row">
  <label><input type="checkbox" checked={selected.includes(r.id)} disabled={selected.length>=balance.starters&&!selected.includes(r.id)} onChange={()=>state.change({...state.prefs,starters:selected.includes(r.id)?selected.filter(id=>id!==r.id):[...selected,r.id]})}/> {r.name} · {tools[starterTool(r)!]}</label>
  <Link className="ref-link" to={route(r)}>Состав и условия</Link></div>):<p>Сначала отметьте владение. Есть варианты для следующих инструментов · {[...new Set(starters.map(r=>tools[starterTool(r)!]))].join(', ')}.</p>}
  <small>Галочка означает, что мастер подтвердил соответствие предыстории и разрешил этот рецепт.</small></details>}
  <h2>Инструменты и предыстории</h2>
- <input type="search" placeholder="Инструмент или назначение" value={q} onChange={e=>filter(e.target.value)}/>
- <div className="tool-directory">{keys.filter(k=>(tools[k]+purpose[k]).toLowerCase().includes(q.toLowerCase())).map(k=>{
+ <input type="search" placeholder="Инструмент, назначение или предыстория" value={q} onChange={e=>filter(e.target.value)}/>
+ <div className="tool-directory">{keys.filter(k=>(tools[k]+purpose[k]+backgroundsFor(k)).toLowerCase().includes(q.toLowerCase())).map(k=>{
  const recipes=rows.filter(r=>fitsTool(r,k));
  const related=trades.filter(t=>t.needs.includes(k)||t.transport&&(k==='land'||k==='water'));
- const background=k==='game'?'Преступник, благородный или солдат · один набор':k==='thief'?'Преступник':k==='land'?'Народный герой или солдат':keys.indexOf(k)<=21&&!['herbalist','poison','land','water','navigator'].includes(k)?'Народный герой · одно ремесло на выбор':undefined;
+ const background=backgroundsFor(k);
  return <details key={k}><summary>{tools[k]}<small>{purpose[k]}</small></summary>
  <p>Пример по решению мастера · к20 + {['thief','leather','glass','weaver','shoe','wood','forgery','tinker','jeweler'].includes(k)?'Ловкость':k==='music'?'Харизма':'Интеллект'} + бонус мастерства при владении.</p>
  {background&&<p>Предыстория · {background}</p>}

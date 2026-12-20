@@ -419,7 +419,7 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
           {entry.componentGuide.sourceFormula.use&&<p>{entry.componentGuide.sourceFormula.use}</p>}
         </details>}
         {entry.componentGuide?.productionId&&<Link className="ref-link" to={'/recipes?entry='+encodeURIComponent(entry.componentGuide.productionId)}>Изготовить по рецепту Кибблза →</Link>}
-        {entry.source==='kibbles-ru'&&<KibblesBaseReferences entry={entry} records={records}/>}
+        {entry.source==='kibbles-ru'&&<KibblesBaseReferences showFormula={params.get('method')==='manufacture'} entry={entry} records={records}/>}
         {giantOnly&&<div className="stack">
           <p>Нужен именно великан. Навык для него в правилах разделки отдельно не назван. Согласуйте его с мастером и запишите происхождение добычи. Обычная первобытная эссенция автоматически не засчитывается.</p>
           {kibblesMaterialSources(primalEssenceId).exoticSources.filter(row=>row.type==='Дракон / Великан / Монстр').map(row=>

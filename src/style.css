@@ -423,3 +423,9 @@ label.roll-field{max-width:none;width:100%}.catalog-toolbar input,.catalog-toolb
 .shell .page .book-channel>.panel.stack{padding-block:.45rem;gap:.45rem}
 .shell .page .book-channel>.panel.stack>p{margin:0}
 @media(pointer:coarse){.shell .page .harvest-guide .check-hint button.reference-title-help{min-height:32px}}
+
+.background-guide[open]{grid-template-columns:minmax(0,1fr)}
+.background-guide>label{flex-direction:column;align-items:stretch}
+.background-guide select{width:100%;min-width:0;max-width:30rem}
+.background-guide .quiet-button{justify-self:start;white-space:normal}
+.background-guide>small{display:block;margin:.55rem 0}

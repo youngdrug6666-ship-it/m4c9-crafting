@@ -150,3 +150,23 @@ test('Справочник → мастерская · сохранены раз
  for(const bad of ['{','[99]','[0,null,null,null,null,null,"yes"]','[0,"dragon",null,null,null,null,false]'])expect(workshopSelection(r,materials,bad)).toBeUndefined();
  console.log('workshop choices',count);
 });
+
+test('Предыстории 2014 · ровно одно ремесло, отдельные наборы и обратные связи',async()=>{
+ const {artisanTools,backgrounds,backgroundTools,backgroundsFor}=await import('../src/player/backgrounds');
+ const {tools}=await import('../src/player/trades');
+ expect(new Set(backgrounds.map(b=>b.name)).size).toBe(13);
+ expect(new Set(artisanTools).size).toBe(17);
+ const bg=(name:string)=>backgrounds.find(b=>b.name===name)!;
+ expect(backgroundTools(bg('Моряк'),'smith')).toEqual(['navigator','water']);
+ expect(backgroundTools(bg('Гильдейский ремесленник'),'herbalist')).toEqual([]);
+ expect(backgroundTools(bg('Народный герой'),'poison')).toEqual(['land']);
+ expect(backgroundTools(bg('Мудрец'),'glass')).toEqual([]);
+ expect(backgroundTools(bg('Отшельник'))).toEqual(['herbalist']);
+ for(const tool of artisanTools){
+  expect(backgroundTools(bg('Народный герой'),tool)).toEqual(['land',tool]);
+  expect(backgroundTools(bg('Гильдейский ремесленник'),tool)).toEqual([tool]);
+ }
+ for(const tool of Object.keys(tools) as (keyof typeof tools)[])for(const b of backgrounds){
+  expect(backgroundsFor(tool).includes(b.name)).toBe(backgroundTools(b,tool).includes(tool));
+ }
+});

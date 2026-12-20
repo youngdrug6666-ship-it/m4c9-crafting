@@ -3,7 +3,7 @@ import {Link} from 'react-router-dom';
 import {baseTrades,baseUses,tailoringReference,type BaseFormula} from '../encyclopedia/kibblesBaseFormulas';
 import type {PlayerRecord} from '../player/catalog';
 
-export function KibblesBaseReferences({entry,records}:{entry:PlayerRecord;records:readonly PlayerRecord[]}){
+export function KibblesBaseReferences({entry,records,showFormula=false}:{showFormula?:boolean;entry:PlayerRecord;records:readonly PlayerRecord[]}){
  const formulas=entry.baseFormulas??[];
  const trade=formulas.length?baseTrades[formulas[0].page]:undefined;
  const cut=entry.gemCutting;
@@ -21,7 +21,7 @@ export function KibblesBaseReferences({entry,records}:{entry:PlayerRecord;record
    </ul>
    {entry.componentGuide?.swordExample&&<p>Пример из книги. Длинный меч за 15 зм с камнем за 985 зм стоит 1 000 зм. Инкрустация повышает СЛ на 1. Вместо этого автор предлагает пять проверок СЛ 20.</p>}
   </details>}
-  {trade&&<details>
+  {trade&&<details key={entry.id+String(showFormula)} open={showFormula}>
    <summary>Как изготовить · {trade[0]}</summary>
    <p>Проверка каждые 2 часа. К к20 прибавьте модификатор Ловкости и бонус мастерства при владении инструментами {trade[1]}. При провале прогресс не растёт. Три провала подряд означают потерю материалов и провал изготовления.</p>
    {formulas[0].page===131&&<p>Для работы со стеклом обычно требуется мощный источник тепла, например специальная печь, кузница или магический источник. Стеклянная заготовка стоит 1 см.</p>}
