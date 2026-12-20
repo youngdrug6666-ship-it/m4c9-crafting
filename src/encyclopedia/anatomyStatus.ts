@@ -9,6 +9,11 @@ export type AnatomyStatus=keyof typeof anatomyLabels;
 type Profile={type?:string;body:string;parts:Record<string,[AnatomyStatus,string]>};
 export const profiles:Record<string,Profile>=JSON.parse(raw);
 const reasons:Record<string,string>={
+ noEyes:'В описании указано отсутствие глаз или пустые глазницы. Собрать глаз у этого существа нельзя.',
+ scaleCoat:'В описании указана собственная чешуя существа. Проверьте, хватит ли её на мешочек.',
+ scaleFamily:'В описании вида упоминается чешуя. Учитывайте возраст, форму и сохранность покрова конкретного дракона.',
+ partialScales:'Чешуя отмечена только на участке тела. Хватит ли её на мешочек, решает мастер.',
+ fiendScales:'Описан чешуйчатый покров исчадия. Убедитесь, что после гибели осталось тело и можно набрать мешочек.',
  ancestry:'В описании персонажа указано происхождение. Уточните фактическую форму и сохранность органов.',
  raceTrait:'У существа есть характерная врождённая черта народа. Обычная анатомия предполагается, но не гарантируется.',
  physicalFolk:'Предположение для телесного гуманоида, владеющего оружием и речью. Проверьте строение и состояние именно этого тела.',
@@ -74,7 +79,7 @@ const reasons:Record<string,string>={
  construct:'Уточните материал и устройство конструкта. Обычная анатомия живого существа не предполагается.',
  elemental:'Сверьте стихию и физическую форму существа. Состав останков определяет мастер.',
 };
-export function anatomyStatus(donor:PlayerRecord,part:PlayerRecord){
+export function anatomyStatus(donor:Pick<PlayerRecord,'id'>,part:Pick<PlayerRecord,'id'>){
  const profile=profiles[donor.id];
  const [system,type,key]=part.id.split(':');
  if(!profile||type!==profile.type||system!=='heliana'||!Object.hasOwn(profile.parts,key))return;

@@ -66,23 +66,9 @@ export function helianaEssenceRow(challenge: number, activatedMythicChallenge?: 
   };
 }
 
-export function confirmHelianaTypeHarvest(
-  state: WorkspaceState, campaignId: string, operationId: string,
-  attempt: Attempt, catalog: Catalog, now: string,
-): WorkspaceState {
-  const subjectId = `heliana:${attempt.creatureType}:${attempt.creatureName.trim().normalize('NFC')}`;
-  const existing = state.campaigns.flatMap(campaign => campaign.history).find(record => record.id === operationId);
-  if (existing) {
-    if (existing.campaignId !== campaignId || existing.subjectId !== subjectId || existing.kind !== 'harvest') {
-      throw new Error('ID операции принадлежит другому действию');
-    }
-    return state;
-  }
+// Resolution is independent of campaigns. Inventory and ownership checks stay at commit.
+export function previewHelianaTypeHarvest(attempt:Attempt,catalog:Catalog){
   if (!attempt.creatureName.trim() || !attempt.orderedMaterialIds.length) throw new Error('Укажите существо и добычу');
-  if (attempt.oozematCoatWornAndAttuned && !state.campaigns.find(row => row.id === campaignId)?.entries.some(row =>
-      row.materialId === 'heliana:enchanted:oozemat-coat' && row.ruleSetId === 'heliana' && row.sourceBookId === 'heliana-en-v2' && row.quantity === 1 && row.instance)) {
-    throw new Error('В кампании нет экземпляра Oozemat Coat · PDF 445');
-  }
   const condition = helianaCorpseCondition(attempt.corpseDamage, attempt.lethalOverflow);
   if (condition === 'ruined' && !attempt.salvagingDisadvantageApplied) {
     throw new Error(privateTable<string>("src/rulesets/helianaHarvestInventory.ts#text@8b83b3832d80b125"));
@@ -104,6 +90,31 @@ export function confirmHelianaTypeHarvest(
     return row;
   });
   const result = resolveHelianaHarvest({ ...attempt, components: chosen });
+  const consequences = helianaHarvestConsequences(
+    result.rows.map((row, index) => ({ ...row, volatile: 'volatile' in chosen[index] && chosen[index].volatile === true })),
+    attempt.naturalRolls, attempt.creatureHasAdditionalAttackDamage === true,
+  );
+  return {condition,chosen,result,consequences,suppliesGp:attempt.useSupplies?helianaHarvestSuppliesGp(result.rows):0};
+}
+
+export function confirmHelianaTypeHarvest(
+  state: WorkspaceState, campaignId: string, operationId: string,
+  attempt: Attempt, catalog: Catalog, now: string,
+): WorkspaceState {
+  const subjectId = `heliana:${attempt.creatureType}:${attempt.creatureName.trim().normalize('NFC')}`;
+  const existing = state.campaigns.flatMap(campaign => campaign.history).find(record => record.id === operationId);
+  if (existing) {
+    if (existing.campaignId !== campaignId || existing.subjectId !== subjectId || existing.kind !== 'harvest') {
+      throw new Error('ID операции принадлежит другому действию');
+    }
+    return state;
+  }
+  if (!attempt.creatureName.trim() || !attempt.orderedMaterialIds.length) throw new Error('Укажите существо и добычу');
+  if (attempt.oozematCoatWornAndAttuned && !state.campaigns.find(row => row.id === campaignId)?.entries.some(row =>
+      row.materialId === 'heliana:enchanted:oozemat-coat' && row.ruleSetId === 'heliana' && row.sourceBookId === 'heliana-en-v2' && row.quantity === 1 && row.instance)) {
+    throw new Error('В кампании нет экземпляра Oozemat Coat · PDF 445');
+  }
+  const {condition,chosen,result,consequences}=previewHelianaTypeHarvest(attempt,catalog);
   const quantities = new Map<string, number>();
   for (const row of result.rows) {
     if (row.harvested) quantities.set(row.materialId, (quantities.get(row.materialId) ?? 0) + 1);
@@ -113,10 +124,6 @@ export function confirmHelianaTypeHarvest(
     source: { bookId: 'heliana-en-v2', page: row.pdfPage - 1 },
     category: 'Компонент', harvestEntryIds: [], recipeIds: [],
   }));
-  const consequences = helianaHarvestConsequences(
-    result.rows.map((row, index) => ({ ...row, volatile: 'volatile' in chosen[index] && chosen[index].volatile === true })),
-    attempt.naturalRolls, attempt.creatureHasAdditionalAttackDamage === true,
-  );
   const notices = [
     attempt.oozematCoatWornAndAttuned ? privateTable<string>("src/rulesets/helianaHarvestInventory.ts#text@cfa4f7254a101b40") : '',
     consequences.specialDamageRoles.length ? `особый урон: ${consequences.specialDamageRoles.map(role =>

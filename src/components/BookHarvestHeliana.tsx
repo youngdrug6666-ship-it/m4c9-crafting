@@ -1,3 +1,4 @@
+import {anatomyStatus,anatomyLabels} from '../encyclopedia/anatomyStatus';
 import {availableHelianaHarvestText as loadHelianaHarvestText} from '../publicData/library';
 import { privateTable } from "../privateRuntime/tables";
 import { helianaCheckLabel, helianaComponentLabel, helianaCreatureTypeLabel } from '../data/helianaLabels';
@@ -11,7 +12,7 @@ import HelianaLooseTrophies from './HelianaLooseTrophies';
 import HelianaSpecialHunts from './HelianaSpecialHunts';
 import {parseHelianaTypeHarvest,saveHelianaHarvestText} from '../private/helianaHarvestCatalog';
 import { lineKey, updateLine } from '../features/engine';
-import { helianaHarvestSupplies, confirmHelianaTypeHarvest, helianaEssenceRow, helianaOozeFindRows } from '../rulesets/helianaHarvestInventory';
+import { helianaHarvestSupplies, previewHelianaTypeHarvest, confirmHelianaTypeHarvest, helianaEssenceRow, helianaOozeFindRows } from '../rulesets/helianaHarvestInventory';
 import { helianaHarvestProcedure } from '../rulesets/helianaHarvesting';
 import { helianaElementalHarvestHazard } from '../rulesets/helianaHarvestHazards';
 import { useWorkspace } from '../storage/WorkspaceProvider';
@@ -21,6 +22,10 @@ const sizes = privateTable<{ readonly tiny: string; readonly small: string; read
 
 export default function BookHarvestHeliana({manageSources = false}: {manageSources?: boolean} = {}) {
   const [params] = useSearchParams();
+  const [preview,showPreview]=useState<ReturnType<typeof previewHelianaTypeHarvest>>();
+  const [custom,setCustom]=useState(false);
+  const donor=custom?null:params.get('donor');
+  const anatomy=(id:string)=>donor?anatomyStatus({id:donor},{id}):undefined;
   const { selected, saving, loading, commit } = useWorkspace();
   const [rows, setRows] = useState<Rows>([]);
   const [creatureType, setCreatureType] = useState<Rows[number]['creatureType']>('aberration');
@@ -49,20 +54,22 @@ export default function BookHarvestHeliana({manageSources = false}: {manageSourc
     try { extra = helianaOozeFindRows(oozeFinds, rows); }
     catch (reason) { oozeError = String(reason); }
   }
-  const options = [...rows.filter(row => row.creatureType === creatureType), ...new Map(extra.map(row => [row.materialId, row])).values(), ...(essence ? [essence] : [])];
+  const options = [...rows.filter(row => row.creatureType === creatureType && anatomy(row.materialId)?.status!=='excluded'), ...new Map(extra.map(row => [row.materialId, row])).values(), ...(essence ? [essence] : [])];
   const chosenComponent = rows.find(row => row.materialId === choice);
   const extraLimit = extra.filter(row => row.materialId === choice).length;
   const reachedExtraLimit = extraLimit > 0 && plan.filter(id => id === choice).length >= extraLimit;
   const procedure = helianaHarvestProcedure(creatureType, size, solo);
 
   useEffect(() => {
+    setCustom(false);showPreview(undefined);
     let active = true;
     loadHelianaHarvestText().then(text => {
       if (!active || !text) return;
       const saved = parseHelianaTypeHarvest(text);
       setRows(saved);
       const requested = saved.find(row => row.creatureType === params.get('helianaType') &&
-        row.name === params.get('helianaComponent'));
+        row.name === params.get('helianaComponent') &&
+        anatomyStatus({id:params.get('donor')??''},{id:row.materialId})?.status!=='excluded');
       const requestedType = saved.find(row => row.creatureType === params.get('helianaType'));
       const initialRow = requested ?? requestedType ?? saved[0];
       if (initialRow) setCreatureType(initialRow.creatureType);
@@ -107,16 +114,16 @@ export default function BookHarvestHeliana({manageSources = false}: {manageSourc
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selected || saving || busy || !!oozeError || !plan.length) return;
+    const write=(event.nativeEvent as SubmitEvent).submitter?.getAttribute('value')==='save';
+    if ((write&&!selected) || saving || busy || !!oozeError || !plan.length) return;
     const data = new FormData(event.currentTarget);
     if (!data.has('anatomyConfirmed')) return;
-    const campaignId = selected.id;
-    const operationId = crypto.randomUUID();
+    showPreview(undefined);
     setBusy(true);
     setMessage('');
     setError('');
     try {
-      const saved = await commit(state => confirmHelianaTypeHarvest(state, campaignId, operationId, {
+      const attempt:Parameters<typeof previewHelianaTypeHarvest>[0]={
         creatureName: String(data.get('creature')),
         assessment: Number(data.get('assessment')), carving: Number(data.get('carving')),
         secondsAfterDeath: Number(data.get('elapsed')), diedWhileSoulbound: data.has('diedWhileSoulbound'), interrupted: data.has('interrupted'),
@@ -145,9 +152,16 @@ export default function BookHarvestHeliana({manageSources = false}: {manageSourc
           proficiencyBonus: Number(data.get(`helper-${index}`)),
           proficient: data.has(`proficient-${index}`),
         })).filter(helper => helper.proficiencyBonus > 0),
-      }, rows, new Date().toISOString()));
+      };
+      if(!write||!selected){
+        showPreview(previewHelianaTypeHarvest(attempt,rows));
+        return;
+      }
+      const operationId=crypto.randomUUID();
+      const saved=await commit(state=>confirmHelianaTypeHarvest(state,selected.id,operationId,attempt,rows,new Date().toISOString()));
       if (saved) { setMessage('Разделка записана в историю кампании'); setPlan([]); }
-    } finally { setBusy(false); }
+    } catch(reason){setError((reason instanceof Error?reason.message:String(reason)).replace(/ · PDF [0-9]+/g,''))}
+    finally { setBusy(false); }
   }
 
   let dc = 0;
@@ -172,23 +186,23 @@ export default function BookHarvestHeliana({manageSources = false}: {manageSourc
     {error && <p className="error-banner" role="alert">{error}</p>}
     {message && <p role="status">{message}</p>}
     {selected && <details>
-      <summary>Запас расходников разделки · PDF 96</summary>
+      <summary>Запас расходников разделки</summary>
       <p>В запасе {supplies} зм · {supplies / 50} фунта.</p>
       <form onSubmit={saveSupplies}>
         <label className="roll-field">Фактический запас (зм)<input name="stock" type="number" min="0" step="0.01" required/></label>
         <button disabled={busy || saving || loading}>Записать запас</button>
       </form>
     </details>}
-    {!!rows.length && <form onSubmit={submit} key={params.toString()}>
-      <p>{selected ? `Кампания: ${selected.name}` : 'Выберите кампанию в инвентаре.'}</p>
-      <label className="roll-field">Существо<input name="creature" defaultValue={params.get('helianaCreature') ?? ''} required/></label>
+    {!!rows.length && <form onChange={()=>showPreview(undefined)} onSubmit={submit} key={params.toString()}>
+      <p>{selected ? `Кампания: ${selected.name}` : 'Справочный расчёт без кампании. Добыча и расходы не записываются.'}</p>
+      <label className="roll-field">Существо<input name="creature" onChange={()=>{if(donor){setCustom(true);setChoice('');setPlan([])}}} defaultValue={params.get('helianaCreature') ?? ''} required/></label>
       <label className="roll-field">Тип<select value={creatureType} onChange={event => {
-        setCreatureType(event.target.value as typeof creatureType);
+        setCustom(true);setCreatureType(event.target.value as typeof creatureType);
         setPlan([]);
         setChoice('');
       }}>{types.map(type => <option key={type} value={type}>{helianaCreatureTypeLabel(type)}</option>)}</select></label>
       {creatureType === 'ooze' && <details>
-        <summary>Случайные находки в слизи · PDF 102</summary>
+        <summary>Случайные находки в слизи</summary>
         <label className="roll-field">Броски d100 по порядку
           <input value={oozeRolls} onChange={event => {
             setOozeRolls(event.target.value); setPlan([]); setChoice('');
@@ -213,15 +227,15 @@ export default function BookHarvestHeliana({manageSources = false}: {manageSourc
       <label><input type="checkbox" checked={solo} onChange={event => setSolo(event.target.checked)}/> Обе проверки делает один персонаж</label>
       {solo && <p>{privateTable<string>("src/components/BookHarvestHeliana.tsx#text@bffe4496a3866ef8")}</p>}
       <details>
-        <summary>Черты, влияющие на проверки · PDF 226</summary>
+        <summary>Черты, влияющие на проверки</summary>
         <p>{privateTable<string>("src/components/BookHarvestHeliana.tsx#text@599ee050208536d8")}</p>
         <p>Примените черты при броске и введите итог проверки с учётом этих бонусов.</p>
       </details>
       {procedure.carving.allowsSpellcastingAbility &&
         <p>{privateTable<string>("src/components/BookHarvestHeliana.tsx#text@bf44f7c6f43bf23e")}</p>}
-      <p>Учитывайте заклинания и магические эффекты, только если они действуют на участника все {procedure.minutes} мин разделки · PDF 92.</p>
+      <p>Учитывайте заклинания и магические эффекты, только если они действуют на участника все {procedure.minutes} мин разделки.</p>
       <details open={params.has('helianaEssence') || undefined}>
-        <summary>Эссенция по показателю опасности · PDF 98</summary>
+        <summary>Эссенция по показателю опасности</summary>
         <label className="roll-field">ПО существа
           <input type="number" min="0" step="any" value={challenge} onChange={event => {
             setChallenge(event.target.value);
@@ -238,25 +252,28 @@ export default function BookHarvestHeliana({manageSources = false}: {manageSourc
         </label>
         {essence && <p>{essence.name} · СЛ {essence.componentDc}</p>}
       </details>
+      {donor&&<small>Выбор учитывает анатомию из бестиария. Если изменить имя или тип, откроется общая таблица и очередь очистится.</small>}
       <label className="roll-field">Компонент<select value={choice} onChange={event => setChoice(event.target.value)}>
         <option value="">Выберите компонент</option>
-        {options.map(row => <option key={row.materialId} value={row.materialId}>{helianaComponentLabel(row.name)} · СЛ {row.componentDc} · PDF {row.pdfPage}</option>)}
+        {options.map(row => <option key={row.materialId} value={row.materialId}>{helianaComponentLabel(row.name)} · СЛ {row.componentDc}{anatomy(row.materialId)?' · '+anatomyLabels[anatomy(row.materialId)!.status]:''}</option>)}
       </select></label>
+      {choice&&anatomy(choice)&&<p>{anatomy(choice)?.reason}</p>}
       {chosenComponent && options.some(row => row.materialId === choice) &&
         <Link to={`/workshop?${new URLSearchParams({
           helianaType: chosenComponent.creatureType, helianaComponent: chosenComponent.name,
         })}`}>Рецепты с этим компонентом</Link>}
-      <button type="button" disabled={!choice || busy || reachedExtraLimit || (choice === essence?.materialId && plan.includes(choice))}
-        onClick={() => setPlan([...plan, choice])}>Добавить в порядок добычи</button>
+      <button type="button" disabled={!options.some(row=>row.materialId===choice) || busy || reachedExtraLimit || (choice === essence?.materialId && plan.includes(choice))}
+        onClick={() => {showPreview(undefined);setPlan([...plan, choice])}}>Добавить в порядок добычи</button>
       <ol>{plan.map((id, index) => {
         const row = options.find(option => option.materialId === id)!;
         const hazard = helianaElementalHarvestHazard(id);
         dc += row.componentDc;
         return <li key={`${id}:${index}`}>{helianaComponentLabel(row.name)} · СЛ {dc}
-          {hazard && <small> · При провале мастер может применить {hazard.effect}, спасбросок СЛ {hazard.dc} · PDF 100</small>}
+          {hazard && <small> · При провале мастер может применить {hazard.effect}, спасбросок СЛ {hazard.dc}</small>}
           {' '}<button type="button" disabled={busy}
-          aria-label={`Убрать позицию ${index + 1}`} onClick={() => setPlan(plan.filter((_, i) => index !== i))}>×</button></li>;
+          aria-label={`Убрать позицию ${index + 1}`} onClick={() => {showPreview(undefined);setPlan(plan.filter((_, i) => index !== i))}}>×</button></li>;
       })}</ol>
+      <p>Введите итоги двух проверок со всеми модификаторами. Бонусы помощников прибавятся отдельно.</p>
       <label className="roll-field">Оценка (Интеллект)<input name="assessment" type="number" required/></label>
       <label className="roll-field">Разделка ({procedure.carving.allowsSpellcastingAbility ? 'Ловкость или заклинательная характеристика' : 'Ловкость'})
         <input name="carving" type="number" required/></label>
@@ -273,7 +290,7 @@ export default function BookHarvestHeliana({manageSources = false}: {manageSourc
         </div>)}
       </details>}
       <details>
-        <summary>Необязательное разрушение туши · PDF 94</summary>
+        <summary>Необязательное разрушение туши</summary>
         <label className="roll-field">Правило
           <select value={destruction} onChange={event => setDestruction(event.target.value)}>
             <option value="">Выключено</option><option value="killing-blow">Последний удар</option>
@@ -302,14 +319,14 @@ export default function BookHarvestHeliana({manageSources = false}: {manageSourc
         {destruction && <label><input name="salvagingDisadvantageApplied" type="checkbox"/> {privateTable<string>("src/components/BookHarvestHeliana.tsx#text@5db3c76bcda64709")}</label>}
       </details>
       <details>
-        <summary>Последствия проверок · PDF 95</summary>
+        <summary>Последствия проверок</summary>
         <p>{privateTable<string>("src/components/BookHarvestHeliana.tsx#text@19425443d4c50dbe")}</p>
         <label className="roll-field">d20 оценки<input name="assessmentDie" type="number" min="1" max="20"/></label>
         <label className="roll-field">d20 разделки<input name="carvingDie" type="number" min="1" max="20"/></label>
         <label><input name="specialDamage" type="checkbox"/> Атаки существа наносят дополнительный урон</label>
         {selected?.entries.some(row => row.materialId === 'heliana:enchanted:oozemat-coat' && row.instance) && <label><input name="oozematCoat" type="checkbox"/> {privateTable<string>("src/components/BookHarvestHeliana.tsx#text@08b7ddfbd08da04d")}</label>}
       </details>
-      <label><input name="useSupplies" type="checkbox"/> Списать расходники за компоненты, к которым приступили · PDF 96</label>
+      <label><input name="useSupplies" type="checkbox"/> Учитывать расходники за компоненты, к которым приступили</label>
       <label><input name="interrupted" type="checkbox"/> Разделку прерывали</label>
       {plan.includes('heliana:dragon:breath-sac') && <label className="roll-field">Защита дракона от огня
         <select name="fireProtection">
@@ -328,7 +345,18 @@ export default function BookHarvestHeliana({manageSources = false}: {manageSourc
         <label><input name="circle" type="checkbox"/> Существо погибло в магическом круге</label>
       </div>}
       <label className="checkbox-label"><input type="checkbox" name="anatomyConfirmed" required/>Мастер подтвердил наличие выбранных компонентов и пригодность туши</label>
-      <p><button type="submit" className="primary" disabled={!selected || !plan.length || !!oozeError || busy || loading || saving}>Записать разделку</button></p>
+      <div className="action-row">
+       <button type="submit" className="primary" value="preview" disabled={!plan.length || !!oozeError || busy || loading || saving}>Рассчитать без записи</button>
+       {selected&&<button type="submit" value="save" disabled={!plan.length || !!oozeError || busy || loading || saving}>Записать разделку</button>}
+      </div>
+      {preview&&<section className="panel stack" role="status">
+        <h3>Расчёт без записи · итог {preview.result.total}</h3>
+        <p>Помощь +{preview.result.helperBonus} · {preview.result.minutes} мин · расходники {preview.suppliesGp} зм</p>
+        {preview.result.degraded&&<p>Компоненты испортились.</p>}
+        <ol>{preview.result.rows.map((r,i)=><li key={i}>{helianaComponentLabel(preview.chosen[i].name)} · СЛ {r.harvestDc} · {r.harvested?'получено':r.started?'не удалось извлечь':'не приступали'}</li>)}</ol>
+        {preview.consequences.specialDamageRoles.map(role=><p key={role}>Особый урон · {role==='assessment'?'оценка':'извлечение'}</p>)}
+        {preview.consequences.volatileCandidates.map((r,i)=><p key={i}>Возможная реакция · {helianaComponentLabel(preview.chosen.find(c=>c.materialId===r.materialId)!.name)}</p>)}
+      </section>}
     </form>}
   </section><div hidden={!!params.get('helianaHunt')&&params.get('helianaHunt')!=='broodmother'||!!params.get('helianaTrophy')}><HelianaBroodmotherHarvest typeCatalog={rows}/></div><div hidden={!!params.get('helianaHunt')&&params.get('helianaHunt')!=='koboldzilla'||!!params.get('helianaTrophy')}><HelianaKoboldzillaHarvest typeCatalog={rows}/></div><div hidden={['broodmother','koboldzilla'].includes(params.get('helianaHunt')??'')||!!params.get('helianaTrophy')}><HelianaSpecialHunts typeCatalog={rows}/></div><div hidden={!!params.get('helianaHunt')}><HelianaLooseTrophies/></div></>;
 }

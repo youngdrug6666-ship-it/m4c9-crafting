@@ -249,7 +249,7 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
   const {generic,basic,fixedSource, type: creatureType, size: creatureSize, challenge: challengeNumber, kibblesTable, essence} =
     section === 'monsters' && entry ? creatureHarvestOptions(entry) : {};
   const helianaHarvest = entry && generic && creatureType && creatureSize
-    ? new URLSearchParams({source:'heliana', helianaCreature:entry.name, helianaType:creatureType,
+    ? new URLSearchParams({source:'heliana', helianaCreature:entry.name, donor:entry.id, helianaType:creatureType,
       helianaSize:creatureSize, ...(entry.challenge ? {helianaCr:entry.challenge} : {})})
     : undefined;
 

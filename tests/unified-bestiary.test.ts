@@ -83,11 +83,18 @@ test('Быстрый расчёт Хелианы и запись дают оди
  const {emptyWorkspace,createCampaign}=await import('../src/features/engine');
  const {availableHelianaHarvestText}=await import('../src/publicData/library');
  const {parseHelianaTypeHarvest}=await import('../src/private/helianaHarvestCatalog');
- const {confirmHelianaTypeHarvest}=await import('../src/rulesets/helianaHarvestInventory');
+ const {confirmHelianaTypeHarvest,previewHelianaTypeHarvest}=await import('../src/rulesets/helianaHarvestInventory');
  const rows=parseHelianaTypeHarvest((await availableHelianaHarvestText())!);
  const attempt:Parameters<typeof confirmHelianaTypeHarvest>[3]={creatureName:'Анхег',creatureType:'monstrosity',size:'large',challenge:2,orderedMaterialIds:['heliana:monstrosity:chitin','heliana:monstrosity:eye'],assessment:10,carving:10,helpers:[],secondsAfterDeath:60,interrupted:false,diedOnHomePlane:true,diedInMagicCircle:false};
  const now='2026-01-01T00:00:00Z';
  const initial=createCampaign(emptyWorkspace(),'test','Тест');
+ const preview=previewHelianaTypeHarvest({...attempt,useSupplies:true},rows);
+ expect(preview.result.rows.map(r=>r.harvested)).toEqual([true,false]);
+ expect(preview.suppliesGp).toEqual(preview.result.rows.filter(r=>r.started).reduce((sum,r)=>sum+r.componentDc,0));
+ expect(previewHelianaTypeHarvest(attempt,rows).suppliesGp).toBe(0);
+ expect(previewHelianaTypeHarvest({...attempt,secondsAfterDeath:61},rows).result.degraded).toBe(true);
+ expect(()=>previewHelianaTypeHarvest({...attempt,orderedMaterialIds:['heliana:dragon:eye']},rows)).toThrow();
+ expect(()=>previewHelianaTypeHarvest({...attempt,orderedMaterialIds:['heliana:essence:frail','heliana:essence:frail']},rows)).toThrow();
  const saved=confirmHelianaTypeHarvest(initial,'test','body',attempt,rows,now);
  expect(saved.campaigns[0].entries.map(r=>r.materialId)).toEqual([attempt.orderedMaterialIds[0]]);
  expect(confirmHelianaTypeHarvest(saved,'test','body',attempt,rows,now)).toBe(saved);
@@ -157,3 +164,15 @@ test('Родственная форма и признаки дают предп�
   }
  }
 })
+
+test('Глаза отсутствуют по описанию, чешуя на части тела требует решения, доспех не доказывает наличие чешуи',async()=>{
+ const {anatomyStatus,profiles}=await import('../src/encyclopedia/anatomyStatus');
+ for(const id of ['hamund-v1-grimlock','hamund-v1-grell','tracker-i6yqoCLhIguB3O6o','tracker-ynRthbaT87srjaQl']){
+  if(profiles[id].type==='aberration')expect(profiles[id].parts['main-eye']).toEqual(['excluded','noEyes']);
+  expect(anatomyStatus({id},{id:'heliana:'+profiles[id].type+':eye'})).toMatchObject({status:'excluded',reason:expect.stringContaining('отсутствие глаз')});
+ }
+ expect(profiles['tracker-tGH3UvnzMuv2GsUI'].parts['pouch-of-scales']).toEqual(['decision','partialScales']);
+ expect(profiles['tracker-39DOFVHuTSu53Sea'].parts['pouch-of-scales']).toEqual(['plausible','scaleFamily']);
+ const drow=species.find(s=>s.aliases[0]==='Drow')!;
+ expect(profiles['match' in drow&&drow.match||drow.id].parts['pouch-of-scales'][0]).toBe('unknown');
+});

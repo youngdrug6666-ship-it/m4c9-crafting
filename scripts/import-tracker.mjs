@@ -210,6 +210,30 @@ try{
   const description=detail?.description??'';
   const has=re=>traits.some(name=>re.test(name));
   const parts=(keys,reason)=>keys.split(' ').forEach(k=>traitPart.set(k,reason));
+  // Blindness alone does not rule out eyes. Require a statement about the donor's anatomy.
+  const eyeless=(t==='aberration'&&(
+    species==='grell'&&/у греллов нет глаз/iu.test(description)&&has(/^Щупальца$/iu)||
+    species==='core spawn crawler'&&/эти безглазые существа/iu.test(description)&&has(/^Укус$/iu)))||
+    (t==='monstrosity'&&species==='star angler'&&/у зв[её]здного удильщика нет глаз/iu.test(description)&&has(/^Свечение$/iu))||
+    (t==='humanoid'&&species==='grimlock'&&/пустые глазницы/iu.test(description)&&has(/^Компенсация слепоты$/iu));
+  if(t==='humanoid'){
+   if(species==='merfolk'&&/свою кожу и чешую/iu.test(description)&&has(/^Амфибия$/iu))parts('skin pouch-of-scales','scaleCoat');
+   if(species==='cyrus belview'&&/половина его лица покрыта чешуйками/iu.test(description))parts('pouch-of-scales','partialScales');
+   if(species==='clovin belview'&&/личико, частично покрытое крокодильей чешуей/iu.test(description))parts('pouch-of-scales','partialScales');
+  }
+  if(t==='fiend'&&(
+    species==='pit fiend'&&/толстая чешуя покрывает его тело/iu.test(description)&&has(/^Укус$/iu)||
+    species==='bearded devil'&&/чешуйчатой кожей/iu.test(description)&&has(/^Борода$/iu)||
+    species==='nergaliid'&&/покрытые чешу[её]й/iu.test(description)&&has(/^Хлесткий язык$/iu)))parts('pouch-of-scales','fiendScales');
+  if(t==='dragon'){
+   const family=/^(?:(?:ancient|adult|young) )?(?:moonstone|amethyst|crystal|emerald|sapphire|topaz|solar|time) dragon(?: wyrmling)?$/.test(species);
+   const great=/^(?:amethyst|crystal|emerald|sapphire|topaz|green|red|black|white|blue) greatwyrm$/.test(species);
+   if((family||great)&&has(/дыхани/iu)&&/чешу(?:я|ей|ёй|ю)/iu.test(description))parts('pouch-of-scales','scaleFamily');
+   if(/^faerie dragon \((?:red|orange|yellow|green|blue|indigo|violet)\)$/.test(species)&&has(/^Цвет возраста$/iu)&&/чешуя волшебного дра/iu.test(description))parts('pouch-of-scales','scaleFamily');
+   if(species==='wyvern'&&has(/^Жало$/iu)&&/две чешуйчатые лапы/iu.test(description))parts('pouch-of-scales','partialScales');
+   if(has(/^(?:Губительное дыхание: )?(?:Холодное дыхание|Дыхание молнии)(?: |$)/iu))parts('breath-sac','breathTrait');
+  }
+  if(t==='monstrosity'&&species==='ceratops'&&has(/^Рога$/iu)&&/покрытой толстой чешуей шкуре/iu.test(description))parts('pouch-of-scales','scaleCoat');
   if(t==='monstrosity'){
    if(species==='drider'&&/гибрид.{0,30}дроу и гигантского паука/iu.test(description)&&has(/^Паучьи лапы/iu))parts('chitin eye','driderForm');
    if(species==='rust monster'&&/растут два перистых усика/iu.test(description))parts('antenna','rustAntenna');
@@ -255,12 +279,14 @@ try{
    let status='unknown',reason='type';
    if(snow){status='excluded';reason='snow'}
    else if(evidence){status='confirmed';reason=evidence.id}
+   else if((key==='eye'||key==='main-eye')&&eyeless){status='excluded';reason='noEyes'}
    else if(disperses||volatile){status='decision';reason=specialBody}
    else if(ghost){status=key==='ethereal-ichor'?'plausible':'excluded';reason='incorporeal'}
    else if(skeletal){
     status=key==='bone'?'plausible':['eye','phial-of-congealed-blood','rancid-fat','undying-flesh','undying-heart'].includes(key)?'excluded':'decision';
     reason='skeletal';
-   }else if(traitPart.has(key)&&!exceptional){status='plausible';reason=traitPart.get(key)}
+   }else if(traitPart.get(key)==='partialScales'){status='decision';reason='partialScales'}
+   else if(traitPart.has(key)&&!exceptional){status='plausible';reason=traitPart.get(key)}
    else if(racial&&['bone','heart','liver','eye','skin','phial-of-blood','brain','pouch-of-teeth'].includes(key)){status='plausible';reason=namedRace?'ancestry':'raceTrait'}
    else if(!group&&tangible&&['skin','eye','bone'].includes(key)){status='plausible';reason='physicalFolk'}
    else if(exceptional&&specialBody!=='abbot'&&(actions.has(key)||group?.yes.has(key))){status='decision';reason='formCheck'}
