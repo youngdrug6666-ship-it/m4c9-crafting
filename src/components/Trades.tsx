@@ -2,7 +2,7 @@ import {artisanTools,backgrounds,backgroundTools,backgroundsFor} from '../player
 import {useEffect,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {loadUnifiedCatalog,type PlayerRecord} from '../player/catalog';
-import {type Tool,type Benefit,tools,trades,purpose,balance,adjust,missing,recipeTime,recipeTool,starterTool,recipeSpecialties,baseSpecialty,combinedPotionEstimate,hasPotionWork,fitsTool} from '../player/trades';
+import {type Tool,type Benefit,tools,trades,purpose,balance,adjust,missing,kibblesCheckTime,recipeTime,recipeTool,starterTool,recipeSpecialties,baseSpecialty,combinedPotionEstimate,hasPotionWork,fitsTool} from '../player/trades';
 const keys=Object.keys(tools) as Tool[];
 const storageKey='m4c9:craft-preferences:1';
 const effects={time:'Время −'+balance.time+'%',cost:'Обычные расходники −'+balance.cost+'%',life:'Срок хранения +'+balance.life+'%',advantage:'Преимущество на проверку маршрута'};
@@ -55,8 +55,9 @@ function OperationBenefit({label,hours,canDiscount}:{label:string;hours?:ReturnT
  return <div><strong>Домашние правила M4C9 · {label}</strong>
  {canDiscount&&<label className="roll-field">Одно преимущество
  <select value={discount?'cost':'time'} onChange={e=>chooseCost(e.target.value==='cost')}>
- <option value="time">{effects.time}</option><option value="cost">{effects.cost}</option></select></label>}
+ <option value="time">{hours?.checks?'Время по книге':effects.time}</option><option value="cost">{effects.cost}</option></select></label>}
  {discount?<><p>Время по книге. Укажите только известную стоимость обычных расходников, без основы, органов и магических компонентов.</p><Estimate benefits={['cost']}/></>:
+ hours?.checks?<p>По книге {hours.original} ч. Минимум без провалов · {hours.checks} × 2 ч = <strong>{hours.total} ч</strong>. Сокращение на {balance.time}% не применяется. Каждая неудачная проверка тоже занимает 2 ч.</p>:
  hours?<p>По книге {hours.original} {hours.unit} → {effects.time} → <strong>{hours.total.toLocaleString('ru-RU')} {hours.unit}</strong>. Проверки и стоимость по книге.</p>:
  <p>Сокращение не рассчитано. Сохраните книжный минимум и все проверки.</p>}
  </div>
@@ -72,9 +73,7 @@ export function TradeNote({recipe,prefs}:{recipe:PlayerRecord;prefs:Settings}){
 export function BaseBenefit({name,checks}:{name:string;checks:number}){
  const prefs=readSettings(),t=baseSpecialty(name);
  if(!prefs.enabled||!t||missing(t,prefs.known).length)return null;
- const minimum=checks*2;
- return <div className="trade-note"><OperationBenefit label={t.name} hours={{original:minimum,total:adjust(minimum,'time',minimum)!,unit:'ч'}} canDiscount={t.benefits.includes('cost')}/>
- Минимум {minimum} ч по проверкам. Нельзя сокращать время ниже этого порога.</div>
+ return <div className="trade-note"><OperationBenefit label={t.name} hours={kibblesCheckTime(checks)} canDiscount={t.benefits.includes('cost')}/></div>
 }
 export function MealBenefit(){
  const prefs=readSettings();

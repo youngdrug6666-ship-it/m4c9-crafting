@@ -30,7 +30,8 @@ test('Доступность, выбор одного эффекта и мини
  expect(adjust(10,'life')).toBe(15);
  expect(adjust(10,'cost')).toBe(9);
  const k=records.find(r=>r.section==='recipes'&&r.source==='kibbles-ru'&&r.name==='Зелье невидимости')!;
- expect(recipeTime(k)).toEqual({original:4,total:3.2,unit:'ч'});
+ expect(adjust(4,'time')).toBe(3.2);
+ expect(recipeTime(k)).toEqual({original:4,total:4,unit:'ч',checks:2});
  expect(recipeTime({...k,blocked:true})).toBeUndefined();
  expect(records.filter(r=>r.enchantmentStock&&recipeTime(r))).toEqual([]);
 });
@@ -169,4 +170,23 @@ test('Предыстории 2014 · ровно одно ремесло, отд�
  for(const tool of Object.keys(tools) as (keyof typeof tools)[])for(const b of backgrounds){
   expect(backgroundsFor(tool).includes(b.name)).toBe(backgroundTools(b,tool).includes(tool));
  }
+});
+
+test('Время специализации не сокращает обязательные проверки Кибблза',async()=>{
+ const {recipeTime,recipeSpecialties,kibblesCheckTime}=await import('../src/player/trades');
+ const {KibblesCraftingRuleSet}=await import('../src/rulesets/bookRules');
+ const engine=new KibblesCraftingRuleSet();
+ const rows=records.filter(r=>r.section==='recipes'&&r.source==='kibbles-ru'&&recipeSpecialties(r).length);
+ expect(rows.length).toBeGreaterThanOrEqual(22);
+ for(const r of rows){
+  const time=recipeTime(r)!;
+  const dc=Number(r.facts!.find(x=>x.label==='Сложность')!.value.split(' ')[1]);
+  const attempt={recipeId:r.id,requiredHours:time.original,checkDc:dc,toolsReady:true,materialsReady:true,specialConditionsReady:true,checkTotals:Array(time.checks!).fill(dc)};
+  expect(engine.evaluate(attempt)).toMatchObject({status:'complete',elapsedHours:time.total});
+  expect(engine.evaluate({...attempt,checkTotals:attempt.checkTotals.slice(1)}).status).toBe('in_progress');
+  expect(engine.evaluate({...attempt,checkTotals:[dc-1,...attempt.checkTotals]}).elapsedHours).toBe(time.total+2);
+  expect(recipeTime({...r,facts:r.facts!.filter(x=>x.label!=='Успешные проверки')})).toBeUndefined();
+  expect(recipeTime({...r,facts:r.facts!.map(f=>f.label==='Успешные проверки'?{...f,value:'300'}:f)})).toBeUndefined();
+ }
+ for(const x of [0,-1,1.5,NaN])expect(kibblesCheckTime(x)).toBeUndefined();
 });

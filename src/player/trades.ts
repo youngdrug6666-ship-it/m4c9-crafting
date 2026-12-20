@@ -41,14 +41,26 @@ export function recipeTool(r:PlayerRecord):Tool|undefined{
  if(!label)return;
  return ({'алхимик':'alchemist','инструменты алхимика':'alchemist','кожевник':'leather','кузнец':'smith','жестянщик':'tinker'} as Record<string,Tool>)[label];
 }
+// A discount cannot eliminate a required success or shorten a two-hour check.
+export function kibblesCheckTime(checks:number){
+ if(!Number.isSafeInteger(checks)||checks<1)return;
+ const original=checks*2;
+ if(!Number.isSafeInteger(original))return;
+ return {original,total:original,unit:'ч',checks};
+}
 export function recipeTime(r:PlayerRecord){
  if(r.baseFormulas||!recipeSpecialties(r).length)return;
  const time=r.facts?.find(f=>['Время','Базовое время изготовления'].includes(f.label))?.value.match(/^([0-9.,]+) (ч|раб\. нед\.)$/);
  if(!time)return;
  const original=Number(time[1].replace(',','.'));
- const total=adjust(original,'time',r.source==='kibbles-ru'?2:0);
+ if(r.source==='kibbles-ru'){
+  const count=r.facts?.find(f=>f.label==='Успешные проверки')?.value.match(/^(\d+)(?: · за один сеанс)?$/);
+  const duration=count&&kibblesCheckTime(Number(count[1]));
+  return duration&&time[2]==='ч'&&duration.original===original?duration:undefined;
+ }
+ const total=adjust(original,'time');
  if(!total||total===original)return;
- return {original,total,unit:time[2]};
+ return {original,total,unit:time[2],checks:undefined};
 }
 
 const alchemyStarts=new Set(['f4cbd73a43b8','0eb5f8f8c42c','fbb0c7f6b7f5'].map(id=>'kibbles-alchemy-'+id));

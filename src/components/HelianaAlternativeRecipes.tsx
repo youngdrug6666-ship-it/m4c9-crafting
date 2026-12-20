@@ -1,3 +1,4 @@
+import type {PlayerRecord} from '../player/catalog';
 import { matches } from '../player/itemMatches';
 import {availableHelianaRecipeText as loadHelianaRecipeText,availableV2Recipes as listV2Recipes,availableV3Recipes as loadV3Recipes} from '../publicData/library';
 import { privateTable } from "../privateRuntime/tables";
@@ -29,7 +30,11 @@ const recipeFamilies = {
 const prayerNecklaceId = 'kibbles-enchanting-0f9282e1fc21';
 
 
-export function LinkToHelianaRecipe({ system, recipeId }: { system: System; recipeId: string }) {
+function destination(catalog:readonly PlayerRecord[]|undefined,id:string,workshop:string){
+ return catalog?.some(r=>r.section==='recipes'&&r.id===id)?'/recipes?entry='+encodeURIComponent(id):workshop;
+}
+
+export function LinkToHelianaRecipe({ system, recipeId, catalog }: { system: System; recipeId: string; catalog?:readonly PlayerRecord[] }) {
   const helianaId = Object.keys(matches).find(id => matches[id]?.[system]?.includes(recipeId));
   const family = system === 'kibbles' && Object.entries(recipeFamilies).find(([id]) => id === recipeId)?.[1];
   const [recipes, setRecipes] = useState<HelianaRecipeRecord[]>([]);
@@ -43,15 +48,15 @@ export function LinkToHelianaRecipe({ system, recipeId }: { system: System; reci
   }, [family, helianaId]);
   const visible = recipes.filter(recipe => recipe.id === helianaId || (family && family.includes(recipe.id)));
   if (!visible.length) return null;
-  return <div>
-    {family && <p>{recipeId === prayerNecklaceId ? 'Бусины для сборки ожерелья по правилам Heliana' : 'Отдельные разновидности в Heliana'}</p>}
-    {visible.map(recipe => <p key={recipe.id}><Link to={`/workshop?${new URLSearchParams({ helianaRecipe: recipe.id })}`}>
-      Heliana · {helianaDisplayName(recipe)} · {recipe.name} · PDF {recipe.pdfPage}
+  return <div className="related-formulas">
+    <strong>{family ? recipeId === prayerNecklaceId ? 'Бусины для сборки ожерелья по правилам Хелианы' : 'Отдельные разновидности у Хелианы' : 'Другой способ изготовления'}</strong>
+    {visible.map(recipe => <p key={recipe.id}><Link className="text-link" to={destination(catalog,recipe.id,`/workshop?${new URLSearchParams({ helianaRecipe: recipe.id })}`)}>
+      Хелиана · {helianaDisplayName(recipe)}
     </Link></p>)}
   </div>;
 }
 
-export default function HelianaAlternativeRecipes({ recipeId }: { recipeId: string }) {
+export default function HelianaAlternativeRecipes({ recipeId, catalog }: { recipeId: string; catalog?:readonly PlayerRecord[] }) {
   const family = Object.entries(recipeFamilies).find(([, ids]) => ids.includes(recipeId))?.[0];
   const [links, setLinks] = useState<{ id: string; title: string; to: string }[]>([]);
   const [readFailed, setReadFailed] = useState(false);
@@ -63,7 +68,7 @@ export default function HelianaAlternativeRecipes({ recipeId }: { recipeId: stri
       const records = await source.load();
       return records.filter(record => ids.includes(record.id)).map(record => ({
         id: record.id,
-        title: `${source.label} · ${record.name} · PDF ${'pdfPage' in record ? record.pdfPage : record.page}`,
+        title: `${source.label} · ${record.name}`,
         to: `/workshop?${new URLSearchParams({ craftSystem: system, [source.query]: record.id })}`,
       }));
     })).then(results => {
@@ -83,7 +88,7 @@ export default function HelianaAlternativeRecipes({ recipeId }: { recipeId: stri
     {recipeId === 'iron-flask' && <p>Рецепт Кибблза создаёт пустую флягу.</p>}
     {recipeId === 'bag-of-tricks-any' && <p>Оба рецепта относятся к семейству «Сумка фокусов». Рецепт Кибблза не задаёт цвет.</p>}
     {recipeId === 'philter-of-love' && <p>В Хамунде III этот вариант применяется по решению мастера.</p>}
-    {links.length > 0 && <ul>{links.map(link => <li key={link.id}><Link to={link.to}>{link.title}</Link></li>)}</ul>}
+    {links.length > 0 && <ul>{links.map(link => <li key={link.id}><Link className="text-link" to={destination(catalog,link.id,link.to)}>{link.title}</Link></li>)}</ul>}
     {readFailed && <p role="status">Часть личных каталогов не удалось прочитать.</p>}
   </div>;
 }
