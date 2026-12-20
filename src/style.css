@@ -402,3 +402,24 @@ label.roll-field{max-width:none;width:100%}.catalog-toolbar input,.catalog-toolb
 .shell .page .harvest-guide .steps details summary{padding:0}
 .shell .page .harvest-guide .anatomy-options>p{margin:.25rem 0;grid-column:1/-1;color:#c6c0b4}
 .shell .page .harvest-guide .reference-loot{margin:0;padding:0}
+
+.guide-price{font-size:.84rem;color:#dbbf87;white-space:nowrap}
+.hazard-label{color:#ffa98e}
+.shell .page .harvest-guide .anatomy-options .part-guide{gap:.15rem .65rem;padding:.45rem 0}
+.shell .page .part-guide>details,.shell .page .part-guide>details>summary{margin:0;padding:0;line-height:1.55}
+.shell .page .part-guide>details>summary{color:#c1b29d;font-weight:400}
+.shell .page .part-guide .recipe-names{gap:.1rem .7rem;line-height:1.35}
+.shell .page .part-guide .recipe-names button{font-size:.87rem;font-weight:500;line-height:1.45}
+.yield-guide>strong small{display:block;color:#dbbf87}
+@media(min-width:801px){.shell .page .anatomy-options .part-guide{grid-template-columns:minmax(0,1.3fr) minmax(0,1.6fr) auto}}
+
+.shell .page .harvest-guide .check-formula{margin:.25rem 0 .4rem;line-height:1.42}
+.shell .page .check-hint .reference-title-help{font:inherit;font-weight:600;cursor:help;color:#ebcc91;text-decoration:underline dotted #907853;text-underline-offset:.2rem;border:0;background:none;text-align:left;padding:.15rem 0}
+
+.shell .page .harvest-guide .check-hint button.reference-title-help{min-height:0;line-height:1.55}
+.shell .page .harvest-guide .steps{margin:.35rem 0}
+.shell .page .harvest-guide .steps strong{margin:0}
+.shell .page .book-channel>details>summary{padding-block:.35rem}
+.shell .page .book-channel>.panel.stack{padding-block:.45rem;gap:.45rem}
+.shell .page .book-channel>.panel.stack>p{margin:0}
+@media(pointer:coarse){.shell .page .harvest-guide .check-hint button.reference-title-help{min-height:32px}}

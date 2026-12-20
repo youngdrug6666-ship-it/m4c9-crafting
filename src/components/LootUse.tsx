@@ -33,8 +33,11 @@ export default function LootUse({m,rows,only='both'}:{m:PlayerRecord;rows:readon
  useEffect(()=>{if(active){dialog.current?.showModal();dialog.current?.scrollTo(0,0)}},[active]);
  const recipes=recipesFor(rows,m.source+'|'+m.id);
  const props=findMaterialProperties(m.id);
- const use=props?.independentUses[0]??props?.summary??m.componentGuide?.summary;
- const value=[m.harvest?.price??referenceMaterialPrice(m.id)??m.marketSource?.price,m.harvest?.weight].filter(Boolean).join(' · ');
+ const guide=m.componentGuide;
+ const use=props?.independentUses[0]??props?.summary??(guide?.trade?guide.purpose:guide?.summary);
+ const price=guide?.trade;
+ const quote=price&&`За единицу без расходников: продать за ${price.ordinary.sell} зм, купить за ${price.ordinary.buy} зм. С расходниками: продать за ${price.supplied.sell} зм, купить за ${price.supplied.buy} зм. На начатую единицу нужно расходников на ${price.supplies} зм. Цены до поправок спроса и торга.`;
+ const value=quote??[m.harvest?.price??referenceMaterialPrice(m.id)??m.marketSource?.price,m.harvest?.weight].filter(Boolean).join(' · ');
  function link(r:PlayerRecord){
   return <ReferenceTooltip key={r.id} titleButton label={r.name} onActivate={()=>show(r)}>{()=>[catalogPreview(r,rows,x=>x),r===m?value:null].filter(Boolean).join('\n')}</ReferenceTooltip>
  }
@@ -42,7 +45,7 @@ export default function LootUse({m,rows,only='both'}:{m:PlayerRecord;rows:readon
  {only!=='label'&&<div className="loot-use">
  {use&&<span>{playerText(use).split(/(?<=[.!?])\s/)[0]}</span>}
  {recipes.length>0&&<div className="recipe-names">{recipes.map(link)}</div>}
- {!use&&!recipes.length&&<small>Применение не указано</small>}
+ {!use&&!recipes.length&&<small>Отдельное применение не указано</small>}
  </div>}
  {active&&createPortal(<dialog ref={dialog} className="loot-sheet" aria-label={active.name} onClose={()=>show(undefined)} onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}>
  <div><header><strong>{active===m?active.name:'Свойства и рецепт'}</strong><button className="quiet-button" onClick={()=>dialog.current?.close()}>Закрыть</button></header>

@@ -1,3 +1,13 @@
+import {helianaTradeValue} from '../rulesets/helianaTrade';
+import {helianaHarvestSuppliesGp} from '../rulesets/helianaHarvesting';
+
+export function unitTrade(dc:number,tier?:Exclude<Parameters<typeof helianaTradeValue>[0],number>){
+ if(!Number.isSafeInteger(dc)||dc<=0||(!tier&&![5,10,15,20,25].includes(dc)))return;
+ const ordinary=helianaTradeValue(tier??dc,false);
+ const supplied=helianaTradeValue(tier??dc,true);
+ const supplies=helianaHarvestSuppliesGp([{componentDc:dc,started:true}]);
+ return {ordinary,supplied,supplies};
+}
 import {helianaHarvestSkills,helianaAllowsSpellcastingHarvest} from '../rulesets/helianaHarvesting';
 import {helianaElementalHarvestHazard} from '../rulesets/helianaHarvestHazards';
 import {helianaEdibleKind} from '../rulesets/helianaCooking';
@@ -7,6 +17,8 @@ import type {parseHelianaTypeHarvest} from '../private/helianaHarvestCatalog';
 
 type Component = ReturnType<typeof parseHelianaTypeHarvest>[number];
 export interface ComponentGuide {
+  trade?:ReturnType<typeof unitTrade>;
+  purpose?:string;
   summary: string;
   hazard?: string;
   terrain?: string[];
@@ -39,6 +51,8 @@ export function helianaComponentGuide(row:Component):ComponentGuide {
     :row.marker==='**'?'В этой книге используется только для предметов из частей чудовищ.':'В таблице не отмечен как пищевой ингредиент.';
   const casting=helianaAllowsSpellcastingHarvest(row.creatureType)?' При извлечении вместо Ловкости можно использовать базовую характеристику заклинаний.':'';
   return {
+    trade:unitTrade(row.componentDc),
+    purpose:food?'Кулинария · '+ingredientLabels[food]:row.marker==='**'?'Для предметов из частей чудовищ':undefined,
     summary:`Тип донора — ${helianaCreatureTypeLabel(row.creatureType)}. Оценка — Интеллект (${skill}), извлечение — Ловкость (${skill}).${casting} За каждую выбранную единицу прибавьте ${row.componentDc} к накопительной СЛ. ${uses}`,
     hazard:hazard(row),
     pages:[89,90,91,92,93,98,row.pdfPage,...(row.volatile?[95]:[])],

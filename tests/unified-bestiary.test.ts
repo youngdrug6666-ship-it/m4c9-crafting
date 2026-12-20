@@ -129,3 +129,20 @@ test('Ведомость применимости разделки исполь�
  expect(audit.filter(r=>r.other&&r.cr===null)).toEqual([]);
  expect(audit.filter(r=>r.basic&&!r.size)).toEqual([]);
 },30000);
+
+test('Родственная форма и признаки дают предположение без права на автоматическую добычу',async()=>{
+ const {profiles}=await import('../src/encyclopedia/anatomyStatus');
+ for(const [name,part,reason] of [['King Hekaton','bone','namedGiant'],['Giant Rocktopus','beak','rockOctopus'],['Elephant','flesh','tuskedMammal'],['Giant Frog','bone','amphibianBite']]){
+  const row=species.find(c=>c.aliases[0]===name)!;
+  const profile=profiles[row.match??row.id];
+  expect(profile.parts[part]).toEqual(['plausible',reason]);
+ }
+ for(const profile of Object.values(profiles)){
+  for(const [status,reason] of Object.values(profile.parts)){
+   if(['eyeRays','namedGiant','tuskedMammal','trollForm','crustacean','amphibianBite','mammalRelative','rockOctopus','reptileBite','cattle','fomorianForm'].includes(reason)){
+    expect(status).toBe('plausible');
+    expect(['skeletal','incorporeal','disperses','volatile','snow']).not.toContain(profile.body);
+   }
+  }
+ }
+})

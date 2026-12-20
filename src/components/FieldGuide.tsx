@@ -1,3 +1,4 @@
+import ReferenceTooltip from './ReferenceTooltip';
 import {createContext,useContext,useState,type ReactNode} from 'react';
 import {helianaCheckLabel} from '../data/helianaLabels';
 import {helianaHarvestProcedure} from '../rulesets/helianaHarvesting';
@@ -21,21 +22,21 @@ export function Recommend({id,individual,hunt,heliana,essence,kibbles,children,h
  return <><div className="book-nav" role="group" aria-label="Способ добычи">
  {available.map(name=><button type="button" className="book-switch" aria-pressed={!compare&&name===current} key={name} onClick={()=>{choose(name);toggle(false)}}>{name}{name===pick?' ★':''}</button>)}
  {available.length>1&&<button type="button" className="book-switch" aria-pressed={compare} onClick={()=>toggle(!compare)}>Сравнить</button>}</div>
- <details className="recommend"><summary>{pick?'Почему '+pick+'? · Выбор системы':'Нет уверенного способа добычи · проверьте наличие тела и параметры'}</summary>
- <p>{pick&&pick+' — '+reasons[order.indexOf(pick)]+'. '}Порядок подсказок M4C9 можно менять. Это не правило книг и не разрешение на повторный сбор. Сначала подтвердите сохранность останков.</p>
+ <details className="recommend"><summary>{pick?'Рекомендация · '+pick:'Нет уверенного способа добычи · проверьте наличие тела и параметры'}</summary>
+ <p>{!hasTable&&'Отдельной таблицы Хамунда в карточке нет. '}{pick&&pick+' — '+reasons[order.indexOf(pick)]+'. '}Порядок подсказок M4C9 можно менять. Это не правило книг и не разрешение на повторный сбор. Сначала подтвердите сохранность останков.</p>
  <select aria-label="Приоритет систем" value={priority} onChange={e=>{set(+e.target.value);choose('');try{localStorage.setItem('m4c9:priority',e.target.value)}catch{}}}>{orders.map((o,i)=><option value={i} key={i}>{o.join(' → ')}</option>)}</select></details><Active.Provider value={compare?available:[current]}>{children}</Active.Provider></>
 }
 export function CheckHelp({ability,skill}:{ability:string;skill:string}){
  const text='к20 + модификатор указанной характеристики + бонус мастерства при владении. Пример: 12 + 3 + 2 = 17. Не прибавляйте обычную характеристику навыка второй раз. Компетентность удваивает только бонус мастерства. При преимуществе берите больший из двух к20, при помехе — меньший. Вместе они отменяются.';
- return <details className="check-hint"><summary title={text}>{ability} ({skill})</summary><p>{text}</p></details>
+ return <span className="check-hint"><ReferenceTooltip titleButton label={ability+' ('+skill+')'}>{text}</ReferenceTooltip></span>
 }
 export function HelianaGuide({type,size}:{type:Parameters<typeof helianaHarvestProcedure>[0];size:Parameters<typeof helianaHarvestProcedure>[1]}){
  const p=helianaHarvestProcedure(type,size,false);
  const skill=helianaCheckLabel(p.assessment.skill);
- return <><div className="steps"><div>① Оценить<CheckHelp ability="Интеллект" skill={skill}/></div>
+ return <><p className="check-formula">Каждый бросок · к20 + модификатор + бонус мастерства при владении навыком.</p><div className="steps"><div>① Оценить<CheckHelp ability="Интеллект" skill={skill}/></div>
  <div>② Извлечь<CheckHelp ability="Ловкость" skill={skill}/>{p.carving.allowsSpellcastingAbility&&<small>Можно использовать заклинательную характеристику.</small>}</div>
  <div>③ Сложить итоги<strong title="18 + 17 = 35. Если предыдущая часть стоит 10, то для следующей со СЛ 30 нужно уже 40.">18 + 17 = 35</strong></div></div>
- <p>{p.minutes} мин · В одиночку обе проверки с помехой. Начните с главного. Складывайте сложности частей по порядку до суммы бросков.</p>
+ <p>{p.minutes} мин · В одиночку обе проверки с помехой. Сначала берите важные части. Сумма проверок должна покрыть сумму их сложностей.</p>
  <details><summary>Частичный успех и помощь</summary><p>Например, при СЛ 5, 5 и 30 пороги равны 5, 10 и 40. Суммы 35 хватит только на первые две части. Помощников по размеру тела — до {p.helpers}. Владеющий навыком добавляет бонус мастерства, остальные — половину с округлением вниз. Начните не позднее минуты после гибели (24 часа при связанной душе). Если опоздать или прервать процесс, компоненты испортятся.</p></details></>
 }
 export function KibblesGuide(){

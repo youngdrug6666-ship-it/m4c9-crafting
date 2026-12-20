@@ -8,7 +8,7 @@ import {kibblesGatherGuide} from '../encyclopedia/kibblesMaterialSources';
 import {pricedComponentGuide,magicMaterialInfo,productionGuide,requirementGuide} from '../encyclopedia/kibblesValuation';
 import {basicYieldGuide,specialCoverGuide} from '../encyclopedia/kibblesBasicGuide';
 import {resourceGuide,huntGuide,broodGuide} from '../encyclopedia/helianaHuntGuide';
-import {helianaComponentGuide,type ComponentGuide} from '../encyclopedia/helianaComponentGuide';
+import {helianaComponentGuide,unitTrade,type ComponentGuide} from '../encyclopedia/helianaComponentGuide';
 import {creatureContext, type CreatureContext} from '../encyclopedia/creatureContext';
 import {corpseFlowerMuskId,ironCobraVenomId} from '../rulesets/hamundVol3';
 import {v3DruidHeartKind} from '../rulesets/hamundV3Druid';
@@ -206,7 +206,7 @@ export async function loadPlayerCatalog(): Promise<{ records: PlayerRecord[]; er
     add({id:'heliana:essence:'+tier.tier, section:'materials', name:helianaEssenceLabel(tier.tier),
       aliases:tier.tier+' essence', kind:'Эссенция', unit:'шт.', source:'heliana-en-v2', rarity:tier.rarity,
       facts:[{label:'Показатель опасности',value:range},{label:'Сложность компонента',value:'СЛ '+tier.componentDc}],
-      componentGuide:{pages:[98],summary:`Эта эссенция доступна при ПО ${range}. У существа только одна эссенция. Заменять её более слабой нельзя. Если активирована мифическая черта с повышенным ПО, используйте его. Для ремесла важна редкость эссенции, а не вид донора.`},
+      componentGuide:{trade:unitTrade(tier.componentDc,tier.tier),pages:[98],summary:`Эта эссенция доступна при ПО ${range}. У существа только одна эссенция. Заменять её более слабой нельзя. Если активирована мифическая черта с повышенным ПО, используйте его. Для ремесла важна редкость эссенции, а не вид донора.`},
       action:'/harvest?source=heliana&helianaCr='+tier.minimumCr+'&helianaEssence='+tier.tier});
   }
   for(const [hunt,table] of Object.entries(helianaSpecialHunts))for(const [variantId,v] of Object.entries(helianaSpecialHuntVariants[hunt as keyof typeof helianaSpecialHunts]))add({id:`${hunt}:${variantId}`,section:'monsters',name:`${table.name} · ${v.label}`,aliases:helianaHuntEnglish[hunt as keyof typeof helianaHuntEnglish],source:'heliana-en-v2',kind:helianaCreatureTypeLabel(helianaSpecialHuntTypes[hunt as keyof typeof helianaSpecialHunts]),creatureType:helianaSpecialHuntTypes[hunt as keyof typeof helianaSpecialHunts],size:v.size,challenge:String(v.cr),action:`/harvest?helianaHunt=${hunt}&helianaVariant=${variantId}`});

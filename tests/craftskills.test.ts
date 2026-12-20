@@ -62,3 +62,21 @@ test('Стартовые знания ограничены конкретным�
  }
  console.log('starter-count',options.length,'linked',records.filter(r=>recipeSpecialties(r).length).length)
 })
+
+test('Хелиана · стоимость частей и эссенций учитывает вид добычи, без подстановки неизвестных СЛ',async()=>{
+ const {unitTrade}=await import('../src/encyclopedia/helianaComponentGuide');
+ const {helianaTradeValue}=await import('../src/rulesets/helianaTrade');
+ expect(unitTrade(7)).toBeUndefined();
+ expect(unitTrade(10)).toEqual({ordinary:{sell:20,buy:40},supplied:{sell:30,buy:60},supplies:10});
+ const parts=records.filter(r=>r.section==='materials'&&r.source==='heliana-en-v2'&&r.creatureType);
+ expect(parts.length).toBeGreaterThan(100);
+ for(const p of parts){
+  const dc=Number(p.facts![0].value.split(' ')[1]);
+  expect(p.componentGuide?.trade?.ordinary).toEqual(helianaTradeValue(dc,false));
+  expect(p.componentGuide?.trade?.supplies).toBe(dc);
+ }
+ const essences=records.filter(r=>r.section==='materials'&&r.id.startsWith('heliana:essence:'));
+ expect(essences).toHaveLength(5);
+ expect(essences.find(r=>r.id.endsWith(':frail'))?.componentGuide?.trade?.supplied).toEqual(helianaTradeValue('frail',true));
+ expect(records.some(r=>r.source!=='heliana-en-v2'&&r.componentGuide?.trade)).toBe(false);
+})

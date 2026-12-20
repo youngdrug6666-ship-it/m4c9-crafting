@@ -1,3 +1,4 @@
+import {referenceMaterialPrice} from '../encyclopedia/materials';
 import LootUse from './LootUse';
 import type {PlayerRecord} from '../player/catalog';
 
@@ -13,5 +14,6 @@ export function rollRanges(at:(roll:number)=>Drop|null|undefined){
 }
 export default function HarvestYields({records,id,name,label}:{records:PlayerRecord[];id:string;name:string;label:string}){
  const part=records.find(r=>r.id===id&&r.section==='materials'&&r.source==='kibbles-ru');
- return <div className="yield-guide"><strong>{label}</strong>{part?<LootUse m={part} rows={records}/>:name}</div>
+ const price=part&&(part.harvest?.price??referenceMaterialPrice(part.id)??part.marketSource?.price);
+ return <div className="yield-guide"><strong>{label}{price&&<small>Цена · {price}</small>}</strong>{part?<LootUse m={part} rows={records}/>:name}</div>
 }

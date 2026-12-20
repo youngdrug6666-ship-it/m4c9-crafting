@@ -1,3 +1,4 @@
+import {unitTrade} from '../encyclopedia/helianaComponentGuide';
 import {Channel,Recommend,HelianaGuide,KibblesGuide} from '../components/FieldGuide';
 import { baseName } from '../player/displayNames';
 import {profiles} from '../encyclopedia/anatomyStatus';
@@ -346,7 +347,7 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
       {entry.essences?.map(essence => <Link className="ref-link" key={essence.id} to={'/materials?entry='+encodeURIComponent(essence.id)}>{essence.name} · условия добычи</Link>)}
     </section>}
     {entry.tracker&&<p className="original-name">{[entry.tracker.book,entry.tracker.edition,entry.tracker.detail].filter(Boolean).join(' · ')}</p>}
-    {entry.source==='tracker'&&<p>Отдельной таблицы Хамунда нет в карточке.{!creatureType?' Тип существа требует уточнения мастером.':''}</p>}
+    {entry.source==='tracker'&&!creatureType&&<p>Уточните тип существа у мастера.</p>}
     {profiles[entry.id]?.body==='disperses'&&<p className="essence-note">При гибели тело распадается. Проверьте снаряжение и возможность собрать магические следы.</p>}
     {profiles[entry.id]?.body==='volatile'&&<p className="essence-note">Предсмертный взрыв · сначала установите, какие части уцелели.</p>}
     {profiles[entry.id]?.body==='abbot'&&<p className="essence-note">Аббат — дэва. После смерти возвращается в истинную форму. Сначала определите, осталась ли туша на этом плане.</p>}
@@ -373,11 +374,11 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
     </Channel>}
 
       {helianaHarvest&&<Channel name="Хелиана">
-        <h2>Хелиана · оценка + извлечение{essence?' · '+helianaEssenceLabel(essence.tier):''}</h2>
+        <h2 className="individual-label">Хелиана · оценка и извлечение</h2>
       {creatureType&&creatureSize&&<HelianaGuide type={creatureType} size={creatureSize}/> }
       {essence&&<div className="essence-note"><Link className="ref-link"  to={'/materials?entry=' + encodeURIComponent('heliana:essence:' + essence.tier)}>
-        {helianaEssenceLabel(essence.tier)} · {helianaRarityLabel(essence.rarity)} · СЛ {essence.componentDc}
-      </Link><p>Эссенция нужна для зачарования обычной основы. Выберите её в очереди один раз, если состояние тела позволяет сбор. СЛ прибавится к предыдущим частям.</p>
+        {helianaEssenceLabel(essence.tier)} · {helianaRarityLabel(essence.rarity)} · СЛ {essence.componentDc} · 1 шт.
+      </Link> Продажа без расходников / с ними · {unitTrade(essence.componentDc,essence.tier)?.ordinary.sell} / {unitTrade(essence.componentDc,essence.tier)?.supplied.sell} зм<p>Эссенция нужна для зачарования обычной основы. Выберите её в очереди один раз, если состояние тела позволяет сбор. СЛ прибавится к предыдущим частям.</p>
       <details><summary>Уровни эссенций и зачарование</summary>
       {essenceTiers.map(t=><p key={t.tier}>ПО от {t.minimumCr} · {helianaEssenceLabel(t.tier)} · {helianaRarityLabel(t.rarity)} · СЛ {t.componentDc}</p>)}
       <p>Подготовьте основу, компоненты по рецепту и эссенцию нужного уровня. Время, инструменты и проверку определяет выбранный вариант зачарования.</p></details></div>}

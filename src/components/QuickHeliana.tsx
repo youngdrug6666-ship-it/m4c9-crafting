@@ -1,3 +1,4 @@
+import {helianaHarvestSuppliesGp} from '../rulesets/helianaHarvesting';
 import {useRef} from 'react';
 import CheckRoll from './CheckRoll';
 import {lootRow} from '../player/lootText';
@@ -114,6 +115,7 @@ function Calculator({selectPart,donor,records,type,size,challenge,rows}:Props&{r
   <button type="button" className="quiet-button" disabled={!i} aria-label="Поднять выше" onClick={()=>{reset();const next=[...plan];[next[i-1],next[i]]=[next[i],next[i-1]];setPlan(next)}}>↑</button>
   <button type="button" className="quiet-button" aria-label={'Убрать '+(i+1)} onClick={()=>{reset();setPlan(plan.filter((_,j)=>i!==j))}}>×</button></div></div>;
  })}
+ {!!parts.length&&<small>Если применять расходники и начать все части, потребуется {helianaHarvestSuppliesGp(parts.map(p=>({componentDc:p.componentDc,started:true})))} зм. Быстрый расчёт ничего не списывает.</small>}
  <label><input type="checkbox" checked={solo} onChange={e=>setSolo(e.target.checked)}/> Один персонаж выполняет обе проверки</label>
  {solo&&<p>Обе проверки с помехой. Введите уже рассчитанные итоги.</p>}
  <label>Оценка · Интеллект<input type="number" name="assessment" required/></label><CheckRoll key={"assess"+solo} defaultDisadvantage={solo} onRoll={n=>applyRoll('assessment',n)}/>

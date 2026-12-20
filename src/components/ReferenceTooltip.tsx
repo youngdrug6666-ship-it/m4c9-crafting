@@ -63,6 +63,6 @@ export default function ReferenceTooltip({label,children,card=false,titleButton=
   onPointerEnter={event=>{if(event.pointerType==='mouse')setOpen(true);}}
   onPointerLeave={event=>{if(!card&&event.pointerType==='mouse'&&document.activeElement!==anchor.current)setOpen(false);}}
   onClick={()=>{setOpen(!onActivate);onActivate?.()}}>{titleButton&&label}{!onActivate&&<Info size={14} aria-hidden="true"/>}</button>}
-  {open&&createPortal(<span id={id} role="tooltip" ref={tip} className={card||titleButton||linkAnchor?'reference-tooltip catalog-tip':'reference-tooltip'} style={position}>{typeof children==='function'?children():children}</span>,document.body)}
+  {open&&createPortal(<span id={id} role="tooltip" ref={tip} className={card||titleButton||linkAnchor?'reference-tooltip catalog-tip':'reference-tooltip'} style={position}>{typeof children==='function'?children():children}</span>,anchor.current?.closest('dialog[open]')??document.body)}
  </>;
 }

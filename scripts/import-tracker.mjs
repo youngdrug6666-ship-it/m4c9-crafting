@@ -208,6 +208,25 @@ try{
   if(t==='dragon'&&has(/^(?:Укус|Когти)$/iu)&&has(/дыхани/iu)&&
      /^(?:(?:ancient|adult|young) (?:moonstone|amethyst|crystal|emerald|sapphire|topaz|deep) dragon|(?:moonstone|amethyst|crystal|emerald|sapphire|topaz|deep) dragon wyrmling)$/.test(species))
      parts('bone eye pouch-of-teeth','gemDragon');
+  // The text must describe the donor, not a nearby target, a trophy or a summoned creature.
+  if(t==='giant'&&!exceptional){
+   const relative=description.match(/^[^.!?\n]{1,48}\s+[—–-]\s+(?:это\s+)?(штормовой|каменный|огненный|ледяной|облачный|холмовой) великан(?:ша)?(?:\s|[.,])/iu);
+   if(relative&&has(/^(?:Камень|Удар молнии|Двуручный меч|Двуручный топор|Двуручный молот|Оглушающий топот)$/iu))parts('bone flesh skin','namedGiant');
+   if(/^(?:ice|venom|five-armed|blinded) troll$/.test(species)&&has(/^Регенерация$/iu)&&has(/^Укус$/iu))parts('flesh skin tooth','trollForm');
+   if(/^fomorian(?: |$)/.test(species)&&has(/^(?:Проклятие дурного глаза|Дурной глаз|Злой глаз)$/iu)&&has(/^(?:Палица|Дубина|Большая дубина)$/iu))parts('skin flesh bone','fomorianForm');
+  }
+  if(t==='beast'&&!exceptional){
+   if(/^(?:frog|toad)$/.test(species)&&has(/^Амфибия$/iu)&&has(/^Укус$/iu))parts('eye bone flesh','amphibianBite');
+   if(/^(?:elephant|mammoth|walrus)$/.test(species)&&has(/^Бивни$/iu))parts('eye bone flesh','tuskedMammal');
+   if(/^(?:deep rothé|rothé)$/.test(species)&&has(/^Рога$/iu)&&/рогатый скот/iu.test(description))parts('eye bone flesh pelt','cattle');
+   if(/^(?:hulking crab|crayfish|huge giant crab)$/.test(species)&&has(/^Клешн(?:я|и)$/iu)&&has(/^Амфибия$/iu))parts('eye antenna chitin','crustacean');
+   if(species==='rocktopus'&&/существо [–—-] гигантский осьминог/iu.test(description)&&has(/^Щупальца$/iu))parts('eye beak flesh','rockOctopus');
+   if(/^(?:flying monkey|monkey|space hamster|alpaca|awakened white moose|huge polar bear)$/.test(species)&&has(/^(?:Укус|Когти|Копыта|Таран|Удар кулаком)$/iu))parts('eye flesh bone pelt','mammalRelative');
+   if(/^(?:snapping turtle|young horizonback tortoise|riding lizard|elder giant lizard|subterranean lizard|flying snake|jaculi)$/.test(species)&&has(/^Укус$/iu))parts('eye flesh bone','reptileBite');
+   if(/^(?:ice spider|ice spider queen|flying spider)$/.test(species)&&has(/^Паучьи лапы/iu)&&has(/^Паутина$/iu))parts('eye chitin','spiderBody');
+  }
+  if(t==='aberration'&&!exceptional&&/^(?:beholder|death kiss|gauth|spectator|eyedrake|gazer)$/.test(species)
+    &&has(/^(?:Луч из глаза|Лучи из глаз|Антимагический конус|Глазные лучи|Луч из глаз)/iu))parts('eye','eyeRays');
   const racial=t==='humanoid'&&!exceptional&&(namedRace||raceTrait);
   const profile={type:t,body:specialBody??group?.key??(racial?'ancestry':tangible?'physicalFolk':undefined)??(ghost?'incorporeal':skeletal?'skeletal':!t?'unknown':t),parts:{}};
   for(const component of tables[t]??[]){
