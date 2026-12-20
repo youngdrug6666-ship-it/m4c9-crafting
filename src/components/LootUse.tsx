@@ -1,3 +1,4 @@
+import {anatomyLabels,type anatomyStatus} from '../encyclopedia/anatomyStatus';
 import {useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {Link} from 'react-router-dom';
@@ -27,7 +28,7 @@ function recipesFor(rows:readonly PlayerRecord[],id:string){
  }
  return index.get(id)??[];
 }
-export default function LootUse({m,rows,only='both'}:{m:PlayerRecord;rows:readonly PlayerRecord[];only?:'label'|'uses'|'both'}){
+export default function LootUse({m,rows,only='both',anatomy}:{anatomy?:ReturnType<typeof anatomyStatus>;m:PlayerRecord;rows:readonly PlayerRecord[];only?:'label'|'uses'|'both'}){
  const [active,show]=useState<PlayerRecord>();
  const dialog=useRef<HTMLDialogElement>(null);
  useEffect(()=>{if(active){dialog.current?.showModal();dialog.current?.scrollTo(0,0)}},[active]);
@@ -38,8 +39,20 @@ export default function LootUse({m,rows,only='both'}:{m:PlayerRecord;rows:readon
  const price=guide?.trade;
  const quote=price&&`За единицу без расходников: продать за ${price.ordinary.sell} зм, купить за ${price.ordinary.buy} зм. С расходниками: продать за ${price.supplied.sell} зм, купить за ${price.supplied.buy} зм. На начатую единицу нужно расходников на ${price.supplies} зм. Цены до поправок спроса и торга.`;
  const value=quote??[m.harvest?.price??referenceMaterialPrice(m.id)??m.marketSource?.price,m.harvest?.weight].filter(Boolean).join(' · ');
+ const explanation=anatomy?anatomyLabels[anatomy.status]+'. '+anatomy.reason:undefined;
+ function preview(r:PlayerRecord){
+  if(r!==m||!anatomy||!price)return [catalogPreview(r,rows,x=>x),r===m?value:null].filter(Boolean).join('\n');
+  return [
+   [r.name,r.facts?.[0]?.value].filter(Boolean).join(' · '),
+   explanation,guide?.hazard,use&&playerText(use),
+   `Без расходников · продажа ${price.ordinary.sell} зм, покупка ${price.ordinary.buy} зм.`,
+   `С расходниками · продажа ${price.supplied.sell} зм, покупка ${price.supplied.buy} зм.`,
+   `Затраты на начатую единицу · ${price.supplies} зм. Цены до поправок спроса и торга.`,
+   recipes.length?'Для изготовления: '+recipes.slice(0,3).map(x=>x.name).join(', ')+(recipes.length>3?' и ещё '+(recipes.length-3):''):null
+  ].filter(Boolean).join('\n');
+ }
  function link(r:PlayerRecord){
-  return <ReferenceTooltip key={r.id} titleButton label={r.name} onActivate={()=>show(r)}>{()=>[catalogPreview(r,rows,x=>x),r===m?value:null].filter(Boolean).join('\n')}</ReferenceTooltip>
+  return <ReferenceTooltip key={r.id} titleButton label={r.name} onActivate={()=>show(r)}>{()=>preview(r)}</ReferenceTooltip>
  }
  return <>{only!=='uses'&&<span className="loot-name">{link(m)}</span>}
  {only!=='label'&&<div className="loot-use">
@@ -49,7 +62,7 @@ export default function LootUse({m,rows,only='both'}:{m:PlayerRecord;rows:readon
  </div>}
  {active&&createPortal(<dialog ref={dialog} className="loot-sheet" aria-label={active.name} onClose={()=>show(undefined)} onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}>
  <div><header><strong>{active===m?active.name:'Свойства и рецепт'}</strong><button className="quiet-button" onClick={()=>dialog.current?.close()}>Закрыть</button></header>
- {active===m?<><p>{value}</p><MaterialReference id={m.id} name={m.name}/><MaterialRuleNotices ids={[m.id]}/>
+  {active===m?<>{explanation&&<p>{explanation} {anatomy?.evidence&&<Link className="text-link" to={'/materials?entry='+encodeURIComponent(anatomy.evidence)}>Таблица Хамунда</Link>}</p>}<p>{value}</p><MaterialReference id={m.id} name={m.name}/><MaterialRuleNotices ids={[m.id]}/>
  {m.componentGuide?.summary&&<p>{m.componentGuide.summary}</p>}
  {m.componentGuide?.hazard&&<p>{m.componentGuide.hazard}</p>}
  <div className="recipe-names">{recipes.map(r=><button key={r.id} className="text-link" onClick={()=>show(r)}>{r.name}</button>)}</div>
