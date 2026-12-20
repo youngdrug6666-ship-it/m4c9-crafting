@@ -1,10 +1,11 @@
 import {fitsTool,hasPotionWork} from '../player/trades';
 import {TradePicker,useTrades} from '../components/Trades';
-import {recognizeLoot,pastedLine,sacLabel} from '../player/lootText';
+import {finderBases,finderDraftIndex,draftLines,baseInstances,validBaseCount,instanceBatch} from '../player/finderBases';
+import {sacLabel} from '../player/lootText';
 import {display,baseName,ordinaryName} from '../player/displayNames';
 import {helianaItemTypeLabel,helianaRarityLabel} from '../data/helianaLabels';
 import {substitutionIndex} from '../player/finderCompatibility';
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {useWorkspace} from '../storage/WorkspaceProvider';
 import {loadUnifiedCatalog,playerSourceName,type PlayerRecord} from '../player/catalog';
@@ -21,6 +22,11 @@ import {finderBasket} from '../player/finderBasket';
 const label=(r:PlayerRecord)=>[display(r),playerSourceName(r.source),r.unit||'единица не указана'].join(' · ');
 export default function FinderPage(){
  const {selected}=useWorkspace();
+ const stockHeading=useRef<HTMLHeadingElement>(null),resultHeading=useRef<HTMLHeadingElement>(null);
+ function jump(target:HTMLHeadingElement|null){
+  target?.focus({preventScroll:true});
+  target?.scrollIntoView({block:'start'});
+ }
  const trades=useTrades();
  const [records,setRecords]=useState<PlayerRecord[]>([]),[errors,warn]=useState<string[]>([]);
  useEffect(()=>{let live=true;loadUnifiedCatalog().then(data=>{if(live){setRecords(data.records);warn(data.errors)}}).catch(()=>warn(['Не удалось открыть каталог']));return()=>{live=false}},[]);
@@ -28,17 +34,17 @@ export default function FinderPage(){
  const [query,search]=useState(''),[amount,count]=useState('1'),[paste,write]=useState('');
  const [status,filter]=useState(''),[book,source]=useState(''),[quality,rarity]=useState(''),[kind,type]=useState(''),[text,find]=useState('');
  const [limit,more]=useState(16);
- const bases=useMemo(()=>records.filter(r=>r.section==='recipes'&&!r.blocked&&r.enchantmentStock?.baseIds.length).map(r=>({recipe:r,name:baseName(r)})),[records]);
- const physical=useMemo(()=>[...new Set(bases.flatMap(b=>b.recipe.enchantmentStock?.ordinary??[]))].filter(ordinaryName),[bases]);
- function addPhysical(id:string){
-  update([...lines,{materialId:id,materialName:ordinaryName(id),sourceBookId:'heliana-en-v2',unit:'шт.',ruleSetId:'heliana',quantity:1,instance:{id:crypto.randomUUID(),charges:0}}]);
-  search('');
+ const bases=useMemo(()=>finderBases(records),[records]);
+ const draftIndex=useMemo(()=>finderDraftIndex(records,bases),[records,bases]);
+ const baseCount=quantityOf(amount);
+ function addPhysical(id:string,n=1){
+  const added=baseInstances(bases.get(id),n);
+  if(!added.length)return;
+  update([...lines,...added]);search('');count('1');
  }
  function addBase(recipe:PlayerRecord){
-  const materialId=recipe.enchantmentStock?.baseIds[0];
-  if(!materialId)return;
-  update([...lines,{materialId,materialName:baseName(recipe),sourceBookId:recipe.source,unit:'шт.',ruleSetId:'heliana',quantity:1,instance:{id:crypto.randomUUID(),charges:0}}]);
-  search('');
+  const id=recipe.enchantmentStock?.baseIds[0];
+  if(id)addPhysical(id);
  }
  const lookup=useMemo(()=>{
   const match=materialIndex(records),cache=new Map<string,ReturnType<typeof match>>();
@@ -94,15 +100,15 @@ export default function FinderPage(){
  }
  function parse(){
   setDraft(paste.split(/\r?\n/).filter(s=>s.trim()).map(raw=>{
-   return recognizeLoot(raw,lookup);
+   return draftIndex.parse(raw);
   }));
  }
  function accept(){
   const next=[...lines];
   setDraft(draft.filter(d=>{
-   const line=pastedLine(d);
-   if(!line)return true;
-   next.push(line);return false;
+   const added=draftLines(d,bases);
+   if(!added.length)return true;
+   next.push(...added);return false;
   }));
   update(next);write('');
  }
@@ -112,26 +118,28 @@ export default function FinderPage(){
  {errors.map(e=><p key={e} role="alert">{e}</p>)}
  {!records.length?<p>Загрузка каталога…</p>:<>
  <div className="finder-grid"><section className="panel stack finder-stock"><TradePicker state={trades}/>
- <h2>Материалы и основы</h2>
+ <h2 className="finder-anchor" tabIndex={-1} ref={stockHeading}>Материалы и основы{stockGroups.size?' · '+stockGroups.size:''}</h2>
+ {!!lines.length&&<button className="text-link finder-jump" onClick={()=>jump(resultHeading.current)}>К результатам ↓</button>}
  <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(6rem,22%)",gap:"0.75rem"}}><label className="roll-field">Материал<input type="search" value={query} onChange={e=>search(e.target.value)} placeholder="Поиск · RU / EN"/></label>
  <label className="roll-field">Количество<input value={amount} onChange={e=>count(e.target.value)}/></label></div>
- {query&&physical.filter(id=>searchTextMatches(ordinaryName(id),query)).slice(0,8).map(id=><button className="quiet-button" key={id} onClick={()=>addPhysical(id)}>+ {ordinaryName(id)} · основа</button>)}
+ {query&&[...bases.values()].filter(b=>searchTextMatches(b.name,query)).slice(0,8).map(b=><button className="quiet-button" key={b.id} disabled={!validBaseCount(baseCount)} onClick={()=>addPhysical(b.id,baseCount)}>+ {b.name} · основа</button>)}
+ {query&&!validBaseCount(baseCount)&&<small>Для готовых основ укажите целое количество от 1 до {instanceBatch} за один ввод.</small>}
  {query&&<div className="stack">{lookup(query).slice(0,12).map(({row})=><button className="quiet-button" key={row.id} disabled={!materialLine(row,quantityOf(amount)??0)} onClick={()=>{update([...lines,materialLine(row,quantityOf(amount)!)!]);search('');count('1')}}>+ {label(row)}</button>)}</div>}
- {query&&bases.filter(b=>!b.recipe.enchantmentStock?.ordinary?.some(ordinaryName)&&searchTextMatches(b.name+' '+b.recipe.name,query)).slice(0,8).map(b=><button className="quiet-button" key={b.recipe.id} onClick={()=>addBase(b.recipe)}>+ {b.name} · {b.recipe.name}</button>)}
- <details><summary>Вставить список материалов</summary>
+ <details><summary>Вставить список материалов и основ{draft.length?' · на проверке '+draft.length:''}</summary>
+ <small>Одна позиция на строку, например «2 Кираса» или «Грубая эссенция × 3». При совпадении названий выберите нужную книгу или основу.</small>
  <textarea style={{width:'100%'}} rows={5} value={paste} onChange={e=>write(e.target.value)} placeholder="1 глаз аболета"/>
  <button className="quiet-button" disabled={!paste.trim()||!!draft.length} onClick={parse}>Разобрать список</button>
  {draft.map((d,i)=>{
   const patch=(change:Partial<Draft>)=>setDraft(draft.map((x,j)=>i===j?{...x,...change}:x));
-  const options=lookup(d.name);
+  const options=draftIndex.lookup(d.name);
   return <div className="stack" key={i}><strong>{d.raw}</strong>
    <div className="action-row"><label className="roll-field">Название<input value={d.name} onChange={e=>patch({name:e.target.value,choice:undefined})}/></label>
    <label className="roll-field">Количество<input value={d.amount} onChange={e=>patch({amount:e.target.value})}/></label>
    <button className="quiet-button" onClick={()=>setDraft(draft.filter((_,j)=>j!==i))}>Пропустить</button></div>
    <select aria-label={d.raw} value={d.choice?.id??''} onChange={e=>patch({choice:options.find(x=>x.row.id===e.target.value)?.row})}>
    <option value="">{options.length?'Уточните материал':'Не найдено · исправьте название'}</option>
-   {options.map(({row})=><option key={row.id} value={row.id}>{label(row)}</option>)}</select>
-   {!quantityOf(d.amount)&&<small>Нужно положительное количество</small>}
+   {options.map(({row})=><option key={row.id} value={row.id}>{label(row)}{bases.has(row.id)?' · основа':''}</option>)}</select>
+   {!quantityOf(d.amount)?<small>Нужно положительное количество</small>:d.choice&&bases.has(d.choice.id)&&!validBaseCount(quantityOf(d.amount))&&<small>Основы добавляются целыми экземплярами, до {instanceBatch} за строку.</small>}
   </div>
  })}
  {!!draft.length&&<button className="action-button" onClick={accept}>Добавить распознанное · остальные строки останутся</button>}
@@ -149,6 +157,8 @@ export default function FinderPage(){
  {!lines.length&&<section className="panel"><h2>Что можно изготовить?</h2><p>Добавьте материалы или готовую основу. Здесь появятся рецепты из пяти книг.</p></section>}
  {held.map((r,i)=>r&&findMaterialProperties(r.id)?.independentUses.length?<details className="panel" key={i}><summary>Самостоятельное применение · {r.name}</summary><MaterialReference id={r.id} name={r.name}/></details>:null)}
  {!!lines.length&&<section className="panel stack">
+ <div className="finder-heading"><h2 className="finder-anchor" tabIndex={-1} ref={resultHeading}>Варианты изготовления · {results.size}</h2>
+ <button className="text-link finder-jump" onClick={()=>jump(stockHeading.current)}>К запасам ↑</button></div>
  <label className="checkbox-label"><input type="checkbox" checked={compatible} onChange={e=>{permit(e.target.checked);filter('')}}/> Показать возможные замены по решению мастера</label>
  {compatible&&<details><summary>Совместимость · {options.length}</summary>
  <p>Строгий расчёт сохранён. Каждая замена показана отдельно в пропорции 1 к 1 только для оценки. Это домашнее правило. Сверьте редкость, свойства, сохранность органа, стоимость и требования конкретного рецепта.</p>
@@ -156,7 +166,7 @@ export default function FinderPage(){
  {options.map(({original,target,reason,line},i)=><p key={i}>{line.quantity} {line.unit} · {original.name} → {target.name}{!reason&&<> × {line.quantity} {target.unit}</>} · {reason??'Совпадают часть тела, тип существа и единица. Требуется разрешение мастера.'}</p>)}
  </details>}
  {trades.prefs.known.length>0&&<label><input type="checkbox" checked={byTool} onChange={e=>filterTool(e.target.checked)}/> Только по отмеченным ремёслам</label>}
- <h2>Варианты изготовления · {results.size}</h2>
+
  <p>«Можно создать» означает, что материалы собраны. Инструменты, проверки, время и особые условия проверьте в рецепте.</p>
  {!results.size&&<small>Нет совпадений. Проверьте фильтры или добавьте другой материал.</small>}
  <input type="search" placeholder="Найти предмет"  value={text} onChange={e=>find(e.target.value)}/>
@@ -167,7 +177,7 @@ export default function FinderPage(){
  {menu('Тип',kind,type,matches.map(x=>x.item?.kind??x.recipe.kind),helianaItemTypeLabel)}
  </div>
  {[...results].slice(0,limit).map(([key,group])=><details key={key} className="panel">
- <summary>{group[0].item?.name??group[0].recipe.name} · {group[0].status} <small>{playerSourceName(group[0].recipe.source)} · {group[0].row?.missing.length?'не хватает позиций: '+group[0].row.missing.length:''}</small>{group.length>1?' · вариантов '+group.length:''}</summary>
+ <summary>{group[0].item?.name??group[0].recipe.name} · {group[0].status} <small>{playerSourceName(group[0].recipe.source)}{group[0].row?.missing.length?' · не хватает позиций: '+group[0].row.missing.length:''}</small>{group.length>1?' · вариантов '+group.length:''}</summary>
  {group.map(({recipe,row,status,substitution})=><Result key={recipe.id+status} title={status+' · '+playerSourceName(recipe.source)}>
  {substitution&&<p>Расчёт с разрешения мастера · {substitution.line.quantity+' '+substitution.line.unit+' · '+substitution.original.name+' → '+substitution.target.name} · 1 к 1 по решению мастера. Проверьте свойства и ценность компонента.</p>}
  {row?.variantLabel&&<p>Расчёт для варианта · {row.variantLabel}</p>}

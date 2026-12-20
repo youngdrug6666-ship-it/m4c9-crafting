@@ -438,3 +438,14 @@ label.roll-field{max-width:none;width:100%}.catalog-toolbar input,.catalog-toolb
  .shell .page .part-guide .recipe-names{max-width:100%;min-width:0}
 }
 .part-guide .part-dc{white-space:nowrap}
+
+.finder-anchor{scroll-margin-top:5.5rem}
+.finder-jump{display:none}
+@media(max-width:900px){.shell .page .finder-jump{display:block;min-height:36px;text-align:left}}
+
+.shell .page .finder-results .finder-heading{display:flex;justify-content:space-between;align-items:center;gap:.45rem;flex-wrap:wrap}
+.shell .page .finder-results .finder-heading h2{margin:0;font-size:1.13rem;line-height:1.3}
+.shell .page .finder-results>section.stack{gap:.65rem}
+.shell .page .finder-results>section.stack>:is(label,.action-row,p),.shell .page .finder-results>section.stack>.action-row>.roll-field{margin:0}
+.shell .page .finder-results>section.stack>details.panel{padding-block:.15rem}
+.shell .page .finder-results>section.stack>details.panel>summary{margin:0;padding: .35rem 0}

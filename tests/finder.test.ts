@@ -156,3 +156,28 @@ test('Разум стаи передаётся как отдельный экз�
   expect(recover(text.replace(' × 1 ',' × 2 ')).instance).toBeUndefined();
  }
 });
+
+test('Смешанный ввод · отдельные обычные основы, неоднозначность и единицы измерения',async()=>{
+ const {finderBases,finderDraftIndex,draftLines,baseInstances}=await import('../src/player/finderBases');
+ const bases=finderBases(records),draft=finderDraftIndex(records,bases);
+ const breastplate='heliana:base:steel-breastplate';
+ const lines=draftLines(draft.parse('2 Кираса'),bases);
+ expect(lines).toHaveLength(2);
+ expect(lines[0]).toMatchObject({materialId:breastplate,quantity:1,sourceBookId:'heliana-en-v2',unit:'шт.'});
+ expect(lines[0].instance!.id).not.toBe(lines[1].instance!.id);
+ expect(baseInstances(bases.get(breastplate),1.5)).toEqual([]);
+ expect(draftLines(draft.parse('0 Кираса'),bases)).toEqual([]);
+ expect(draftLines(draft.parse('10000000 Кираса'),bases)).toEqual([]);
+ expect(draftLines(draft.parse('Кираса × 3 флакона'),bases)).toEqual([]);
+ expect(draftLines(draft.parse('Кираса × 1 шт. [Кибблз]'),bases)).toEqual([]);
+ expect(draftLines(draft.parse('Грубая эссенция × 3'),bases)).toMatchObject([{quantity:3,materialId:'heliana:essence:robust'}]);
+ const shared=draft.parse('Немагическая основа зелья');
+ expect(shared.choice).toBeUndefined();
+ expect(draftLines(shared,bases)).toEqual([]);
+ expect(draft.lookup(shared.name).filter(m=>m.exact).length).toBeGreaterThan(1);
+ for(const base of bases.values()){
+  const options=draft.lookup(base.name).filter(m=>m.exact);
+  expect(options.some(x=>x.row.id===base.id),base.name).toBe(true);
+  if(options.length===1)expect(draftLines(draft.parse(base.name),bases)[0]?.materialId,base.name).toBe(base.id);
+ }
+});

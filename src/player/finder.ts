@@ -14,7 +14,8 @@ export function quantityOf(value:string){
 export function parseLine(raw:string){
  const text=raw.trim().replace(/\s*\[[^\]]+\]$/,'').replace(/^[-•*]\s+/,'').replace(/⅓/g,'1/3').replace(/½/g,'1/2').replace(/¼/g,'1/4');
  const origin=raw.trim().match(/\[([^\]]+)\]$/)?.[1];
- const copied=text.match(/^(.+?)\s+×\s+(\d+(?:[.,/]\d+)?)\s+(.+)$/);
+ // Dimensions inside a title (e.g. «Ковёр-самолёт — 3 × 5 фт.») are not stock counts.
+ const copied=text.match(/^(.+)\s+×\s+(\d+(?:[.,/]\d+)?)\s+([^«»]+)$/);
  if(copied)return {raw,name:copied[1],amount:copied[2],unit:copied[3],origin};
  const start=text.match(/^(\d+(?:[.,/]\d+)?)(?:[xх×*]\s*|\s+[xх×*]\s+|\s+(?:шт\.?\s+)?)(.+)$/i);
  const end=text.match(/^(.+?)(?:\s*[:×*—-]\s*|\s+[xх]\s*|\s+)(\d+(?:[.,/]\d+)?)\s*(?:шт\.?)?$/i);
