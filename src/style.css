@@ -301,3 +301,51 @@ label.roll-field{max-width:none;width:100%}.catalog-toolbar input,.catalog-toolb
 .shell .page .finder-results .panel>p,.shell .page .harvest-guide p{font-size:14px}
 .shell .page .finder-results input[type=search]{width:100%}
 .shell .page .harvest-guide .anatomy-part summary small{font-weight:normal}
+
+.creature-strip,.steps,.tool-directory,.tool-picker,.trade-estimate{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.65rem;align-items:start}
+.creature-strip{display:flex;flex-wrap:wrap;gap:.45rem 1.25rem;border-block:1px solid #ac925c38;padding:.6rem 0}
+.creature-strip small{margin-right:.45rem;color:#b8b2a7}
+.steps>div,.trade-note,.tool-directory>details{padding:.75rem;background:#d9b46909;border-left:2px solid #a48a56;min-width:0;overflow-wrap:anywhere}
+.steps strong,.tool-directory small,.trade-picker label,.trade-picker a{display:block;margin-top:.35rem}
+.tool-directory small{color:#c1bdb7;font-weight:400}
+.trade-picker{min-width:0;overflow-wrap:anywhere}
+.trade-picker[open]{display:grid;gap:.75rem}
+.tool-picker{max-height:17rem;overflow:auto;gap:.25rem;padding:.4rem}
+.tool-picker label,.trade-picker>label{display:flex;align-items:center;gap:.6rem;min-height:2.4rem;cursor:pointer}
+.tool-picker input,.trade-picker input[type=checkbox]{flex-shrink:0;accent-color:#e0bb70}
+.trade-picker details,.trade-estimate,.trade-picker>p{margin:.65rem 0}
+.trade-estimate input,.trade-picker select,.recommend select{width:100%;min-width:0}
+.recommend{color:#e7c688;font-size:.92rem;margin:.75rem 0}
+.recommend summary,.check-hint summary,.tool-directory summary,.trade-picker summary{cursor:pointer;color:#eac481;font-weight:600}
+.check-hint summary{text-decoration:underline dotted;text-underline-offset:.25rem}
+.steps{font-size:.92rem;margin-block:.6rem}
+.steps>div{line-height:1.55}
+@media(min-width:950px){.tool-directory>details[open]{grid-column:span 2}}
+
+.trade-picker[open]>*{margin-block:.45rem}
+.tool-picker{scrollbar-color:#826945 #161616}
+.steps>div{padding:.5rem .7rem}
+.steps details{margin:.22rem 0}
+.optional-roll>summary{color:#eac481;font-weight:600;cursor:pointer;padding:.5rem 0}
+.harvest-guide .panel{border:0;box-shadow:none;background:transparent;padding-inline:0}
+.harvest-guide .anatomy-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));gap:.3rem .9rem}
+.anatomy-options>:not(.anatomy-part),.anatomy-options>details[open]{grid-column:1/-1}
+@media(max-width:600px){.steps{gap:.2rem}.steps>div{font-size:.87rem}.check-hint summary{padding:0}.tool-picker{max-height:12rem}}
+
+@media(max-width:600px){
+ .steps>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:.45rem}
+ .steps .check-hint{margin:0}
+ .creature-strip{font-size:.87rem;gap:.45rem .8rem}
+ .creature-strip small{margin-right:.25rem}
+ .trade-picker summary{line-height:1.55}
+}
+
+.recipe-supplies{container-type:inline-size}
+@container(max-width:440px){
+ .shell .page .recipe-supplies table,.recipe-supplies tbody,.recipe-supplies caption{display:block;width:100%}
+ .recipe-supplies thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .shell .page .recipe-supplies tbody tr{display:grid;grid-template-columns:1fr auto;align-items:start;gap:.3rem .6rem;border-top:1px solid #ac925c38;padding:.6rem 0}
+ .shell .page .recipe-supplies tbody tr td{display:block;min-width:0;width:auto;padding:0;border:0;grid-column:auto}
+ .shell .page .recipe-supplies tbody tr td:last-child{grid-column:1/-1}
+ .shell .page .recipe-supplies tbody tr td:last-child[data-label]:before{content:'Где получить · ';color:#b69c75;display:inline}
+}

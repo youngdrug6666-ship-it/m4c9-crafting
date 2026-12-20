@@ -36,6 +36,6 @@ export function creatureHarvestOptions(row: PlayerRecord) {
   const kibblesTable = generic && profiles[row.id]?.body!=='incorporeal' && type && challenge !== undefined ? kibblesCreatureTables[type] : undefined;
   const essence = generic && type && size && challenge !== undefined && essenceTiers.length
     ? helianaEssenceForCr(challenge) : undefined;
-  const basic=!!(generic&&size&&type&&['beast','monstrosity','dragon','plant'].includes(type));
+  const basic=!!(generic&&size&&size!=='tiny'&&type&&!(type==='plant'&&size==='small')&&['beast','monstrosity','dragon','plant'].includes(type));
   return {generic,basic,fixedSource, type, size, challenge, kibblesTable, essence};
 }

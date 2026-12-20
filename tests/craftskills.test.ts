@@ -1,0 +1,47 @@
+import {test,expect} from 'vitest';
+import {IDBFactory} from 'fake-indexeddb';
+import {installPublicRuntime} from '../src/privateRuntime/tables';
+globalThis.indexedDB=new IDBFactory();
+installPublicRuntime();
+const {loadUnifiedCatalog}=await import('../src/player/catalog');
+const {records}=await loadUnifiedCatalog();
+test('Выдача справочника',async()=>{
+ const {createCatalogSearch}=await import('../src/encyclopedia/search');
+ const search=createCatalogSearch(records);
+ const rows=['Зелье лечения','Большое зелье лечения','Кинжал кражи жизни','Адамантиновый доспех','Мембрана','Хитин','Эссенция','Зомби','Аббат','Грик','Аболет','Клык вампира','Potion of Healing','Аболте','зелья лечения'].map(q=>{
+ const found=search(q,{related:false,descriptions:false});
+ return [q,found[0]?.record.name,found.length]});
+ for(const i of [0,12,14])expect(rows[i][1]).toBe('Зелье лечения');
+ expect(rows[13][1]).toBe('Аболет');
+ if(process.env.SKILL_AUDIT)await (await import('node:fs/promises')).writeFile(process.env.SKILL_AUDIT+'.search.json',JSON.stringify(rows));
+ const recipes=records.filter(r=>r.section==='recipes');
+ if(process.env.SKILL_AUDIT)await (await import('node:fs/promises')).writeFile(process.env.SKILL_AUDIT,JSON.stringify(recipes.map(r=>[r.id,r.name,r.source,r.facts,r.ingredients?.map(i=>i.name)])));
+ expect(rows.filter(r=>!r[2])).toEqual([]);
+});
+
+test('Доступность, выбор одного эффекта и минимумы M4C9',async()=>{
+ const {trades,missing,adjust,recipeTime}=await import('../src/player/trades');
+ expect(trades).toHaveLength(14);
+ expect(trades.filter(t=>!missing(t,['alchemist','herbalist','poison']).length).map(t=>t.name)).toEqual(['Подмастерье алхимика','Мастер зельеварения']);
+ expect(missing(trades[12],['tinker'])).toHaveLength(1);
+ expect(missing(trades[12],['tinker','water'])).toEqual([]);
+ expect(adjust(10,'time')).toBe(8);
+ expect(adjust(10,'time',9)).toBe(9);
+ expect(adjust(10,'life')).toBe(15);
+ expect(adjust(10,'cost')).toBe(9);
+ const k=records.find(r=>r.section==='recipes'&&r.source==='kibbles-ru'&&r.name==='Зелье невидимости')!;
+ expect(recipeTime(k)).toEqual({original:4,total:3.2,unit:'ч'});
+ expect(recipeTime({...k,blocked:true})).toBeUndefined();
+ expect(records.filter(r=>r.enchantmentStock&&recipeTime(r))).toEqual([]);
+});
+
+test('Нет рекомендации базовой разделки для пустых таблиц',async()=>{
+ const {creatureHarvestOptions}=await import('../src/player/creatureHarvestOptions');
+ const {kibblesBasicPlan,basicSizes}=await import('../src/rulesets/kibblesBasic');
+ for(const m of records.filter(r=>r.section==='monsters')){
+  const o=creatureHarvestOptions(m);
+  if(!o.basic)continue;
+  const size=basicSizes[['tiny','small','medium','large','huge','gargantuan'].indexOf(String(o.size))];
+  expect(kibblesBasicPlan(size,'Шкура',o.type==='plant').yields.length).toBeGreaterThan(0);
+ }
+});

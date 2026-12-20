@@ -28,7 +28,7 @@ export default function EncyclopediaSearch(){
  },[]);
  const search=useMemo(()=>createCatalogSearch(records),[records]);
  const {representativeById}=useMemo(()=>groupEquivalentItems(records),[records]);
- const found=useMemo(()=>query.trim()?search(query):[],[search,query]);
+ const found=useMemo(()=>query.trim()?search(query,{related:false,descriptions:false}):[],[search,query]);
  const extra=useMemo(()=>searchReferenceEntries(query),[query]);
  const visible=sections.map(([section,label])=>{
   const seen=new Set<string>();
@@ -37,7 +37,7 @@ export default function EncyclopediaSearch(){
    if(seen.has(id))return [];seen.add(id);
    return [record];
   });
-  return {section,label,matches};
+  return {section,label,matches,rank:found.find(x=>x.record.section===section)?.rank??10};
  });
  return <div className="encyclopedia-search" ref={root} onKeyDown={event=>{
   if(event.key==='Escape'){event.preventDefault();setOpen(false);input.current?.focus();event.stopPropagation();}
@@ -50,7 +50,7 @@ export default function EncyclopediaSearch(){
   </div>
   {open&&query.trim()&&<div id="encyclopedia-search-results" className="encyclopedia-search-results" aria-label="Результаты поиска">
    {loading?<p role="status">Открываем справочник…</p>:!found.length&&!extra.length&&<p role="status">Ничего не найдено.</p>}
-   {visible.filter(group=>group.matches.length).map(group=><section key={group.section}>
+   {visible.filter(group=>group.matches.length).sort((a,b)=>a.rank-b.rank).map(group=><section key={group.section}>
     <h2>{group.label}</h2>{group.matches.slice(0,5).map(record=><Link key={record.id} to={'/'+group.section+'?entry='+encodeURIComponent(record.id)}>{record.displayName??record.name}</Link>)}
    </section>)}
    {(['dishes','rules'] as const).map(group=>extra.some(row=>row.group===group)&&<section key={group}><h2>{group==='dishes'?'Блюда':'Правила'}</h2>

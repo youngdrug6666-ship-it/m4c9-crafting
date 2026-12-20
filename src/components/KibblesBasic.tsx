@@ -1,3 +1,4 @@
+import {CheckHelp} from './FieldGuide';
 import CheckRoll from './CheckRoll';
 import type {PlayerRecord} from '../player/catalog';
 import HarvestYields from './HarvestYields';
@@ -29,8 +30,9 @@ export default function KibblesBasic({preset,records}:{records?:PlayerRecord[];p
   const [amounts,setAmounts] = useState<Record<string,string>>({});
   const [id,setId] = useState(()=>crypto.randomUUID());
   const saved = state.campaigns.some(c=>c.history.some(h=>h.id===id));
-  const plan = kibblesBasicPlan(size,cover,plant);
-  const attempted = plan.dc !== null && plan.yields.length > 0 && check.trim() !== '' && Number.isFinite(Number(check));
+  const plantApproval=preset?.type==='plant'&&!plant;
+  const plan = kibblesBasicPlan(size,cover,plant||!!plantApproval);
+  const attempted = !plantApproval && plan.dc !== null && plan.yields.length > 0 && check.trim() !== '' && Number.isFinite(Number(check));
   const passed = attempted && Number(check) >= plan.dc!;
   const drops = passed ? plan.yields.map(row=>({...row,quantity:row.fixed || Number(amounts[row.id])})) : [];
   const validBase = attempted && drops.every(row=>Number.isInteger(row.quantity) &&
@@ -63,21 +65,28 @@ export default function KibblesBasic({preset,records}:{records?:PlayerRecord[];p
   return <section className="panel stack">
     {preset?<strong>{preset.size} · Мудрость (Выживание) · 10 минут</strong>:<h2>Базовая разделка · Кибблз</h2>}
     {preset?<p>{preset.type==='plant'?'Для растения мастер должен разрешить сбор пищи.':'Выберите сохранившийся покров туши. Размер определяет количество добычи.'} При повторной разделке бросайте с помехой.</p>:<p>Для зверей, драконов и монстров. Мастер может разрешить сбор пищи с растения. Проверка Мудрости (Выживание), обычно 10 минут. При второй разделке той же туши учитывайте помеху.</p>}
+      {preset&&<CheckHelp ability="Мудрость" skill="Выживание"/>}
+    {preset&&plan.yields.length>0&&<strong>СЛ {plan.dc} · при успехе определите количество</strong>}
+      {preset&&plan.yields.map(row=><div key={row.id}>
+        {records?<HarvestYields records={records} id={row.id} name={row.name} label={String(row.fixed||row.dice+'к'+row.sides)}/>:<p>{row.name} · {row.fixed || row.dice+'к'+row.sides}</p>}
+      </div>)}
     <fieldset disabled={saved || saving}>
       <legend>Туша и проверка</legend>
       {!preset&&<label className="roll-field">Размер<select disabled={!!preset} value={size} onChange={e=>{setSize(basicSizes.find(value=>value===e.target.value)??'Средний');setSturdy(false);setAmounts({});}}>
         {basicSizes.map(value=><option key={value}>{value}</option>)}
       </select></label>}
-      {(!preset||preset.type==="plant")&&<label className="checkbox-label"><input type="checkbox" disabled={!!preset&&preset.type!=="plant"} checked={plant} onChange={e=>{setPlant(e.target.checked);setSturdy(false);setAmounts({});}}/>Мастер разрешил собрать пищу с растения</label>}
-      {!plant && <label className="roll-field">Покров<select value={cover} onChange={e=>{setCover(basicCovers.find(value=>value===e.target.value)??'Без покрова');setSturdy(false);setModifier('sturdy');setAmounts({});}}>
+      {(!preset||preset.type==="plant")&&<label className="checkbox-label"><input type="checkbox" disabled={!!preset&&preset.type!=="plant"} checked={plant} onChange={e=>{setPlant(e.target.checked);setCheck('');setAmounts({});setSturdy(false);setAmounts({});}}/>Мастер разрешил собрать пищу с растения</label>}
+      {!plant && !plantApproval && <label className="roll-field">Покров<select value={cover} onChange={e=>{setCover(basicCovers.find(value=>value===e.target.value)??'Без покрова');setSturdy(false);setModifier('sturdy');setAmounts({});}}>
         {basicCovers.map(value=><option key={value}>{value}</option>)}
       </select></label>}
+    </fieldset>
+    <details open={!preset} className="optional-roll"><summary>Рассчитать добычу</summary><fieldset disabled={saved||saving||plantApproval}>
       {plan.yields.length > 0 ? <label className="roll-field">Итог проверки · СЛ {plan.dc}
         <input type="number" value={check} onChange={e=>setCheck(e.target.value)}/>
       </label> : <p>Для выбранной туши в таблице нет добычи.</p>}
       {plan.yields.length>0&&<CheckRoll onRoll={setCheck}/>}
       {plan.yields.map(row=><div key={row.id}>
-        {records?<HarvestYields records={records} id={row.id} name={row.name} label={String(row.fixed||row.dice+'к'+row.sides)}/>:<p>{row.name} · {row.fixed || row.dice+'к'+row.sides}</p>}
+        {preset?null:records?<HarvestYields records={records} id={row.id} name={row.name} label={String(row.fixed||row.dice+'к'+row.sides)}/>:<p>{row.name} · {row.fixed || row.dice+'к'+row.sides}</p>}
         {passed && row.dice > 0 && <label className="roll-field">Количество: {row.name}
           <input type="number" min={row.dice} max={row.dice*row.sides} value={amounts[row.id]??''}
             onChange={e=>setAmounts({...amounts,[row.id]:e.target.value})}/>
@@ -137,5 +146,6 @@ export default function KibblesBasic({preset,records}:{records?:PlayerRecord[];p
       }}>{saved?'Результат сохранён':'Подтвердить разделку'}</button>
       {saved && !preset && <button className="quiet-button" onClick={()=>{setId(crypto.randomUUID());setCheck('');setAmounts({});setGrade('');setChallenge('');setUpgradeCount('1');setSturdy(false);setModifier('sturdy');setResistance('fire');setDragon(false);setArmorClass('');setCoverQuantity('1');}}>Новая туша</button>}
     </div>
+  </details>
   </section>;
 }

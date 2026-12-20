@@ -40,7 +40,7 @@ export default function KibblesRemains({preset,records}:{records?:PlayerRecord[]
       return drop?<HarvestYields key={from+drop.id} records={records} id={drop.id} name={drop.name} label={range+' · '+(drop.die?'1к'+drop.die:'1 шт.')}/>:<p key={from}>{range} · нет добычи</p>;
      })}
     </details>}
-    <fieldset disabled={saved || saving}>
+    <details open={!preset} className="optional-roll"><summary>Рассчитать добычу</summary><fieldset disabled={saved || saving}>
       <legend>{preset?'Броски':'Существо'}</legend>
       {!preset&&<>
       <label className="roll-field">Способ<select disabled={!!preset} value={mode} onChange={e => { setMode(e.target.value); setRoll(''); setAmount(''); }}>
@@ -70,5 +70,6 @@ export default function KibblesRemains({preset,records}:{records?:PlayerRecord[]
       }}>{saved ? 'Результат сохранён' : 'Подтвердить сбор'}</button>
       {saved && !preset && <button className="quiet-button" onClick={() => { setId(crypto.randomUUID()); setRoll(''); setCheck(''); setAmount(''); }}>Новое существо</button>}
     </div>
+  </details>
   </section>;
 }

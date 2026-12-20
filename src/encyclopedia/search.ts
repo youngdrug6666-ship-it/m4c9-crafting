@@ -39,7 +39,7 @@ export function createCatalogSearch(records:readonly PlayerRecord[]) {
   const names=prepareSearchText([record.displayName,record.name,record.aliases,record.searchAliases,description?.russianName,
    description?.englishName,...(description?.alternativeNames??[]),...variants].filter(Boolean).join(' '));
   const uses=material?prepareSearchText([material.summary,...material.independentUses].join(' ')):undefined;
-  return {record,key:catalogSearchKey(record),names,uses};
+  return {record,key:catalogSearchKey(record),title:prepareSearchText(record.name),names,uses};
  });
  const byId=new Map<string,string[]>();
  for(const {record,key} of entries)byId.set(record.id,[...(byId.get(record.id)??[]),key]);
@@ -49,18 +49,28 @@ export function createCatalogSearch(records:readonly PlayerRecord[]) {
   ...(record.related??[]),...(record.ingredients??[]).map(row=>row.id),...(record.essences??[]).map(row=>row.id),
   ...(record.referenceVariants??[]).flatMap(variant=>variant.ingredients.flatMap(ingredient=>ingredient.id?[ingredient.id]:[])),
  ]))for(const other of byId.get(id)??[]){link(key,other);link(other,key);}
- return (query:string,{related=true,maxDepth=2}:{related?:boolean;maxDepth?:number}={})=>{
+ return (query:string,{related=true,maxDepth=2,descriptions=true}:{related?:boolean;maxDepth?:number;descriptions?:boolean}={})=>{
   const depths=new Map<string,number>();
   const prepared=prepareSearchText(query);
-  const byName=new Set(entries.filter(row=>matchesSearch(row.names,prepared)).map(row=>row.key));
-  let frontier=entries.filter(row=>byName.has(row.key)||(row.uses&&matchesSearch(row.uses,prepared))).map(row=>row.key);
+  const ranks=new Map<string,number>();
+  for(const {record,key,title,names,uses} of entries){
+   const q=prepared.normalized;
+   const exactAlias=!!q&&(normalizeSearch(record.id)===q||[record.aliases,record.searchAliases].some(value=>value?.split(/[;|]/).some(v=>normalizeSearch(v)===q)));
+   const exactForms=title.tokens.length===prepared.tokens.length&&title.tokens.every((w,i)=>w.stem===prepared.tokens[i].stem);
+   const rank=record.name===query.trim()?0:title.normalized===q?1:title.normalized.startsWith(q)?2:
+    title.normalized.includes(q)?3:exactForms?3.5:normalizeSearch(record.id)===q?4.25:exactAlias?4.5:prepared.tokens.every(t=>title.tokens.some(w=>w.word.startsWith(t.word)||t.stem.length>=4&&w.stem===t.stem))?4:
+    prepared.tokens.every(t=>names.tokens.some(w=>w.word.startsWith(t.word)||t.stem.length>=4&&w.stem===t.stem))?5:
+    matchesSearch(names,prepared)?6:descriptions&&uses&&matchesSearch(uses,prepared)?9:undefined;
+   if(rank!==undefined)ranks.set(key,rank);
+  }
+  let frontier=[...ranks.keys()];
   for(const key of frontier)depths.set(key,0);
   if(related&&prepared.normalized)for(let depth=1;depth<=Math.min(3,maxDepth)&&frontier.length;depth++){
    const next:string[]=[];
    for(const key of frontier)for(const other of edges.get(key)??[])if(!depths.has(other)){depths.set(other,depth);next.push(other);}
    frontier=next;
   }
-  return entries.filter(row=>depths.has(row.key)).sort((a,b)=>depths.get(a.key)!-depths.get(b.key)!||
-   Number(byName.has(b.key))-Number(byName.has(a.key))||a.record.name.localeCompare(b.record.name,'ru')).map(row=>({record:row.record,distance:depths.get(row.key)!}));
+  return entries.filter(row=>depths.has(row.key)).map(row=>({record:row.record,distance:depths.get(row.key)!,rank:ranks.get(row.key)??8}))
+   .sort((a,b)=>a.rank-b.rank||a.distance-b.distance||a.record.name.localeCompare(b.record.name,'ru'));
  };
 }

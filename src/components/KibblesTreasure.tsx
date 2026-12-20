@@ -24,7 +24,7 @@ export default function KibblesTreasure({preset,records}:{preset?:URLSearchParam
   return <section className="panel stack">
     {preset?<strong>Гуманоид · ПО {remainsBandLabels[band]}</strong>:<h2>{hoard?'Замена ценностей в сокровищнице':'Добыча с гуманоидов'} · Кибблз</h2>}
     <p>{hoard?'Используйте бросок сокровищницы. Полученные материалы заменяют часть её ценностей.':'Индивидуальные сокровища всех диапазонов ПО. Монеты и их альтернативный эквивалент учитывает мастер.'}</p>
-    {records&&!hoard&&<details><summary>Индивидуальные сокровища · к100</summary>
+    {records&&!hoard&&<details open={!!preset}><summary>Индивидуальные сокровища · к100</summary>
      <p>Это содержимое карманов и снаряжения, а не органы. Денежный эквивалент — альтернатива, не дополнительная награда.</p>
      {individualTreasureRanges(band).map(row=><section key={row.min}>
       <strong>{row.min}–{row.max}</strong> {row.coins}{row.equivalentGp!==null&&' · эквивалент '+row.equivalentGp.toLocaleString('ru-RU')+' зм'}
@@ -32,7 +32,7 @@ export default function KibblesTreasure({preset,records}:{preset?:URLSearchParam
       {row.drops.map(part=><HarvestYields key={part.id} id={part.id} name={part.name} records={records} label={part.die?'1к'+part.die:String(part.fixed??1)}/>)}
      </section>)}
     </details>}
-    <fieldset disabled={saved||saving}>
+    <details open={!preset} className="optional-roll"><summary>Рассчитать добычу</summary><fieldset disabled={saved||saving}>
       <legend>Бросок по таблице</legend>
       {!preset&&<label className="roll-field">ПО<select disabled={!!preset} value={band} onChange={e=>{setBand(parseRemainsBand(e.target.value));setAmounts({});setReplacement(false);}}>
         {Object.entries(remainsBandLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}
@@ -62,5 +62,6 @@ export default function KibblesTreasure({preset,records}:{preset?:URLSearchParam
       }}>{saved?'Материалы сохранены':'Начислить материалы'}</button>
       {saved&&!preset&&<button className="quiet-button" onClick={()=>{setRoll('');setAmounts({});setReplacement(false);setId(crypto.randomUUID());}}>Новая добыча</button>}
     </div>
+  </details>
   </section>;
 }

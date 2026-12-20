@@ -1,0 +1,34 @@
+import {useState} from 'react';
+import {helianaCheckLabel} from '../data/helianaLabels';
+import {helianaHarvestProcedure} from '../rulesets/helianaHarvesting';
+import {profiles} from '../encyclopedia/anatomyStatus';
+const order=['Хамунд','Хелиана','Кибблз'];
+const orders=order.flatMap(first=>{const rest=order.filter(x=>x!==first);return [[first,...rest],[first,...rest.reverse()]]});
+export function Recommend({id,individual,hunt,heliana,essence,kibbles}:{id:string;individual:boolean;hunt:boolean;heliana:boolean;essence:boolean;kibbles:boolean}){
+ const [priority,set]=useState(()=>{try{return Number(localStorage.getItem('m4c9:priority'))||0}catch{return 0}});
+ const body=profiles[id];
+ const likely=Object.values(body?.parts??{}).some(([s])=>s==='confirmed'||s==='plausible');
+ const reasons=[individual?'индивидуальная таблица':null,hunt?'особая охота':heliana&&!['incorporeal','disperses','volatile'].includes(body?.body)&&(likely||essence)?likely?'есть основания для добычи частей':'проверьте условия сбора эссенции':null,kibbles&&body?.body!=='volatile'?body?.type==='humanoid'?'обыск снаряжения':body?.type==='plant'?'сбор с растения по разрешению мастера':'таблица для этого существа':null];
+ const pick=(orders[priority]??order).find(x=>reasons[order.indexOf(x)]);
+ return <details className="recommend"><summary>{pick?'Совет M4C9 · '+pick+' — '+reasons[order.indexOf(pick)]:'Нет уверенного способа добычи · проверьте наличие тела и параметры'}</summary>
+ <p>Порядок подсказок M4C9 можно менять. Это не правило книг и не разрешение на повторный сбор. Сначала подтвердите сохранность останков.</p>
+ <select aria-label="Приоритет систем" value={priority} onChange={e=>{set(+e.target.value);try{localStorage.setItem('m4c9:priority',e.target.value)}catch{}}}>{orders.map((o,i)=><option value={i} key={i}>{o.join(' → ')}</option>)}</select></details>
+}
+export function CheckHelp({ability,skill}:{ability:string;skill:string}){
+ const text='к20 + модификатор указанной характеристики + бонус мастерства при владении. Пример: 12 + 3 + 2 = 17. Не прибавляйте обычную характеристику навыка второй раз. Компетентность удваивает только бонус мастерства. При преимуществе берите больший из двух к20, при помехе — меньший. Вместе они отменяются.';
+ return <details className="check-hint"><summary title={text}>{ability} ({skill})</summary><p>{text}</p></details>
+}
+export function HelianaGuide({type,size}:{type:Parameters<typeof helianaHarvestProcedure>[0];size:Parameters<typeof helianaHarvestProcedure>[1]}){
+ const p=helianaHarvestProcedure(type,size,false);
+ const skill=helianaCheckLabel(p.assessment.skill);
+ return <><div className="steps"><div>① Оценить<CheckHelp ability="Интеллект" skill={skill}/></div>
+ <div>② Извлечь<CheckHelp ability="Ловкость" skill={skill}/>{p.carving.allowsSpellcastingAbility&&<small>Можно использовать заклинательную характеристику.</small>}</div>
+ <div>③ Сложить итоги<strong title="18 + 17 = 35. Если предыдущая часть стоит 10, то для следующей со СЛ 30 нужно уже 40.">18 + 17 = 35</strong></div></div>
+ <p>{p.minutes} мин · Один исполнитель делает обе проверки с помехой. Сначала ставьте нужные части. Каждая единица повышает общий порог. При сумме 35 вы получите части до порога 35 включительно.</p>
+ <details><summary>Частичный успех и помощь</summary><p>Например, при СЛ 5, 5 и 30 пороги равны 5, 10 и 40. Суммы 35 хватит только на первые две части. Помощников по размеру тела — до {p.helpers}. Владеющий навыком добавляет бонус мастерства, остальные — половину с округлением вниз. Начните не позднее минуты после гибели (24 часа при связанной душе). Если опоздать или прервать процесс, компоненты испортятся.</p></details></>
+}
+export function KibblesGuide(){
+ return <details><summary>Как использовать добычу Кибблза</summary>
+ <p>Реагенты идут в составы. Сверяйте разновидность и редкость с рецептом: лечебный и ядовитый реагенты не взаимозаменяемы. Покровы служат сырьём для обработки и изготовления снаряжения.</p>
+ <p>Эссенции используются в магическом ремесле Кибблза. Не подставляйте вместо них эссенции Хелианы. Особый материал учитывайте только в рецепте, который допускает его свойства.</p></details>
+}

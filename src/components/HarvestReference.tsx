@@ -1,3 +1,4 @@
+import {CheckHelp} from './FieldGuide';
 import {helianaCheckLabel,helianaCreatureTypeLabel,helianaSizeLabel} from '../data/helianaLabels';
 import {helianaAllowsSpellcastingHarvest,helianaHarvestTiming,helianaHarvestSkills} from '../rulesets/helianaHarvesting';
 import {findHarvestRule,harvestSkill} from '../encyclopedia/harvestReferences';
@@ -6,7 +7,7 @@ export default function HarvestReference({bookId,creatureType,size}:{bookId:stri
  if(bookId==='heliana-en-v2')return <HelianaHarvestReference creatureType={creatureType} size={size}/>;
  const rule=findHarvestRule(bookId);if(!rule)return null;
  const skill=harvestSkill(bookId,creatureType);
- return <section className="harvest-reference"><h2>Как получить добычу</h2><p>{skill?`Одна попытка: Ловкость (${skill}). Результат даёт доступные компоненты с СЛ не выше него.`:rule.summary}<ReferenceTooltip label="Проверка разделки">{rule.checks[2]+' '+rule.proficiency[0]}</ReferenceTooltip></p>
+ return <section className="harvest-reference">{skill&&<CheckHelp ability="Ловкость" skill={skill}/>}<p>{skill?`Одна попытка. Результат даёт доступные компоненты с СЛ не выше него.`:rule.summary}<ReferenceTooltip label="Проверка разделки">{rule.checks[2]+' '+rule.proficiency[0]}</ReferenceTooltip></p>
   <p>Время: {rule.durationSummary??rule.duration}<ReferenceTooltip label="Время, результат и неудача">{rule.duration+' '+rule.outcome+' '+rule.failure}</ReferenceTooltip></p>
   <details><summary>Оценка, инструменты и дополнительные условия</summary><ul className="reference-conditions">{[...rule.checks.slice(0,2),...rule.proficiency.slice(1),...rule.tools,...rule.restrictions,...rule.supplies].map(text=><li key={text}>{text}</li>)}</ul></details>
  </section>;
@@ -39,8 +40,9 @@ function HelianaHarvestReference({creatureType,size}:{creatureType?:string;size?
  const label=creatureType?.trim().toLowerCase();
  const type=Object.keys(helianaHarvestSkills).find(key=>key===label || helianaCreatureTypeLabel(key).toLowerCase()===label) as keyof typeof helianaHarvestSkills|undefined;
  const knownSize=helianaSizes.find(value=>value===size?.toLowerCase());
+ const skill=type?helianaCheckLabel(helianaHarvestSkills[type]):undefined;
  const timing=knownSize?helianaHarvestTiming(knownSize):undefined;
- return <section className="harvest-reference"><h2>Как получить добычу</h2>
+ return <section className="harvest-reference">{skill&&<CheckHelp ability="Ловкость" skill={skill}/>}
   <p>Сложите итоги оценки (Интеллект) и разделки (Ловкость), затем прибавьте вклад помощников. Навык определяется типом существа. При работе в одиночку обе проверки идут с помехой.</p>
   {type&&<p>Навык: {helianaCheckLabel(helianaHarvestSkills[type])}.{helianaAllowsSpellcastingHarvest(type)&&' Для проверки разделки можно использовать заклинательную характеристику вместо Ловкости.'}</p>}
   {timing&&<p>Время: {timing.minutes} мин. Максимум помощников: {timing.helpers}.</p>}

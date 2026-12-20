@@ -100,7 +100,7 @@ try{
  for(const m of supplements)byUuid.set('strahd-'+hash(m.name).slice(0,20),m);
  const attached=new Map(cards.map(c=>[c.match??c.id,c]));
  const profiles={},counts={},exceptions=[];
- const attackParts={'когти':'pouch-of-claws','коготь':'pouch-of-claws','щупальце':'tentacle','щупальца':'tentacle','жало':'stinger','бивни':'tusk','клюв':'beak','рога':'horn','рог':'horn','клешня':'pincer','клешни':'pincer','язык':'tongue'};
+ const attackParts={'клыки':'pouch-of-teeth','укус клыками':'pouch-of-teeth','удар рогами':'horn','удар щупальцем':'tentacle','атака щупальцем':'tentacle','когти':'pouch-of-claws','коготь':'pouch-of-claws','щупальце':'tentacle','щупальца':'tentacle','жало':'stinger','бивни':'tusk','клюв':'beak','рога':'horn','рог':'horn','клешня':'pincer','клешни':'pincer','язык':'tongue'};
  // Explicit animal forms only. Never infer an organ from creature type, flight, AC or damage.
  const anatomyGroups=[
   ['furred',/^(wolf|fox|dog|mastiff|cat|tiger|saber-toothed tiger|lion|panther|weasel|badger|bear|brown bear|black bear|polar bear|hyena|jackal|rat|rabbit|hare|boar|elk|deer|goat|mule|ox|horse|pony|draft horse|riding horse|warhorse|bat|ape|baboon|camel|mammoth|rhinoceros|bison|sheep|cow|pig|leopard|mouse|squirrel|sloth|otter|worg)$/,
@@ -158,23 +158,31 @@ try{
   const actions=new Set((source?.actions??[]).map(r=>attackParts[r.name?.toLowerCase()]).filter(Boolean));
   // Evidence is evaluated locally. Never ship prose or infer organs from damage types.
   const detail=descriptions.get(card?.uids[0]);
-  const features=[...(source?.features??[]),...(source?.actions??[]),...(detail?.features??[])];
+  const features=[...(source?.features??[]),...(source?.actions??[]),...(detail?.features??[]),...(detail?.actions??[])];
+  const disperses=features.some(f=>/^Гибель элементаля$/iu.test(f.name)&&/тело (распадается|разрушается|превращается|исчезает)/iu.test(f.description??''));
+  const volatile=features.some(f=>/^Предсмертный (взрыв|всплеск)$/iu.test(f.name));
   const traits=features.map(x=>x.name??'');
   const namedRace=/^[^«»\n.!?]{1,60}\s+\((?:[^()]{1,32},\s*)?(?:человек|дварф|эльф|дроу|гном|полурослик|полуэльф|полуорк)(?:[, )-])/iu.test(detail?.description??'');
   const raceTrait=traits.some(name=>/^(Стойкость дварфа|Гномья хитрость|Дварфская устойчивость)$/iu.test(name));
   const exceptional=traits.some(name=>/симулякр|смена формы|перев[её]ртыш|аморфн|бестелесн|искусственн|неживая природа/iu.test(name))||/симулякр|дух |призрачн|конструкт|иллюзорн|ро[йя] /iu.test(creature.name);
   const tangible=t==='humanoid'&&!exceptional&&detail&&detail.actions?.some(a=>/^(?:Длинный меч|Короткий меч|Кинжал|Рапира|Длинный лук|Короткий лук|Копьё|Боевой топор|Булава|Боевой посох|Копье|Ручной арбалет)$/iu.test(a.name))
     && (detail.languages||'').length>2 && !/слеп \(?за|слеп за|нет зрения/iu.test(detail.senses??'');
+  if(!exceptional){
+   for(const action of detail?.actions??[]){
+    const part=attackParts[action.name?.toLowerCase().split(' (')[0]];
+    if(part)actions.add(part);
+   }
+  }
   const traitPart=new Map();
   for(const name of traits){
-   if(/^Ядовитая кожа$/iu.test(name))traitPart.set('skin','skinTrait');
+   if(/^(?:Ядовитая кожа|Кожа-хамелеон)$/iu.test(name))traitPart.set('skin','skinTrait');
    if(/^Слизистое облако$/iu.test(name))traitPart.set('phial-of-mucus','mucusTrait');
-   if(/^Острое зрение(?: и слух)?$/iu.test(name))traitPart.set('eye','eyesTrait');
-   if(/^(?:Ледяное|Огненное|Кислотное|Ядовитое|Электрическое) дыхание$/iu.test(name)&&t==='dragon')traitPart.set('breath-sac','breathTrait');
+   if(/^Острое зрение(?: и (?:слух|нюх))?$/iu.test(name)&&!['construct','ooze','elemental','undead'].includes(t))traitPart.set('eye','eyesTrait');
+   if(/^(?:Губительное дыхание: )?(?:Ледяное|Огненное|Кислотное|Ядовитое|Электрическое) дыхание$/iu.test(name)&&t==='dragon')traitPart.set('breath-sac','breathTrait');
   }
   const ghost=features.some(r=>/^Бестелесное перемещение$/i.test(r.name))&&t==='undead';
   const snow=creature.id==='tracker-WMLHioUtk3qN6Pvg';
-  const specialBody=snow?'snow':creature.id==='tracker-3tROzQYFTK2NH6wD'?'abbot':undefined;
+  const specialBody=snow?'snow':disperses?'disperses':volatile?'volatile':creature.id==='tracker-3tROzQYFTK2NH6wD'?'abbot':undefined;
   const skeletal=t==='undead'&&/(?:^| )скелет(?: |$)/i.test(creature.name);
   const species=(card?.aliases[0]??(typeof creature.aliases==='string'?creature.aliases:'')).toLowerCase().replace(/ \(legacy\)$/,'').replace(/^(giant|dire|armored) /,'');
   const group=t==='beast'?groups.find(g=>g.re.test(species)):nonBeasts.find(g=>g.type===t&&g.re.test(species));
@@ -186,6 +194,7 @@ try{
    let status='unknown',reason='type';
    if(snow){status='excluded';reason='snow'}
    else if(evidence){status='confirmed';reason=evidence.id}
+   else if(disperses||volatile){status='decision';reason=specialBody}
    else if(ghost){status=key==='ethereal-ichor'?'plausible':'excluded';reason='incorporeal'}
    else if(skeletal){
     status=key==='bone'?'plausible':['eye','phial-of-congealed-blood','rancid-fat','undying-flesh','undying-heart'].includes(key)?'excluded':'decision';
@@ -193,6 +202,7 @@ try{
    }else if(traitPart.has(key)&&!exceptional){status='plausible';reason=traitPart.get(key)}
    else if(racial&&['bone','heart','liver','eye','skin','phial-of-blood','brain','pouch-of-teeth'].includes(key)){status='plausible';reason=namedRace?'ancestry':'raceTrait'}
    else if(!group&&tangible&&['skin','eye','bone'].includes(key)){status='plausible';reason='physicalFolk'}
+   else if(exceptional&&specialBody!=='abbot'&&(actions.has(key)||group?.yes.has(key))){status='decision';reason='formCheck'}
    else if(actions.has(key)){status='plausible';reason='attack'}
    else if(group?.yes.has(key)){status='plausible';reason=group.key}
    else if(group?.no.has(key)){status='excluded';reason=group.key}

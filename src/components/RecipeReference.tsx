@@ -30,13 +30,13 @@ export default function RecipeReference({record,records,showItem=false,standalon
    <select value={variant?.id} onChange={event=>setSelection(event.target.value)}>{variants.map((row,index)=><option key={row.id} value={row.id}>{row.label}{variants.some(other=>other.id!==row.id&&other.label===row.label)?' · '+(index+1):''}{row.status==='blocked'?' · ограничение':''}</option>)}</select></label>}
   {variants.length===1&&<p className="recipe-variant-name">{variant.label}</p>}
   {variant?.base&&<p className="recipe-base"><strong>Основа:</strong> {variant.base}</p>}
-  <div className="reference-ingredients"><table><caption>Необходимые компоненты</caption><thead><tr><th>Компонент</th><th>Количество</th><th>Где получить</th></tr></thead><tbody>
+  <div className="reference-ingredients recipe-supplies"><table><caption>Необходимые компоненты</caption><thead><tr><th>Компонент</th><th>Количество</th><th>Где получить</th></tr></thead><tbody>
    {ingredients.map((part,index)=>{
     const material=part.id?records.find(row=>row.section==='materials'&&row.id===part.id):undefined;
     const donors=material?records.filter(row=>row.section==='monsters'&&material.related?.includes(row.id)):[];
     const name=material?.name??(part.name===part.id?'Название компонента не подтверждено':part.name);
     return <tr key={(part.id??part.name)+':'+index}><td>{material?<Link to={'/materials?entry='+encodeURIComponent(material.id)}>{name}</Link>:name}</td>
-     <td>{referenceAmount(part.quantity,part.unit)}</td><td>{donors.length?donors.map((donor,index)=><span key={donor.id}>{index>0?', ':''}<Link to={'/monsters?entry='+encodeURIComponent(donor.id)}>{donor.name}</Link></span>):material?<Link to={'/materials?entry='+encodeURIComponent(material.id)}>{ingredientOrigin(material)}</Link>:'Источник не подтверждён'}</td></tr>;
+     <td data-label="Количество">{referenceAmount(part.quantity,part.unit)}</td><td data-label="Где получить">{donors.length?donors.map((donor,index)=><span key={donor.id}>{index>0?', ':''}<Link to={'/monsters?entry='+encodeURIComponent(donor.id)}>{donor.name}</Link></span>):material?<Link to={'/materials?entry='+encodeURIComponent(material.id)}>{ingredientOrigin(material)}</Link>:'Источник не подтверждён'}</td></tr>;
    })}
    {!ingredients.length&&<tr><td colSpan={3}>Компоненты этого способа пока не представлены в справочнике.</td></tr>}
   </tbody></table></div>

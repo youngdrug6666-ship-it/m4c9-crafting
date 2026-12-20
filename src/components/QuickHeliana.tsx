@@ -1,9 +1,11 @@
+import {useRef} from 'react';
+import CheckRoll from './CheckRoll';
 import {lootRow} from '../player/lootText';
 import SendLoot from './SendLoot';
 import {useEffect,useState} from 'react';
 import {availableHelianaHarvestText} from '../publicData/library';
 import {parseHelianaTypeHarvest} from '../private/helianaHarvestCatalog';
-import {helianaCheckLabel} from '../data/helianaLabels';
+
 import {emptyWorkspace,createCampaign} from '../features/engine';
 import {helianaHarvestProcedure,helianaHasExtraplanarRecall,resolveHelianaHarvest} from '../rulesets/helianaHarvesting';
 import {confirmHelianaTypeHarvest,helianaEssenceRow} from '../rulesets/helianaHarvestInventory';
@@ -60,11 +62,15 @@ function Calculator({selectPart,donor,records,type,size,challenge,rows}:Props&{r
  const already=selected?.history.some(h=>h.id===body);
  const consequences=result?.operation.summary.slice(donor.name.length).replace(/^ · /,'').replace(/heliana:[a-z-]+:[a-z-]+/g,id=>cards.get(id)?.name??'компонент');
  const loot=result?.operation.changes.filter(line=>line.quantity>0).map(line=>lootRow(cards.get(line.materialId),line,playerSourceName('heliana-en-v2')+' · '+donor.name).copied).join('\n');
+ const applyRoll=(field:string,total:string)=>{
+  const input=rollForm.current?.elements.namedItem(field);
+  if(input instanceof HTMLInputElement){input.value=total;reset()}
+ };
+ const rollForm=useRef<HTMLFormElement>(null);
  const reset=()=>{setNotice('');setResult(undefined)};
  let threshold=0;
  return <section className="quick-heliana">
- <p><strong>{procedure.minutes} мин · {helianaCheckLabel(procedure.assessment.skill)}</strong> · Сначала оцените тушу, затем извлеките части. Сложите результаты двух проверок и помощь союзников. Получите части, до которых дошли по суммарной СЛ. Важные ставьте первыми.</p>
- <form key={body} onChange={reset} onSubmit={e=>{
+ <form ref={rollForm} key={body} onChange={reset} onSubmit={e=>{
   e.preventDefault();reset();
   const data=new FormData(e.currentTarget);
   const value=(key:string)=>Number(data.get(key));
@@ -101,7 +107,7 @@ function Calculator({selectPart,donor,records,type,size,challenge,rows}:Props&{r
  <div className="queue-tools">
  {current&&choice!==essence?.materialId&&<label>Количество<input type="number" min={1} max={99} value={quantity} onChange={e=>setQuantity(e.target.value)}/></label>}
  <button type="button" className="quiet-button" disabled={!current||(choice===essence?.materialId?plan.includes(choice):!Number.isInteger(+quantity)||+quantity<1||+quantity>99)} onClick={()=>{reset();setPlan([...plan,...Array(choice===essence?.materialId?1:+quantity).fill(choice)]);setQuantity('1')}}>Добавить в очередь</button></div>
- {!!parts.length&&<div className="quick-part queue-caption"><span>Компонент</span><span>СЛ</span><span>Сумма</span><span>Порядок</span></div>}
+ {!!parts.length&&<div className="quick-part queue-caption"><span>Компонент</span><span>СЛ</span><span title="СЛ всех единиц до этой включительно. При сумме проверок 35 доступны пороги до 35.">Общая СЛ</span><span>Порядок</span></div>}
  {parts.map((p,i)=>{
   threshold+=p.componentDc;
   return <div className="quick-part" key={i}><span>{i+1}. {cards.get(p.materialId)?.name}{result&&<small className={result.harvested[i]?'obtained':'missing'}>{result.harvested[i]?' · добыто':' · не добыто'}</small>}</span><span>+{p.componentDc}</span><strong>СЛ {threshold}</strong><div>
@@ -110,8 +116,8 @@ function Calculator({selectPart,donor,records,type,size,challenge,rows}:Props&{r
  })}
  <label><input type="checkbox" checked={solo} onChange={e=>setSolo(e.target.checked)}/> Один персонаж выполняет обе проверки</label>
  {solo&&<p>Обе проверки с помехой. Введите уже рассчитанные итоги.</p>}
- <label>Оценка · Интеллект<input type="number" name="assessment" required/></label>
- <label>Извлечение · {procedure.carving.allowsSpellcastingAbility?'Ловкость или заклинательная характеристика':'Ловкость'}<input type="number" name="carving" required/></label>
+ <label>Оценка · Интеллект<input type="number" name="assessment" required/></label><CheckRoll key={"assess"+solo} defaultDisadvantage={solo} onRoll={n=>applyRoll('assessment',n)}/>
+ <label>Извлечение · {procedure.carving.allowsSpellcastingAbility?'Ловкость или заклинательная характеристика':'Ловкость'}<input type="number" name="carving" required/></label><CheckRoll key={"carve"+solo} defaultDisadvantage={solo} onRoll={n=>applyRoll('carving',n)}/>
  <label>Секунд от гибели до начала<input type="number" min="0" name="elapsed" defaultValue="0" required/></label>
  <details><summary>Помощники и особые условия</summary>
  {Array.from({length:procedure.helpers},(_,i)=><div key={i}><label>Помощник {i+1} · бонус мастерства<input type="number" name={'bonus'+i} min="0"/></label>

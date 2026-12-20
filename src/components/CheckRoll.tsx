@@ -1,6 +1,6 @@
 import {useState} from 'react';
-export default function CheckRoll({onRoll}:{onRoll:(total:string)=>void}){
- const [bonus,setBonus]=useState('0'),[mode,setMode]=useState('normal'),[detail,setDetail]=useState('');
+export default function CheckRoll({onRoll,defaultDisadvantage=false}:{defaultDisadvantage?:boolean;onRoll:(total:string)=>void}){
+ const [bonus,setBonus]=useState('0'),[mode,setMode]=useState(defaultDisadvantage?'low':'normal'),[detail,setDetail]=useState('');
  return <details className="check-roll"><summary>Бросить к20 здесь</summary>
   <div className="action-row">
    <label className="roll-field">Итоговый бонус<input type="number" value={bonus} onChange={e=>setBonus(e.target.value)}/></label>

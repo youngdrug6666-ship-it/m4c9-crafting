@@ -1,3 +1,5 @@
+import {recipeTool} from '../player/trades';
+import {TradePicker,TradeNote,useTrades} from '../components/Trades';
 import {recognizeLoot,pastedLine,sacLabel} from '../player/lootText';
 import {display,baseName,ordinaryName} from '../player/displayNames';
 import {helianaItemTypeLabel,helianaRarityLabel} from '../data/helianaLabels';
@@ -19,6 +21,7 @@ import {finderBasket} from '../player/finderBasket';
 const label=(r:PlayerRecord)=>[display(r),playerSourceName(r.source),r.unit||'единица не указана'].join(' · ');
 export default function FinderPage(){
  const {selected}=useWorkspace();
+ const trades=useTrades();
  const [records,setRecords]=useState<PlayerRecord[]>([]),[errors,warn]=useState<string[]>([]);
  useEffect(()=>{let live=true;loadUnifiedCatalog().then(data=>{if(live){setRecords(data.records);warn(data.errors)}}).catch(()=>warn(['Не удалось открыть каталог']));return()=>{live=false}},[]);
  const [lines,setLines]=useState(finderBasket.read),[draft,setDraft]=useState<Draft[]>([]);
@@ -48,6 +51,7 @@ export default function FinderPage(){
   };
  },[records]);
  const index=useMemo(()=>finderIndex(records),[records]);
+ const [byTool,filterTool]=useState(false);
  const [compatible,permit]=useState(false);
  const alternatives=useMemo(()=>substitutionIndex(records),[records]);
  const options=useMemo(()=>compatible?alternatives(lines):[],[compatible,alternatives,lines]);
@@ -79,6 +83,8 @@ export default function FinderPage(){
  });
  const results=new Map<string,typeof matches>();
  for(const x of matches){
+  const required=recipeTool(x.recipe);
+  if(byTool&&trades.prefs.known.length&&(!required||!trades.prefs.known.includes(required)))continue;
   if(status&&x.status!==status||book&&x.recipe.source!==book||quality&&x.recipe.rarity!==quality||kind&&(x.item?.kind??x.recipe.kind)!==kind||text&&!searchTextMatches([x.recipe.name,x.recipe.aliases,x.item?.name].join(' '),text))continue;
   results.set(x.key,[...results.get(x.key)??[],x]);
  }
@@ -106,7 +112,7 @@ export default function FinderPage(){
  <small>Запасы не списываются. Рецепты показаны как альтернативы.</small>
  {errors.map(e=><p key={e} role="alert">{e}</p>)}
  {!records.length?<p>Загрузка каталога…</p>:<>
- <div className="finder-grid"><section className="panel stack finder-stock">
+ <div className="finder-grid"><section className="panel stack finder-stock"><TradePicker state={trades}/>
  <h2>Материалы и основы</h2>
  <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(6rem,22%)",gap:"0.75rem"}}><label className="roll-field">Материал<input type="search" value={query} onChange={e=>search(e.target.value)} placeholder="Поиск · RU / EN"/></label>
  <label className="roll-field">Количество<input value={amount} onChange={e=>count(e.target.value)}/></label></div>
@@ -148,8 +154,9 @@ export default function FinderPage(){
  {compatible&&<details><summary>Совместимость · {options.length}</summary>
  <p>Строгий расчёт сохранён. Каждая замена показана отдельно в пропорции 1 к 1 только для оценки. Это домашнее правило. Сверьте редкость, свойства, сохранность органа, стоимость и требования конкретного рецепта.</p>
  {!options.length&&<p>Для этих запасов нет подтверждённых анатомических связей с другими таблицами. Эссенции разных систем не взаимозаменяемы.</p>}
- {options.map(({original,target,reason},i)=><p key={i}>{original.name} → {target.name} · {reason??'Совпадают часть тела, тип существа и единица. Требуется разрешение мастера.'}</p>)}
+ {options.map(({original,target,reason,line},i)=><p key={i}>{line.quantity} {line.unit} · {original.name} → {target.name}{!reason&&<> × {line.quantity} {target.unit}</>} · {reason??'Совпадают часть тела, тип существа и единица. Требуется разрешение мастера.'}</p>)}
  </details>}
+ {trades.prefs.known.length>0&&<label><input type="checkbox" checked={byTool} onChange={e=>filterTool(e.target.checked)}/> Только по отмеченным ремёслам</label>}
  <h2>Варианты изготовления · {results.size}</h2>
  <p>«Можно создать» означает, что материалы собраны. Инструменты, проверки, время и особые условия проверьте в рецепте.</p>
  {!results.size&&<small>Нет совпадений. Проверьте фильтры или добавьте другой материал.</small>}
@@ -163,14 +170,14 @@ export default function FinderPage(){
  {[...results].slice(0,limit).map(([key,group])=><details key={key} className="panel">
  <summary>{group[0].item?.name??group[0].recipe.name} · {group[0].status} <small>{playerSourceName(group[0].recipe.source)} · {group[0].row?.missing.length?'не хватает позиций: '+group[0].row.missing.length:''}</small>{group.length>1?' · вариантов '+group.length:''}</summary>
  {group.map(({recipe,row,status,substitution})=><Result key={recipe.id+status} title={status+' · '+playerSourceName(recipe.source)}>
- {substitution&&<p>Расчёт с разрешения мастера · {substitution.original.name+' → '+substitution.target.name}. Проверьте свойства и ценность компонента.</p>}
+ {substitution&&<p>Расчёт с разрешения мастера · {substitution.line.quantity+' '+substitution.line.unit+' · '+substitution.original.name+' → '+substitution.target.name} · 1 к 1 по решению мастера. Проверьте свойства и ценность компонента.</p>}
  {row?.variantLabel&&<p>Расчёт для варианта · {row.variantLabel}</p>}
  {recipe.ingredients?.some(i=>i.id==='hamund-v2-cranium-rat-swarm-mind')&&<p>Нужно выбрать конкретный экземпляр Разума стаи в мастерской.</p>}
  {row?.lines.map((l,i)=><p key={i}>{l.id?<Link to={'/materials?entry='+encodeURIComponent(l.id)}>{l.name}</Link>:baseName(recipe)} · {l.held} из {l.amount} {l.unit} {l.amount>l.held&&<strong> · не хватает {Number((l.amount-l.held).toPrecision(6))}</strong>}</p>)}
  {recipe.enchantmentStock?.baseIds[0]&&row?.missing.some(m=>!m.id)&&
  (recipe.enchantmentStock.ordinary?.some(ordinaryName)?<div className="action-row">{recipe.enchantmentStock.ordinary.filter(ordinaryName).map(id=><button key={id} className="quiet-button" onClick={()=>addPhysical(id)}>У меня есть · {ordinaryName(id)}</button>)}</div>:<button className="quiet-button" onClick={()=>addBase(recipe)}>У меня есть · {baseName(recipe)}</button>)}
  {!row&&<p>{recipe.blocked?'Изготовление заблокировано':'Нужна ручная проверка требований'}</p>}
- <RecipeReference record={recipe} records={records} showItem/>
+ <TradeNote recipe={recipe} prefs={trades.prefs}/><RecipeReference record={recipe} records={records} showItem/>
  </Result>)}</details>)}
  {results.size>limit&&<button className="quiet-button" onClick={()=>more(limit+16)}>Показать ещё</button>}
  </section>}

@@ -86,6 +86,7 @@ export default function OverviewPage() {
       {error && <p role="alert">{error}</p>}
     </section>
     <nav className="encyclopedia-categories" aria-label="Разделы справочника">
+      <Link to="/trades"><strong>Ремесло и специализации</strong><span>Инструменты, владения и домашние правила</span></Link>
       <Link to="/finder"><strong>Подбор крафта</strong><span>Что можно создать из моих запасов</span></Link>
         <Link to="/monsters"><strong>Бестиарий</strong><span>Добыча с существ и условия разделки</span></Link>
       <Link to="/items"><strong>Предметы и крафт</strong><span>Свойства и способы изготовления</span></Link>
