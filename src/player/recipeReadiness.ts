@@ -52,7 +52,7 @@ export function rankBookIngredients(records: readonly PlayerRecord[], campaign: 
         }
         const lines=[...byId.values()];
         lines.push({ name:'Подходящая готовая основа', unit:'шт.', amount:baseCount, held:baseHeld });
-        return { recipe, lines, variantLabel:variant.label, hasStock:lines.some(line => line.held > 0),
+        return { recipe, lines, variantLabel:variant.label, variantId:variant.referenceId, hasStock:lines.some(line => line.held > 0),
           missing:lines.filter(line => line.amount > line.held).map(line => ({...line, quantity:line.amount - line.held})) };
       });
       const score=(option:typeof options[number])=>option.lines.reduce((sum,line)=>sum+Math.min(1,line.held/line.amount),0)/option.lines.length;
@@ -71,7 +71,7 @@ export function rankBookIngredients(records: readonly PlayerRecord[], campaign: 
     }
     const lines = [...needs.values()];
     const missing = lines.filter(line => line.amount - line.held > 4 * Number.EPSILON * Math.max(line.amount, line.held));
-    return [{ recipe, lines, variantLabel:undefined, missing: missing.map(line => ({ ...line, quantity:line.amount - line.held })), hasStock:lines.some(line => line.held > 0) }];
+    return [{ recipe, lines, variantLabel:undefined, variantId:undefined, missing: missing.map(line => ({ ...line, quantity:line.amount - line.held })), hasStock:lines.some(line => line.held > 0) }];
   });
   return {
     all: results,

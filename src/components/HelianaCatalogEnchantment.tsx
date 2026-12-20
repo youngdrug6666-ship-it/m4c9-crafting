@@ -1,3 +1,4 @@
+import {workshopSelection} from '../player/helianaChoice';
 import {helianaDisplayName} from '../data/dndsu2014';
 import {availableHelianaWeaponText as loadHelianaWeaponText} from '../publicData/library';
 import { privateTable } from "../privateRuntime/tables";
@@ -5,7 +6,7 @@ import { helianaRawMaterialLabel, helianaAbilityLabel, helianaCheckLabel, helian
 import {helianaWeaponsChangedEvent} from '../private/helianaWeaponCatalog';
 import { parseHelianaWeaponTable, type HelianaWeaponRow, helianaToolAbilities } from '../rulesets/helianaManufacturing';
 import { confirmHelianaItemUpgrade } from '../rulesets/helianaItemUpgrade';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, useRef, type FormEvent } from 'react';
 import { dndsu2014Spell } from '../data/dndsu2014';
 import { Link } from 'react-router-dom';
 import { updateLine } from '../features/engine';
@@ -16,7 +17,8 @@ import { useWorkspace } from '../storage/WorkspaceProvider';
 
 const upgradePropertiesByVariant = privateTable<Map<string, { text: string; page: number; }>>("src/components/HelianaCatalogEnchantment.tsx#upgradePropertiesByVariant@1fef2ad424e7");
 
-export default function HelianaCatalogEnchantment({ recipe, materials, initialScrollMaterial, prayerRecipes, initialBeads }: {
+export default function HelianaCatalogEnchantment({ recipe, materials, initialScrollMaterial, prayerRecipes, initialBeads, initialPlan }: {
+  initialPlan?:string|null;
   initialBeads?:string|null;
   recipe: HelianaRecipeRecord;
   materials: Parameters<typeof planHelianaCatalogEnchantment>[2];
@@ -24,11 +26,18 @@ export default function HelianaCatalogEnchantment({ recipe, materials, initialSc
   prayerRecipes?: readonly HelianaRecipeRecord[];
 }) {
   const { selected, commit, loading, saving } = useWorkspace();
-  const [variantIndex, setVariant] = useState(() => Math.max(0, recipe.variants.findIndex((_, index) =>
+  const panel=useRef<HTMLDetailsElement>(null);
+  useEffect(()=>{
+    if(!initialPlan)return;
+    const frame=requestAnimationFrame(()=>panel.current?.scrollIntoView({block:'start'}));
+    return ()=>cancelAnimationFrame(frame);
+  },[initialPlan]);
+  const [linked]=useState(()=>workshopSelection(recipe,materials,initialPlan));
+  const [variantIndex, setVariant] = useState(() => linked?.index??Math.max(0, recipe.variants.findIndex((_, index) =>
     planHelianaCatalogEnchantment(recipe, index, materials, undefined, 'attunement'))));
-  const [target, setTarget] = useState<keyof typeof helianaSlayingArrowSources>();
+  const [target, setTarget] = useState<keyof typeof helianaSlayingArrowSources | undefined>(linked?.target);
   const [spellTerm, setSpellTerm] = useState('');
-  const [optionalTime, setOptionalTime] = useState<'attunement' | 'non-attunement'>();
+  const [optionalTime, setOptionalTime] = useState<'attunement' | 'non-attunement' | undefined>(linked?.time);
   const [forgeWeapons, setForgeWeapons] = useState<HelianaWeaponRow[]>([]);
   const [forgeTool, setForgeTool] = useState('');
   const [difficultMaterial, setDifficultMaterial] = useState(false);
@@ -62,15 +71,15 @@ export default function HelianaCatalogEnchantment({ recipe, materials, initialSc
     </label>)}
     {prayer && <p>Бусин: {prayer.beadCount} · розничная цена {prayer.retailGp} зм.</p>}
   </fieldset>;
-  const [school, setSchool] = useState(() => (Object.keys(helianaScrollSchools) as (keyof typeof helianaScrollSchools)[])
+  const [school, setSchool] = useState(() => linked?.scroll?.school??(Object.keys(helianaScrollSchools) as (keyof typeof helianaScrollSchools)[])
     .find(key => helianaScrollSchools[key] === initialScrollMaterial?.creatureType));
-  const [materialId, setMaterialId] = useState(initialScrollMaterial?.materialId ?? '');
-  const [donorType, setDonorType] = useState<'celestial' | 'fiend' | 'humanoid'>();
+  const [materialId, setMaterialId] = useState(linked?.scroll?.materialId??initialScrollMaterial?.materialId ?? '');
+  const [donorType, setDonorType] = useState<'celestial' | 'fiend' | 'humanoid' | undefined>(linked?.donor);
   const isRobe = recipe.id === 'robe-of-the-archmagi';
   const isCandle = recipe.id === 'candle-of-invocation';
   const scroll = school ? { school, materialId } : undefined;
   const [higherEssence, setHigherEssence] = useState<Parameters<typeof planHelianaCatalogEnchantment>[7]>();
-  const [forgePotion, setForgePotion] = useState(false);
+  const [forgePotion, setForgePotion] = useState(!!linked?.forge);
   const [confirmOptionalMetatag, setConfirmOptionalMetatag] = useState(false);
   const basePlan = planHelianaCatalogEnchantment(recipe, variantIndex, materials, target, optionalTime, scroll, donorType);
   const higherOptions = !prayer && basePlan ? helianaHigherEssences(basePlan.essence) : [];
@@ -78,7 +87,7 @@ export default function HelianaCatalogEnchantment({ recipe, materials, initialSc
   const plan: ReturnType<typeof planHelianaCatalogEnchantment> = prayer ?? (higherTier
     ? planHelianaCatalogEnchantment(recipe, variantIndex, materials, target, optionalTime, scroll, donorType, higherTier.essence)
     : basePlan);
-  const donorPicker = (isRobe || isCandle) && <label className="roll-field">{isRobe ? 'Источник кожи · PDF 136' : 'Источник жира · PDF 133'}
+  const donorPicker = (isRobe || isCandle) && <label className="roll-field">{isRobe ? 'Источник кожи' : 'Источник жира'}
     <select value={donorType ?? ''} onChange={event => {
       const value = event.target.value;
       setDonorType(value === 'celestial' || value === 'fiend' || (isRobe && value === 'humanoid') ? value : undefined);
@@ -89,7 +98,7 @@ export default function HelianaCatalogEnchantment({ recipe, materials, initialSc
     </select>
   </label>;
   const scrollPicker = recipe.itemType === 'scroll' && <>
-    <label className="roll-field">Школа заклинания · PDF 130
+    <label className="roll-field">Школа заклинания
       <select name="scrollSchool" value={school ?? ''} onChange={event => {
         const value = event.target.value;
         setSchool(Object.hasOwn(helianaScrollSchools, value) ? value as keyof typeof helianaScrollSchools : undefined);
@@ -245,10 +254,10 @@ export default function HelianaCatalogEnchantment({ recipe, materials, initialSc
     } finally { setBusy(false); }
   }
 
-  return <details open={initialBeads&&prayerRecipes?true:undefined}>
-    <summary>Зачаровать имеющуюся основу</summary>
+  return <details ref={panel} style={{scrollMarginTop:'5rem'}} open={initialPlan||initialBeads&&prayerRecipes?true:undefined}>
+    <summary>{forgePotion?'Изготовление основы и зачарование':'Зачаровать имеющуюся основу'}</summary>
     {(plan.huntPdfPage || plan.baseHint || plan.baseSource2014) && <p>
-      {plan.huntPdfPage && `Особый компонент охоты · PDF ${plan.huntPdfPage}. `}
+      {plan.huntPdfPage && `Особый компонент охоты. `}
       {plan.baseHint && `Допустимая основа: ${plan.baseHint}.`}
       {plan.baseSource2014 && <> <a href="https://www.dndbeyond.com/sources/dnd/basic-rules-2014/magic-items">Карточки предметов D&D 2014</a></>}
     </p>}
@@ -261,27 +270,30 @@ export default function HelianaCatalogEnchantment({ recipe, materials, initialSc
     {scroll && <Link to={`/harvest?${new URLSearchParams({
       helianaType: helianaScrollSchools[scroll.school], helianaComponent: plan.ingredients[0].name,
     })}`}>Таблица разделки выбранного компонента</Link>}
-    {!selected && <p>Выберите кампанию.</p>}
+    {initialPlan&&!linked&&<p role="alert">Вариант из ссылки не найден. Проверьте выбор вручную.</p>}
+    {!selected && <p>Для списания материалов и записи результата выберите кампанию.</p>}
     {!prayer && <label className="roll-field">Вариант<select value={variantIndex} onChange={event => { setVariant(Number(event.target.value)); setHigherEssence(undefined); }}>
       {recipe.variants.map((variant, index) => <option key={index} value={index}
         disabled={!planHelianaCatalogEnchantment(recipe, index, materials, target, optionalTime, scroll, donorType)}>{helianaRarityLabel(variant.rarity)}</option>)}
     </select></label>}
-    {!!higherOptions.length && <label className="roll-field">Более редкая эссенция · PDF 112
+    {!!higherOptions.length && <label className="roll-field">Более редкая эссенция
       <select name="higherEssence" value={higherTier?.essence ?? ''} onChange={event => setHigherEssence(higherOptions.find(tier => tier.essence === event.target.value)?.essence)}>
         <option value="">Эссенция книжного варианта</option>
         {higherOptions.map(tier => <option key={tier.essence} value={tier.essence}>{helianaEssenceLabel(tier.essence)} · {helianaRarityLabel(tier.rarity)}</option>)}
       </select>
     </label>}
     {higherTier && <p>Редкость результата: {helianaRarityLabel(higherTier.rarity)}. Изменения свойств определяет мастер.</p>}
-    <p>СЛ {plan.dc} ({helianaCheckLabel(plan.skill)}) · {plan.hours} ч · {ingredients.map(ingredient =>
+    <p>Зачарование · СЛ {plan.dc} ({helianaCheckLabel(plan.skill)}) · {plan.hours.toLocaleString('ru-RU')} ч</p>
+    {forgePotion&&forgingBase&&<p>Изготовление основы · СЛ {forgingBase.dc+(difficultMaterial?5:0)} · {forgingBase.hours.toLocaleString('ru-RU')} ч. <strong>Всего {Math.max(plan.hours,forgingBase.hours).toLocaleString('ru-RU')} ч</strong> при одновременной работе.</p>}
+    <p>{ingredients.map(ingredient =>
       `${helianaComponentLabel(ingredient.name)}: ${ingredient.available} / ${ingredient.quantity}`).join(' · ')}
       {plan.essence !== 'none' ? ` · ${helianaEssenceLabel(plan.essence)}: ${essence?.quantity ?? 0} / 1` : ''}.</p>
     {plan.fixedCharges !== undefined && <p>Начальные заряды готового предмета: {plan.fixedCharges}</p>}
     {recipe.attunement === 'required-spellcaster' && <p>Готовый предмет требует настройки заклинателем.</p>}
     {recipe.attunement === 'required+' && <p>У готового предмета есть особые требования к настройке. См. карточку предмета.</p>}
     {!!upgradeBases.length && <form onSubmit={upgradeItem}>
-      {upgradeProperties && <p>{upgradeProperties.text} · PDF {upgradeProperties.page}</p>}
-      <label className="roll-field">Готовый предмет для повышения редкости · PDF 121
+      {upgradeProperties && <p>{upgradeProperties.text}</p>}
+      <label className="roll-field">Готовый предмет для повышения редкости
         <select name="upgradeBase" required>{upgradeBases.map(base =>
           <option key={base.instance!.id} value={base.instance!.id}>{base.materialName} · {base.note}</option>)}</select>
       </label>
@@ -293,20 +305,20 @@ export default function HelianaCatalogEnchantment({ recipe, materials, initialSc
       </label>}
       <button disabled={disabled || !essence}>Повысить редкость</button>
     </form>}
-    <form onSubmit={event => void submit(event, true)}>
+    {!forgePotion&&<details><summary>Записать имеющуюся основу в запасы</summary><form onSubmit={event => void submit(event, true)}>
       <label className="roll-field">Название имеющейся основы<input name="baseName" required/></label>
       <label><input type="checkbox" name="approved" required/> Мастер подтвердил основу для этого рецепта</label>
       <button disabled={disabled}>Записать основу</button>
-    </form>
+    </form></details>}
     <form onSubmit={event => void submit(event, false)}>
-      {(forgingBase || customForgeBase) && <label><input type="checkbox" checked={forgePotion} onChange={event => setForgePotion(event.target.checked)}/> Изготовить и зачаровать одновременно · PDF 113</label>}
+      {(forgingBase || customForgeBase) && <label><input type="checkbox" checked={forgePotion} onChange={event => setForgePotion(event.target.checked)}/> Изготовить и зачаровать одновременно</label>}
       {recipe.id === 'jaw-breakers' && <p>{privateTable<string>("src/components/HelianaCatalogEnchantment.tsx#text@85dcbf5ebccab0c3")}</p>}
       {forgePotion && recipe.itemType === 'weapon (any polearm)' && <p>{privateTable<string>("src/components/HelianaCatalogEnchantment.tsx#text@4eb78b20198c1aa2")}</p>}
       {recipe.itemType.startsWith('weapon (') && !forgeWeapons.length && <p>{privateTable<string>("src/components/HelianaCatalogEnchantment.tsx#text@d3a57fff7b6c6c85")}</p>}
-      {forgePotion && recipe.id === 'breastplank' && <label className="roll-field">Форма деревянной основы · PDF 454<select value={customForgeBase?.materialId} onChange={event => setForgeBaseId(event.target.value)}>
+      {forgePotion && recipe.id === 'breastplank' && <label className="roll-field">Форма деревянной основы<select value={customForgeBase?.materialId} onChange={event => setForgeBaseId(event.target.value)}>
         <option value="heliana:base:mundane-breastplank-breastplate">Кираса</option><option value="heliana:base:mundane-breastplank-half-plate">Полулаты</option><option value="heliana:base:mundane-breastplank-plate">Латы</option>
       </select></label>}
-      {forgePotion && recipe.itemType === 'weapon (any tommybow)' && <label className="roll-field">Модель и ёмкость томми-арбалета · PDF 110–111, 124<select value={customForgeBase?.materialId} onChange={event => setForgeBaseId(event.target.value)}>
+      {forgePotion && recipe.itemType === 'weapon (any tommybow)' && <label className="roll-field">Модель и ёмкость томми-арбалета<select value={customForgeBase?.materialId} onChange={event => setForgeBaseId(event.target.value)}>
         {(['light', 'hand', 'heavy'] as const).flatMap(model => Array.from({ length: 6 }, (_, index) => <option key={`${model}-${index}`} value={`heliana:base:mundane-tommybow-${model}-reload-${index + 1}`}>{({ light: 'Лёгкий', hand: 'Ручной', heavy: 'Тяжёлый' })[model]} · ёмкость {index + 1}</option>))}
       </select></label>}
       {forgePotion && recipe.itemType === 'rod, staff, or wand' && <label className="roll-field">Вид основы<select value={customForgeBase?.materialId} onChange={event => setForgeBaseId(event.target.value)}>
@@ -318,14 +330,14 @@ export default function HelianaCatalogEnchantment({ recipe, materials, initialSc
         {isBatch ? <label className="roll-field">Сколько зачаровать из 20 (не больше результата d4 + 2)<input name="ammunitionQuantity" type="number" min="1" max="6" step="1" defaultValue="1" required/></label> : <p>Этот рецепт зачаровывает одну стрелу; 19 обычных заготовок останутся.</p>}
       </>}
       {forgePotion && customForgeBase && <>
-        <p>{customForgeBase.name} · СЛ {customForgeBase.dc} · {customForgeBase.hours} ч · PDF 109</p>
+        <p>{customForgeBase.name} · СЛ {customForgeBase.dc} · {customForgeBase.hours} ч</p>
         <label className="roll-field">Стоимость сырья основы по решению мастера (зм)<input type="number" min="0.01" step="0.01" required value={forgeCost} onChange={event => setForgeCost(event.target.value)}/></label>
-        <label><input type="checkbox" name="gmForgeBase" required/> Мастер подтвердил стоимость, подходящий инструмент и необходимое оборудование · PDF 107–109</label>
+        <label><input type="checkbox" name="gmForgeBase" required/> Мастер подтвердил стоимость, подходящий инструмент и необходимое оборудование</label>
       </>}
       {forgePotion && !forgingBase && <p>Укажите подтверждённую мастером стоимость основы.</p>}
       {forgePotion && forgingBase ? <>
         {selectedForgeBase && <>
-          <label className="roll-field">Основа · PDF 109–113<select value={selectedForgeBase.materialId} onChange={event => setForgeBaseId(event.target.value)}>
+          <label className="roll-field">Основа<select value={selectedForgeBase.materialId} onChange={event => setForgeBaseId(event.target.value)}>
             {fixedForgeOptions.map(row => <option key={row.materialId} value={row.materialId}>{row.name} · {row.materialsGp} зм · СЛ {row.dc} · {row.hours} ч</option>)}
           </select></label>
           {chosenForgeTool === 'smith' && <label><input type="checkbox" name="forgeAndAnvil" required/> Есть кузница и наковальня</label>}
@@ -339,31 +351,31 @@ export default function HelianaCatalogEnchantment({ recipe, materials, initialSc
         <label className="roll-field">Количество сырья<input name="stockUnits" type="number" min="0" step="any" required/></label>
         <label className="roll-field">Цена единицы (мм)<input name="stockPrice" type="number" min="1" required/></label>
         <label><input type="checkbox" name="approvedPotionStock" required/> Есть инструмент. Мастер подтвердил сырьё на {forgingBase.materialsGp} зм</label>
-        <label><input type="checkbox" checked={difficultMaterial} onChange={event => setDifficultMaterial(event.target.checked)}/> Мастер применяет необязательное правило сложных материалов: СЛ изготовления +5 · PDF 107</label>
+        <label><input type="checkbox" checked={difficultMaterial} onChange={event => setDifficultMaterial(event.target.checked)}/> Мастер применяет необязательное правило сложных материалов: СЛ изготовления +5</label>
         <label className="roll-field">Итог изготовления основы · СЛ {forgingBase.dc + (difficultMaterial ? 5 : 0)}<input name="manufacturingTotal" type="number" required/></label>
       </> : <label className="roll-field">{isBatch ? 'Основы для партии' : isPair ? 'Первый экземпляр оружия' : 'Экземпляр основы'}
         <select name="base" required multiple={isBatch}>
-        {bases.map(base => <option key={base.instance!.id} value={base.instance!.id}>{base.materialName} · {base.instance!.id.slice(0, 8)}</option>)}
+        {bases.map((base,index) => <option key={base.instance!.id} value={base.instance!.id}>{base.materialName} · экземпляр {index+1}</option>)}
       </select></label>}
       {bases.some(matchesManufactured) &&
         <label><input name="confirmManufacturedBase" type="checkbox"/> Мастер подтверждает, что выбранное изготовленное изделие подходит для рецепта</label>}
       {isPair && <label className="roll-field">Второй экземпляр оружия
         <select name="secondBase" required defaultValue="">
           <option value="">Выберите оружие</option>
-          {bases.map(base => <option key={base.instance!.id} value={base.instance!.id}>{base.materialName} · {base.instance!.id.slice(0, 8)}</option>)}
+          {bases.map((base,index) => <option key={base.instance!.id} value={base.instance!.id}>{base.materialName} · экземпляр {index+1}</option>)}
         </select>
       </label>}
       {isBatch && <label className="roll-field">Результат d4 · до d4 + 2 боеприпасов
         <input name="d4" type="number" min="1" max="4" step="1" required/>
       </label>}
       {!forgePotion && <label><input type="checkbox" name="spellcaster" required/> Использована заклинательная характеристика</label>}
-      {forgePotion && <p>Обе проверки используют характеристику выбранного инструмента. Общее время: {Math.max(plan.hours, forgingBase?.hours ?? 0)} ч.</p>}
+      {forgePotion && <p>Обе проверки используют характеристику выбранного инструмента.</p>}
       {prayer && <label><input type="checkbox" name="prayerReagentPerBead" required/>
         Мастер подтверждает расход одного мешочка зубов на бусину
       </label>}
       {scroll && <label className="roll-field">Заклинание выбранной школы и уровня<input name="spellName" required onChange={event => setSpellTerm(event.target.value)}/></label>}
       {scroll && dndsu2014Spell(spellTerm) && <p><a href={dndsu2014Spell(spellTerm)!.url}>{dndsu2014Spell(spellTerm)!.name} · {dndsu2014Spell(spellTerm)!.englishName}</a></p>}
-      {scroll && forgePotion && <label><input name="forgeKnownSpell" type="checkbox" required/> Изготовитель знает заклинание · PDF 112</label>}
+      {scroll && forgePotion && <label><input name="forgeKnownSpell" type="checkbox" required/> Изготовитель знает заклинание</label>}
       {isCandle && <fieldset>
         <legend>Донор списываемого жира</legend>
         <label className="roll-field">Существо<input name="candleDonor" required/></label>
@@ -372,7 +384,7 @@ export default function HelianaCatalogEnchantment({ recipe, materials, initialSc
           {helianaCandleAlignments.map(alignment => <option key={alignment}>{alignment}</option>)}
         </select></label>
       </fieldset>}
-      {breathProtection && <label className="roll-field">Мешочек дыхания дракона · PDF {recipe.pdfPage}
+      {breathProtection && <label className="roll-field">Мешочек дыхания дракона
         <select name="breathSac">
           {breathSacs.map(line => <option key={line.instance?.id ?? 'bulk'} value={line.instance?.id ?? ''}>
             {line.instance?.helianaBreathSac?.creature ?? 'Неустановленный донор'} · {line.instance?.helianaBreathSac?.[breathProtection] ?? 'unknown'}
@@ -381,9 +393,9 @@ export default function HelianaCatalogEnchantment({ recipe, materials, initialSc
       </label>}
       {recipe.optionalMetatag && !plan.huntPdfPage && !plan.requiredProvenance && <>
         {!breathProtection && <label><input type="checkbox" name="confirmOptionalMetatag" checked={confirmOptionalMetatag}
-          onChange={event => setConfirmOptionalMetatag(event.target.checked)}/> Мастер подтвердил метатег компонента ({helianaMetatagLabel(recipe.optionalMetatag)} · PDF 93, {recipe.pdfPage}). Введите итог проверки с учётом решения мастера о преимуществе.</label>}
+          onChange={event => setConfirmOptionalMetatag(event.target.checked)}/> Мастер подтвердил метатег компонента ({helianaMetatagLabel(recipe.optionalMetatag)}). Введите итог проверки с учётом решения мастера о преимуществе.</label>}
         <label><input type="checkbox" name="omitMetatag" disabled={confirmOptionalMetatag && !breathProtection}
-          required={!breathProtection && !confirmOptionalMetatag}/> Мастер разрешил изготовление без правила метатегов ({helianaMetatagLabel(recipe.optionalMetatag)} · PDF 93, {recipe.pdfPage})</label>
+          required={!breathProtection && !confirmOptionalMetatag}/> Мастер разрешил изготовление без правила метатегов ({helianaMetatagLabel(recipe.optionalMetatag)})</label>
       </>}
       {(plan.requiredProvenance || recipe.recommendedMetatag) && !plan.huntPdfPage && <label>
         <input type="checkbox" name="confirmMetatag" required/> Мастер сверил происхождение списываемого компонента ({helianaMetatagLabel(plan.requiredProvenance ?? recipe.recommendedMetatag ?? '')})
@@ -398,7 +410,7 @@ export default function HelianaCatalogEnchantment({ recipe, materials, initialSc
         <input name="chargeRoll" type="number" min="1" max={plan.initialCharges.sides} step="1"/>
       </label>}
       {recipe.id === 'felines-fury' && <fieldset>
-        <legend>Пять бросков d4 для пар камней · PDF 483</legend>
+        <legend>Пять бросков d4 для пар камней</legend>
         <p>Введите броски при успешном изготовлении. Порядок соответствует пяти дугам томмибоу.</p>
         {[1, 2, 3, 4, 5].map(bow => <label className="roll-field" key={bow}>Дуга {bow}
           <input name="felineGem" type="number" min="1" max="4" step="1"/>

@@ -1,4 +1,4 @@
-import {recipeTool} from '../player/trades';
+import {fitsTool,hasPotionWork} from '../player/trades';
 import {TradePicker,useTrades} from '../components/Trades';
 import {recognizeLoot,pastedLine,sacLabel} from '../player/lootText';
 import {display,baseName,ordinaryName} from '../player/displayNames';
@@ -83,8 +83,7 @@ export default function FinderPage(){
  });
  const results=new Map<string,typeof matches>();
  for(const x of matches){
-  const required=recipeTool(x.recipe);
-  if(byTool&&trades.prefs.known.length&&(!required||!trades.prefs.known.includes(required)))continue;
+  if(byTool&&trades.prefs.known.length&&!trades.prefs.known.some(tool=>fitsTool(x.recipe,tool)))continue;
   if(status&&x.status!==status||book&&x.recipe.source!==book||quality&&x.recipe.rarity!==quality||kind&&(x.item?.kind??x.recipe.kind)!==kind||text&&!searchTextMatches([x.recipe.name,x.recipe.aliases,x.item?.name].join(' '),text))continue;
   results.set(x.key,[...results.get(x.key)??[],x]);
  }
@@ -172,12 +171,13 @@ export default function FinderPage(){
  {group.map(({recipe,row,status,substitution})=><Result key={recipe.id+status} title={status+' · '+playerSourceName(recipe.source)}>
  {substitution&&<p>Расчёт с разрешения мастера · {substitution.line.quantity+' '+substitution.line.unit+' · '+substitution.original.name+' → '+substitution.target.name} · 1 к 1 по решению мастера. Проверьте свойства и ценность компонента.</p>}
  {row?.variantLabel&&<p>Расчёт для варианта · {row.variantLabel}</p>}
+ {hasPotionWork(recipe)&&<p>Запасы проверены для готовой основы. <Link className="text-link" to={'/recipes?entry='+encodeURIComponent(recipe.id)+'&method=manufacture'}>Изготовить основу вместе с зельем</Link></p>}
  {recipe.ingredients?.some(i=>i.id==='hamund-v2-cranium-rat-swarm-mind')&&<p>Нужно выбрать конкретный экземпляр Разума стаи в мастерской.</p>}
  {row?.lines.map((l,i)=><p key={i}>{l.id?<Link to={'/materials?entry='+encodeURIComponent(l.id)}>{l.name}</Link>:baseName(recipe)} · {l.held} из {l.amount} {l.unit} {l.amount>l.held&&<strong> · не хватает {Number((l.amount-l.held).toPrecision(6))}</strong>}</p>)}
  {recipe.enchantmentStock?.baseIds[0]&&row?.missing.some(m=>!m.id)&&
  (recipe.enchantmentStock.ordinary?.some(ordinaryName)?<div className="action-row">{recipe.enchantmentStock.ordinary.filter(ordinaryName).map(id=><button key={id} className="quiet-button" onClick={()=>addPhysical(id)}>У меня есть · {ordinaryName(id)}</button>)}</div>:<button className="quiet-button" onClick={()=>addBase(recipe)}>У меня есть · {baseName(recipe)}</button>)}
  {!row&&<p>{recipe.blocked?'Изготовление заблокировано':'Нужна ручная проверка требований'}</p>}
- <RecipeReference prefs={trades.prefs} record={recipe} records={records} showItem/>
+ <RecipeReference key={row?.variantId??recipe.id} matchedId={row?.variantId} prefs={trades.prefs} record={recipe} records={records} showItem/>
  </Result>)}</details>)}
  {results.size>limit&&<button className="quiet-button" onClick={()=>more(limit+16)}>Показать ещё</button>}
  </section>}

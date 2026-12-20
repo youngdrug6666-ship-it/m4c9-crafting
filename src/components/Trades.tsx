@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {loadUnifiedCatalog,type PlayerRecord} from '../player/catalog';
-import {type Tool,type Benefit,tools,trades,purpose,balance,adjust,missing,recipeTime,recipeTool,starterTool,recipeSpecialties,baseSpecialty} from '../player/trades';
+import {type Tool,type Benefit,tools,trades,purpose,balance,adjust,missing,recipeTime,recipeTool,starterTool,recipeSpecialties,baseSpecialty,combinedPotionEstimate,hasPotionWork,fitsTool} from '../player/trades';
 const keys=Object.keys(tools) as Tool[];
 const storageKey='m4c9:craft-preferences:1';
 const effects={time:'Время −'+balance.time+'%',cost:'Обычные расходники −'+balance.cost+'%',life:'Срок хранения +'+balance.life+'%',advantage:'Преимущество на проверку маршрута'};
@@ -79,7 +79,7 @@ export function MealBenefit(){
  const prefs=readSettings();
  return prefs.enabled&&!missing(trades[9],prefs.known).length?<p className="trade-note">Домашние правила M4C9 · Полевой повар. Без помощника 60 мин → {adjust(60,'time')} мин. Для помощи в течение полного часа оставьте 60 мин. Срок употребления и эффекты не меняются.</p>:null;
 }
-function route(r:PlayerRecord){return '/'+r.section+'?entry='+encodeURIComponent(r.id)}
+function route(r:PlayerRecord){return '/'+r.section+'?entry='+encodeURIComponent(r.id)+(hasPotionWork(r)?'&method=manufacture':'')}
 export default function Trades(){
  const state=useTrades();
  const [rows,set]=useState<PlayerRecord[]>([]);
@@ -92,7 +92,7 @@ export default function Trades(){
  <p>Выберите владения для <Link className="text-link" to="/finder">подбора рецептов</Link>. Они сохраняются только в этом браузере, отдельно от кампаний.</p>
  <TradePicker state={state}/>
  <details><summary>14 специализаций · домашние правила M4C9</summary>
- {trades.map(t=><section className="trade-note" key={t.name}><strong>{t.name}</strong><p>{[...t.needs.map(k=>tools[k]),...(t.transport?['Нужный вид транспорта']:[])].join(' + ')}</p>{t.scope} · {t.benefits.map(b=>effects[b]).join(' или ')}<div>{rows.filter(r=>recipeSpecialties(r).includes(t)).map(r=><Link className="ref-link" key={r.id} to={route(r)}>{r.name}</Link>)}</div></section>)}</details>
+ {trades.map(t=><section className="trade-note" key={t.name}><strong>{t.name}</strong><p>{[...t.needs.map(k=>tools[k]),...(t.transport?['Нужный вид транспорта']:[])].join(' + ')}</p>{t.scope} · {t.benefits.map(b=>effects[b]).join(' или ')}<div>{rows.filter(r=>recipeSpecialties(r).includes(t)||(t===trades[1]&&hasPotionWork(r))).map(r=><Link className="ref-link" key={r.id} to={route(r)}>{r.name}{hasPotionWork(r)?' · изготовление основы':''}</Link>)}</div></section>)}</details>
  {state.prefs.enabled&&<details><summary>Стартовые знания · домашние правила M4C9</summary>
  <p>До {balance.starters} базовых немагических рецептов по решению мастера. Для народного героя подтвердите выбранное ремесло. Знание не выдаёт набор и материалы, не отменяет книжные требования.</p>
  <strong>Одобрено {selected.length} из {balance.starters}</strong>
@@ -103,7 +103,7 @@ export default function Trades(){
  <h2>Инструменты и предыстории</h2>
  <input type="search" placeholder="Инструмент или назначение" value={q} onChange={e=>filter(e.target.value)}/>
  <div className="tool-directory">{keys.filter(k=>(tools[k]+purpose[k]).toLowerCase().includes(q.toLowerCase())).map(k=>{
- const recipes=rows.filter(r=>recipeTool(r)===k);
+ const recipes=rows.filter(r=>fitsTool(r,k));
  const related=trades.filter(t=>t.needs.includes(k)||t.transport&&(k==='land'||k==='water'));
  const background=k==='game'?'Преступник, благородный или солдат · один набор':k==='thief'?'Преступник':k==='land'?'Народный герой или солдат':keys.indexOf(k)<=21&&!['herbalist','poison','land','water','navigator'].includes(k)?'Народный герой · одно ремесло на выбор':undefined;
  return <details key={k}><summary>{tools[k]}<small>{purpose[k]}</small></summary>
@@ -111,7 +111,25 @@ export default function Trades(){
  {background&&<p>Предыстория · {background}</p>}
  <p>При разделке применяйте только по условию конкретной таблицы. Владение не заменяет требуемый навык.</p>
  {related.length>0&&<p>{related.map(t=>t.name).join(' · ')}</p>}
- {recipes.length>0&&<details><summary>Рецепты по ремеслу · {recipes.length}</summary>{recipes.map(r=><Link className="ref-link" key={r.id} to={route(r)}>{r.name}</Link>)}</details>}
+ {recipes.length>0&&<details><summary>Рецепты по ремеслу · {recipes.length}</summary>{recipes.map(r=><Link className="ref-link" key={r.id} to={route(r)}>{r.name}{hasPotionWork(r)?' · изготовление основы':''}</Link>)}</details>}
  </details>})}</div>
  <small>Источники · <a href="https://www.dndbeyond.com/sources/dnd/basic-rules-2014/equipment#Tools">Инструменты</a> · <a href="https://www.dndbeyond.com/sources/dnd/basic-rules-2014/personality-and-background">Предыстории</a>. Для игры и музыки владение относится к конкретному набору или инструменту.</small></div>
+}
+
+export function PotionWorkNote({recipe,variant,prefs}:{recipe:PlayerRecord;variant:NonNullable<PlayerRecord['referenceVariants']>[number];prefs:Settings}){
+ const [benefit,select]=useState('book');
+ const estimate=combinedPotionEstimate(recipe,variant,prefs.known,prefs.enabled);
+ if(!estimate)return null;
+ const {materialsGp,ordinaryCost,hours,manufactureHours,enchantHours}=estimate;
+ return <div className="trade-note">
+ <strong>M4C9 · Мастер зельеварения</strong>
+ <label className="roll-field">При изготовлении основы
+  <select value={benefit} onChange={e=>select(e.target.value)}>
+   <option value="book">По книге</option>
+   <option value="cost">{effects.cost}</option>
+  </select>
+ </label>
+ <p>Обычное сырьё · {materialsGp} зм{benefit==='cost'&&<> → <strong>{ordinaryCost.toLocaleString('ru-RU')} зм</strong></>}. Вся работа · {hours.toLocaleString('ru-RU')} ч.</p>
+ <small>Основа и зачарование идут параллельно ({manufactureHours.toLocaleString('ru-RU')} и {enchantHours.toLocaleString('ru-RU')} ч). Минимум не сокращается. Скидка касается только обычного сырья с согласия мастера. В мастерской действует книжный расход.</small>
+ </div>;
 }

@@ -116,6 +116,7 @@ export default function HelianaRecipeCatalog({manageSources = false}: {manageSou
           setParams(current => {
             const updated = new URLSearchParams(current);
             updated.set('activity','heliana');
+            updated.delete('plan');
             if (next) updated.set('helianaRecipe',next);
             else updated.delete('helianaRecipe');
             return updated;
@@ -198,7 +199,8 @@ export default function HelianaRecipeCatalog({manageSources = false}: {manageSou
         {(selected.itemType === 'scroll' || selected.id === 'arrow-of-slaying' || selected.id === 'candle-of-invocation' || selected.id === 'robe-of-the-archmagi' ||
           selected.id.startsWith('prayer-bead-') ||
           selected.variants.some((_, index) => planHelianaCatalogEnchantment(selected, index, harvest, undefined, 'attunement')))
-          ? <HelianaCatalogEnchantment key={`${selected.id}:${scrollMaterial?.materialId ?? ''}:${params.get('beads')??''}`}
+          ? <HelianaCatalogEnchantment key={`${selected.id}:${scrollMaterial?.materialId ?? ''}:${params.get('beads')??''}:${params.get('plan')??''}`}
+            initialPlan={requestedId===selected.id?params.get('plan'):null}
             initialBeads={requestedId===selected.id?params.get('beads'):null}
             recipe={selected} materials={harvest} initialScrollMaterial={scrollMaterial}
             prayerRecipes={selected.id.startsWith('prayer-bead-') ? records.filter(row => row.id.startsWith('prayer-bead-')) : undefined}/>

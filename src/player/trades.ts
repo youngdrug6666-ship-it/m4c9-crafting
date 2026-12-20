@@ -74,3 +74,25 @@ export function recipeSpecialties(r:PlayerRecord){
  if(/(^| )(зелье|противоядие|яд)( |$)/i.test(r.name))list.push(trades[1]);
  return list;
 }
+
+type Choice=NonNullable<PlayerRecord['referenceVariants']>[number];
+export function combinedPotionEstimate(r:PlayerRecord,choice:Choice,known:Tool[],enabled:boolean){
+ const base=choice.potionWork;
+ if(!enabled||r.source!=='heliana-en-v2'||r.blocked||choice.status!=='supported'||!base||
+   !r.referenceVariants?.includes(choice)||missing(trades[1],known).length)return;
+ const {materialsGp,manufactureHours,enchantHours}=base;
+ if(![materialsGp,manufactureHours,enchantHours].every(n=>Number.isFinite(n)&&n>0))return;
+ const ordinaryCost=adjust(materialsGp,'cost');
+ // The combined operation requires both full work intervals (helianaCatalogInventory).
+ if(!ordinaryCost)return;
+ return {materialsGp,ordinaryCost,hours:Math.max(manufactureHours,enchantHours),
+   manufactureHours,enchantHours};
+}
+
+export function hasPotionWork(r:PlayerRecord){
+ return r.source==='heliana-en-v2'&&!r.blocked&&!!r.referenceVariants?.some(v=>v.status==='supported'&&v.potionWork);
+}
+export function fitsTool(r:PlayerRecord,tool:Tool){
+ if(recipeTool(r)===tool)return true;
+ return hasPotionWork(r)&&['alchemist','brewer','herbalist'].includes(tool);
+}

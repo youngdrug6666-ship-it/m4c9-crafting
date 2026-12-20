@@ -29,6 +29,8 @@ export interface HarvestRuleReference {
  restrictions:string[];supplies:string[];references:SourceReference[];
 }
 export interface RecipeReferenceVariant {
+ catalogChoice?:string;
+ potionWork?:{materialsGp:number;manufactureHours:number;enchantHours:number};
  workshopChoice?:{beads:number}|{tier:number;time?:'attunement'|'non-attunement'};
  id:string;label:string;rarity?:string;
  ingredients:{id?:string;name:string;quantity?:number;unit?:string}[];

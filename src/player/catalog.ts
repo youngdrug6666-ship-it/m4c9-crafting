@@ -1,3 +1,4 @@
+import {choiceKey,planOptions} from './helianaChoice';
 import {distinguish} from './displayNames';
 import {baseFormulas,gemCutting,type GemCutting,type BaseFormula} from '../encyclopedia/kibblesBaseFormulas';
 import {marketSource,magicSource,type MarketSource,type MagicSource} from '../encyclopedia/kibblesAcquisition';
@@ -48,7 +49,7 @@ import {v2MaterialId} from '../private/hamundV2Catalog';
 
 
 import { listAvailableRecipes as listPersonalRecipes } from '../private/recipeBatch';
-import {parseHelianaRecipeCatalog,helianaHeldVariantReasons,helianaScrollSchools,helianaSlayingArrowSources} from '../private/helianaRecipeCatalog';
+import {parseHelianaRecipeCatalog,helianaHeldVariantReasons} from '../private/helianaRecipeCatalog';
 import {parseHelianaTypeHarvest} from '../private/helianaHarvestCatalog';
 import { helianaDisplayName, linkedRecipeDisplayName, linkedRecipeItemInfo } from '../data/dndsu2014';
 import { helianaComponentLabel, helianaCreatureTypeLabel, helianaCheckLabel, helianaEssenceLabel, helianaRarityLabel, helianaToolLabel,helianaMetatagLabel } from '../data/helianaLabels';
@@ -73,7 +74,7 @@ export interface PlayerRecord {
   essences?: {id:string;name:string}[];
   enchantmentStock?: {
     ordinary?:string[];baseIds: string[]; baseCount: number;
-    variants: { label?:string; ingredients: { id: string; name: string; quantity: number }[] }[];
+    variants: { referenceId?:string; label?:string; ingredients: { id: string; name: string; quantity: number }[] }[];
   };
   harvest?: { dc: number | null; difficultyCondition?: string; quantity: number | null; price?: string; weight?: string; supplies?: string; quantityCondition?: string; uses?: number };
   druidHeart?: boolean;
@@ -243,7 +244,8 @@ export async function loadPlayerCatalog(): Promise<{ records: PlayerRecord[]; er
     const stockVariants = new Map<string, NonNullable<PlayerRecord['enchantmentStock']>['variants'][number]>();
     const potionBase = r.itemType === "potion" ? helianaCatalogForgingBase(r) : undefined;
     r.variants.forEach((variant,index)=>{
-      const plans=r.itemType==='scroll'?Object.entries(helianaScrollSchools).flatMap(([school,type])=>helianaRows.filter(row=>row.creatureType===type).map(row=>planHelianaCatalogEnchantment(r,index,helianaRows,undefined,undefined,{school:school as keyof typeof helianaScrollSchools,materialId:row.materialId}))):r.id==='arrow-of-slaying'?Object.keys(helianaSlayingArrowSources).map(type=>planHelianaCatalogEnchantment(r,index,helianaRows,type as keyof typeof helianaSlayingArrowSources)):r.id==='candle-of-invocation'||r.id==='robe-of-the-archmagi'?(['celestial','humanoid','fiend'] as const).map(type=>planHelianaCatalogEnchantment(r,index,helianaRows,undefined,undefined,undefined,type)):r.attunement==='optional'?(['attunement','non-attunement'] as const).map(time=>planHelianaCatalogEnchantment(r,index,helianaRows,undefined,time)):[planHelianaCatalogEnchantment(r,index,helianaRows)];
+      const options=planOptions(r,helianaRows);
+      const plans=options.map(o=>planHelianaCatalogEnchantment(r,index,helianaRows,o.target,o.time,o.scroll,o.donor));
       let supportedPlans=0;
       for (const [planIndex,plan] of plans.entries()) {
         if (!plan || helianaHeldVariantReasons.has(r.id + ':' + variant.rarity)) continue;
@@ -257,16 +259,13 @@ export async function loadPlayerCatalog(): Promise<{ records: PlayerRecord[]; er
           requirements.push({ id,name,quantity:1 });
           requiredEssences.set(id,name);
         }
-        if (!r.id.startsWith('prayer-bead-')) {
-          stockVariants.set(JSON.stringify(requirements), { ingredients: requirements });
-        }
         const base = plan.baseHint ?? (r.itemType === 'potion' ? 'Немагическая основа зелья' : 'Готовая немагическая основа соответствующего предмета; пригодность подтверждает мастер.');
         const alternativeLabel=plans.length>1&&r.attunement!=='optional'?' · '+plan.ingredients.map(part=>{
           const type=donorTypes.get(part.materialId);
           return helianaComponentLabel(part.name)+(type?' ('+helianaCreatureTypeLabel(type)+')':'');
         }).join(', '):'';
         referenceVariants.push({
-          id:`${r.id}:${index}:${planIndex}`,label:helianaRarityLabel(variant.rarity)+
+          catalogChoice:choiceKey(index,options[planIndex]),id:`${r.id}:${index}:${planIndex}`,label:helianaRarityLabel(variant.rarity)+
             (r.attunement==='optional'?(planIndex===0?' · с настройкой':' · без настройки'):alternativeLabel),
           rarity:variant.rarity,ingredients:requirements.map(part=>({...part,unit:'шт.'})),base,
           facts:[{label:'Проверка зачарования',value:'СЛ '+plan.dc+' · '+helianaCheckLabel(plan.skill)},
@@ -289,10 +288,16 @@ export async function loadPlayerCatalog(): Promise<{ records: PlayerRecord[]; er
           references:[{bookId:'heliana-en-v2',edition:'v2.01',pdfPage:r.pdfPage},
             {bookId:'heliana-en-v2',edition:'v2.01',pdfPage:112}],status:'supported',
         });
+        const enchanting=referenceVariants[referenceVariants.length-1];
+        // Equal inputs can have several timings. Keep the first supported book choice.
+        const stockKey=JSON.stringify(requirements);
+        if (!r.id.startsWith('prayer-bead-')&&!stockVariants.has(stockKey)) {
+          stockVariants.set(stockKey,{ingredients:requirements,referenceId:enchanting.id,label:enchanting.label});
+        }
         if(potionBase){
-          const enchanting=referenceVariants[referenceVariants.length-1];
-          referenceVariants.push({...enchanting,id:enchanting.id+':forging',label:enchanting.label+' · изготовление основы и зачарование',
+          referenceVariants.push({...enchanting,catalogChoice:choiceKey(index,options[planIndex],true),id:enchanting.id+':forging',label:enchanting.label+' · изготовление основы и зачарование',
             base:'Немагическая основа изготавливается в ходе работы.',
+            potionWork:{materialsGp:potionBase.materialsGp,manufactureHours:potionBase.hours,enchantHours:plan.hours},
             facts:[{label:'Сырьё основы',value:potionBase.materialsGp+' зм'},
               {label:'Проверка изготовления',value:'СЛ '+potionBase.dc},
               {label:'Инструменты на выбор',value:potionBase.tools.map(helianaToolLabel).join(', ')},
@@ -331,7 +336,7 @@ export async function loadPlayerCatalog(): Promise<{ records: PlayerRecord[]; er
           referenceVariants.push(option);
           const parts=option.ingredients.flatMap(i=>i.id&&i.quantity&&i.unit==='шт.'?[{id:i.id,name:i.name,quantity:i.quantity}]:[]);
           if(parts.length&&parts.length===option.ingredients.length&&option.status==='supported'){
-            stockVariants.set(JSON.stringify(parts),{ingredients:parts,label:option.label});
+            stockVariants.set(JSON.stringify(parts),{ingredients:parts,label:option.label,referenceId:option.id});
           }
           const essence=option.ingredients[1];
           if(essence.id)requiredEssences.set(essence.id,essence.name);

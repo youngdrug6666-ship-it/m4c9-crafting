@@ -80,3 +80,73 @@ test('Хелиана · стоимость частей и эссенций уч
  expect(essences.find(r=>r.id.endsWith(':frail'))?.componentGuide?.trade?.supplied).toEqual(helianaTradeValue('frail',true));
  expect(records.some(r=>r.source!=='heliana-en-v2'&&r.componentGuide?.trade)).toBe(false);
 })
+
+test('Подборщик привязывает состав Хелианы к исходному способу и варианту',async()=>{
+ const {rankBookIngredients}=await import('../src/player/recipeReadiness');
+ const list=records.filter(r=>r.section==='recipes'&&r.enchantmentStock?.variants.length);
+ let count=0, alternatives=0;
+ for(const recipe of list){
+  for(const plan of recipe.enchantmentStock!.variants){
+   const variant=recipe.referenceVariants!.find(v=>v.id===plan.referenceId)!;
+   expect(variant?.status,recipe.id).toBe('supported');
+   expect(variant.potionWork).toBeUndefined();
+   expect(variant.ingredients.map(i=>[i.id,i.quantity])).toEqual(plan.ingredients.map(i=>[i.id,i.quantity]));
+   count++;
+   if(variant.id!==recipe.referenceVariants![0].id)alternatives++;
+  }
+ }
+ const recipe=list.find(r=>r.enchantmentStock!.variants.length>1&&r.enchantmentStock!.variants.some(v=>v.ingredients.some(i=>i.id==='heliana:essence:robust')))!;
+ const selected=recipe.enchantmentStock!.variants.find(v=>v.ingredients.some(i=>i.id==='heliana:essence:robust'))!;
+ const entries=selected.ingredients.map(i=>({materialId:i.id,materialName:i.name,sourceBookId:recipe.source,unit:'шт.',ruleSetId:'heliana',quantity:i.quantity}));
+ const best=rankBookIngredients([recipe],{id:'check',name:'check',entries,history:[]}).all[0];
+ expect(best.variantId).toBe(selected.referenceId);
+ expect(best.variantLabel).toBe(selected.label);
+ console.log('plans',count,'alternatives',alternatives,'sample',recipe.name,selected.label,selected.ingredients.map(i=>i.name).join(' / '));
+});
+test('Зелья Хелианы · только обычное сырьё совмещённой работы, без ускорения зачарования',async()=>{
+ const {combinedPotionEstimate,hasPotionWork,fitsTool,trades}=await import('../src/player/trades');
+ const potions=records.filter(r=>r.section==='recipes'&&hasPotionWork(r));
+ const known=trades[1].needs;
+ const healing=potions.find(r=>r.id==='potion-of-healing')!;
+ expect(fitsTool(healing,'brewer')).toBe(true);
+ expect(fitsTool(healing,'smith')).toBe(false);
+ const variant=healing.referenceVariants!.find(v=>v.potionWork)!;
+ expect(combinedPotionEstimate(healing,variant,known,true)).toMatchObject({materialsGp:2,ordinaryCost:1.8,hours:2,enchantHours:0.5});
+ expect(combinedPotionEstimate(healing,variant,known,false)).toBeUndefined();
+ expect(combinedPotionEstimate(healing,variant,['alchemist'],true)).toBeUndefined();
+ expect(combinedPotionEstimate({...healing,blocked:true},variant,known,true)).toBeUndefined();
+ expect(combinedPotionEstimate({...healing,source:'kibbles-ru'},variant,known,true)).toBeUndefined();
+ for(const r of potions)for(const v of r.referenceVariants!){
+  const estimate=combinedPotionEstimate(r,v,known,true);
+  if(!v.potionWork||v.status==='blocked')expect(estimate).toBeUndefined();
+  else expect(estimate?.hours).toBe(Math.max(v.potionWork.enchantHours,v.potionWork.manufactureHours));
+ }
+ console.log('potions',potions.length,'variants',potions.flatMap(r=>r.referenceVariants!.filter(v=>v.potionWork)).length);
+});
+
+test('Справочник → мастерская · сохранены разновидность, материал, настройка и метод без доверия ручным параметрам',async()=>{
+ const {workshopSelection}=await import('../src/player/helianaChoice');
+ const lib=await import('../src/publicData/library');
+ const {parseHelianaRecipeCatalog}=await import('../src/private/helianaRecipeCatalog');
+ const {parseHelianaTypeHarvest}=await import('../src/private/helianaHarvestCatalog');
+ const {planHelianaCatalogEnchantment}=await import('../src/rulesets/helianaCrafting');
+ const recipes=new Map(parseHelianaRecipeCatalog((await lib.availableHelianaRecipeText())!).map(r=>[r.id,r]));
+ const materials=parseHelianaTypeHarvest((await lib.availableHelianaHarvestText())!);
+ let count=0;
+ for(const r of records.filter(r=>r.section==='recipes'&&r.source==='heliana-en-v2')){
+  const recipe=recipes.get(r.id)!;
+  for(const v of r.referenceVariants??[]){
+   if(!v.catalogChoice)continue;
+   const o=workshopSelection(recipe,materials,v.catalogChoice)!;
+   expect(o,v.id).toBeDefined();
+   const plan=planHelianaCatalogEnchantment(recipe,o.index,materials,o.target,o.time,o.scroll,o.donor)!;
+   expect(recipe.variants[o.index].rarity).toBe(v.rarity);
+   expect(!!o.forge).toBe(!!v.potionWork);
+   expect(v.ingredients.map(i=>i.id)).toEqual([...plan.ingredients.map(i=>i.materialId),...(plan.essence==='none'?[]:['heliana:essence:'+plan.essence])]);
+   count++;
+  }
+ }
+ const r=recipes.get('potion-of-healing')!;
+ for(const bad of ['{','[99]','[0,null,null,null,null,null,"yes"]','[0,"dragon",null,null,null,null,false]'])expect(workshopSelection(r,materials,bad)).toBeUndefined();
+ console.log('workshop choices',count);
+});
