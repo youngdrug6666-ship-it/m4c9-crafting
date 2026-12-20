@@ -53,7 +53,7 @@ import { loadUnifiedCatalog, playerSourceName, type PlayerRecord } from '../play
 import type { Section } from '../data/catalog';
 import { dndsu2014Item, linkedRecipeItemInfo } from '../data/dndsu2014';
 import { helianaItemTypeLabel, helianaRarityLabel, helianaCreatureTypeLabel } from '../data/helianaLabels';
-import {creatureHarvestOptions,sizeLabels} from '../player/creatureHarvestOptions';
+import {harvestLimit,creatureHarvestOptions,sizeLabels} from '../player/creatureHarvestOptions';
 const sizeLabel = (size:string) => sizeLabels[size.toLowerCase()] ?? size;
 const normalize = (value:string) => value.trim().toLocaleLowerCase('ru').replaceAll('ё','е');
 function filterValue(row: PlayerRecord, field: 'source'|'kind'|'rarity'|'challenge'|'size') {
@@ -347,12 +347,17 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
       {entry.essences?.map(essence => <Link className="ref-link" key={essence.id} to={'/materials?entry='+encodeURIComponent(essence.id)}>{essence.name} · условия добычи</Link>)}
     </section>}
     {entry.tracker&&<p className="original-name">{[entry.tracker.book,entry.tracker.edition,entry.tracker.detail].filter(Boolean).join(' · ')}</p>}
-    {entry.source==='tracker'&&!creatureType&&<p>Уточните тип существа у мастера.</p>}
+
     {profiles[entry.id]?.body==='disperses'&&<p className="essence-note">При гибели тело распадается. Проверьте снаряжение и возможность собрать магические следы.</p>}
     {profiles[entry.id]?.body==='volatile'&&<p className="essence-note">Предсмертный взрыв · сначала установите, какие части уцелели.</p>}
     {profiles[entry.id]?.body==='abbot'&&<p className="essence-note">Аббат — дэва. После смерти возвращается в истинную форму. Сначала определите, осталась ли туша на этом плане.</p>}
-    {profiles[entry.id]?.body==='snow'&&<p className="essence-note">Симулякр при разрушении превращается в снег и лёд. Тела для обычной разделки не остаётся.</p>}
-    {section==='monsters'&&profiles[entry.id]?.body!=='snow'&&<HarvestSession entry={entry} records={records} key={JSON.stringify([entry.id,campaign?.id])}>
+    {section==='monsters'&&entry.source==='tracker'&&(!creatureType||!helianaHarvest&&!kibblesHarvest&&!basic) ?
+      <section className="panel stack harvest-guide">
+        <h2>Разделка без готовой таблицы</h2>
+        <p>{!creatureType||profiles[entry.id]?.body==='snow' ? harvestLimit(entry) :
+          'Уточните у мастера размер и показатель опасности. Без них нельзя выбрать подходящую таблицу.'}</p>
+      </section> :
+    section==='monsters'&&<HarvestSession entry={entry} records={records} key={JSON.stringify([entry.id,campaign?.id])}>
     <Recommend id={entry.id} individual={!!fixedSource&&loot.length>0} hunt={!!hunt} heliana={!!helianaHarvest} essence={!!essence} kibbles={!!(basic||kibblesHarvest)} hasTable={!!fixedSource}>
     <section className="panel stack harvest-guide">
     {entry.source!=='tracker'&&<Channel name={fixedSource?'Хамунд':'Хелиана'}>

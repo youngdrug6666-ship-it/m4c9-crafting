@@ -1,3 +1,16 @@
+// Thieves’ Gallery and Shadow of the Dragon Queen, legacy profiles only.
+// 5e.tools/bestiary/{holga-kilgore,forge-fitzwilliam}-hattg.html;
+// onyx5e.com/en/bestiary/{edgin-darvis,simon-aumar,doric,xenk-yendar,amelia-ghallen}/
+const people=new Map([
+ ['APhCDixH5wsW2TcM','Edgin Darvis',110,5,[14,16,14,14,16,18]],
+ ['JNkaGRKV37XbPyce','Holga Kilgore',120,5,[19,14,16,11,16,13]],
+ ['NbMuQNvJCfHTAJpy','Forge Fitzwilliam',110,8,[11,14,13,15,17,20]],
+ ['QWTim3yMNOuOMm76','Simon Aumar',99,5,[8,14,13,16,12,17]],
+ ['eYIZfCE6jR5LU3FA','Doric',104,5,[12,16,14,16,19,10]],
+ ['fMWIy93cpFq0JBns','Xenk Yendar',157,10,[19,11,16,14,16,17]],
+ ['udx0dIR7rfI3pz83','Amelia Ghallen',58,3,[16,13,14,10,11,10],'DSotDQ'],
+].map(([id,title,hp,cr,scores,book='D&D:HaT'])=>['tracker-'+id,{title,hp,cr,scores,book}]));
+
 import {readFileSync as read, writeFileSync as write} from 'node:fs';
 import {join} from 'node:path';
 import {gunzipSync} from 'node:zlib';
@@ -75,6 +88,13 @@ try{
    const donor=matches.find(c=>c.id==='hamund-v2-shoosuva');
    if(donor&&norm(donor.name)===norm(name)&&norm(donor.aliases)===norm(aliases[0])&&size(donor.size)===card.size&&cr(donor.challenge)===card.cr)
     card.type=type(donor.creatureType);
+  }
+  const person=people.get(card.id);
+  if(person && !card.type && card.edition==='2014' && card.size==='medium' &&
+     card.book===person.book && aliases[0]===person.title && m.hp===person.hp && m.cr===person.cr &&
+     ['str','dex','con','int','wis','cha'].every((key,i)=>m.stats?.[key]?.score===person.scores[i])){
+    card.type='humanoid';
+    if(person.title==='Doric')card.detail='Обычный облик. При смене формы сначала уточните, какое тело осталось.';
   }
   if(!card.type||!card.size||!Number.isFinite(card.cr))unresolved.push(card.id);
   const compatible=matches.filter(c=>card.edition==='2014'&&card.type&&type(c.creatureType)===card.type&&size(c.size)===card.size&&cr(c.challenge)===card.cr);

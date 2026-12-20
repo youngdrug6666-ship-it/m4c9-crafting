@@ -110,6 +110,17 @@ test('Ведомость применимости разделки исполь�
   ids.add(r.id);use.set(i.id,ids);
  }
  const creatures=records.filter(r=>r.section==='monsters');
+ const {harvestLimit}=await import('../src/player/creatureHarvestOptions');
+ for(const name of ['Эдгин Дарвис','Хольга Килгор','Фордж Фитцуильям','Саймон Аумар','Дорик','Зенк Йендар','Амелия Галлен']){
+  const person=creatures.find(r=>r.name===name&&r.source==='tracker')!;
+  expect(creatureHarvestOptions(person)).toMatchObject({type:'humanoid',size:'medium',kibblesTable:{method:'individual'}});
+ }
+ const untyped=creatures.filter(r=>r.source==='tracker'&&!creatureHarvestOptions(r).type);
+ expect(untyped.filter(r=>harvestLimit(r)?.startsWith('Тип существа')).map(r=>r.name).sort()).toEqual(['Кендрик Холмонос','Онтарр Фрум']);
+ for(const r of untyped){
+  expect(harvestLimit(r)).toBeTruthy();
+  expect(creatureHarvestOptions(r)).toMatchObject({basic:false,essence:undefined,kibblesTable:undefined});
+ }
  const audit=creatures.map(r=>{
   const o=creatureHarvestOptions(r);
   const parts=materials.filter(m=>m.related?.includes(r.id)).map(m=>m.id);
