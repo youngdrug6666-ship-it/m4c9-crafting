@@ -35,16 +35,42 @@ export function adjust(value:number,b:Exclude<Benefit,'advantage'>,minimum=0){
  return Math.max(minimum,value*(100+(b==='life'?1:-1)*balance[b])/100);
 }
 export function recipeTool(r:PlayerRecord):Tool|undefined{
+ const page=r.baseFormulas?.[0]?.page;
+ if(page)return ({105:'leather',106:'leather',130:'shoe',131:'glass',132:'jeweler',133:'weaver'} as const)[page];
  const label=r.facts?.find(f=>['Инструменты','Профессия'].includes(f.label))?.value.toLowerCase();
  if(!label)return;
  return ({'алхимик':'alchemist','инструменты алхимика':'alchemist','кожевник':'leather','кузнец':'smith','жестянщик':'tinker'} as Record<string,Tool>)[label];
 }
 export function recipeTime(r:PlayerRecord){
- if(r.blocked||recipeTool(r)!=='alchemist'||!/(^| )(зелье|противоядие|яд)( |$)/i.test(r.name))return;
+ if(r.baseFormulas||!recipeSpecialties(r).length)return;
  const time=r.facts?.find(f=>['Время','Базовое время изготовления'].includes(f.label))?.value.match(/^([0-9.,]+) (ч|раб\. нед\.)$/);
  if(!time)return;
  const original=Number(time[1].replace(',','.'));
  const total=adjust(original,'time',r.source==='kibbles-ru'?2:0);
  if(!total||total===original)return;
  return {original,total,unit:time[2]};
+}
+
+const alchemyStarts=new Set(['f4cbd73a43b8','0eb5f8f8c42c','fbb0c7f6b7f5'].map(id=>'kibbles-alchemy-'+id));
+const basicStarts=new Set(['Туфли','Стеклянный флакон','Мантия','Плащ','Сумка','Рюкзак','Сыромятная кожа','Дублёная кожа','Обрезки кожи','Обрезки шкур']);
+export function starterTool(r:PlayerRecord){
+ if(r.source!=='kibbles-ru'||r.blocked)return;
+ if(r.section==='recipes'&&r.rarity==='обычный'&&alchemyStarts.has(r.id))return recipeTool(r);
+ if(r.section==='materials'&&r.baseFormulas?.length===1&&basicStarts.has(r.baseFormulas[0].name))return recipeTool(r);
+}
+export function baseSpecialty(name:string){
+ if(['Туфли','Сапоги','Хорошие сапоги','Роскошные сапоги','Сумка','Рюкзак'].includes(name))return trades[11];
+ if(['Сыромятная кожа','Дублёная кожа','Обрезки кожи','Обрезки шкур','Шкура'].includes(name))return trades[3];
+ if(name==='Стеклянный флакон')return trades[6];
+ if(['Простые очки','Качественные очки'].includes(name))return trades[7];
+ if(['Мантия','Плащ'].includes(name))return trades[8];
+}
+export function recipeSpecialties(r:PlayerRecord){
+ if(r.blocked)return [];
+ if(r.baseFormulas)return trades.filter(t=>r.baseFormulas?.some(f=>baseSpecialty(f.name)===t));
+ if(recipeTool(r)!=='alchemist')return [];
+ const list:Trade[]=[];
+ if(r.ingredients?.some(i=>/(^| )(трава|травы|корень|листья|цветок|лепестки|ягоды)( |$)/i.test(i.name)))list.push(trades[0]);
+ if(/(^| )(зелье|противоядие|яд)( |$)/i.test(r.name))list.push(trades[1]);
+ return list;
 }

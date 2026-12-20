@@ -1,0 +1,56 @@
+import {useEffect,useRef,useState} from 'react';
+import {createPortal} from 'react-dom';
+import {Link} from 'react-router-dom';
+import type {PlayerRecord} from '../player/catalog';
+import {catalogPreview} from '../encyclopedia/catalogPreview';
+import {findMaterialProperties,referenceMaterialPrice} from '../encyclopedia/materials';
+import {playerText} from '../player/text';
+import ReferenceTooltip from './ReferenceTooltip';
+import MaterialReference,{MaterialRuleNotices} from './MaterialReference';
+import RecipeReference from './RecipeReference';
+
+const cache=new WeakMap<readonly PlayerRecord[],Map<string,PlayerRecord[]>>();
+function recipesFor(rows:readonly PlayerRecord[],id:string){
+ let index=cache.get(rows);
+ if(!index){
+  index=new Map();
+  for(const r of rows){
+   if(r.section!=='recipes')continue;
+   const ids=new Set([...(r.ingredients??[]),...(r.essences??[]),...(r.referenceVariants??[]).flatMap(v=>v.ingredients)].map(i=>i.id));
+   for(const part of ids){
+    const key=r.source+'|'+part;
+    if(!index.has(key))index.set(key,[]);
+    index.get(key)!.push(r);
+   }
+  }
+  cache.set(rows,index);
+ }
+ return index.get(id)??[];
+}
+export default function LootUse({m,rows,only='both'}:{m:PlayerRecord;rows:readonly PlayerRecord[];only?:'label'|'uses'|'both'}){
+ const [active,show]=useState<PlayerRecord>();
+ const dialog=useRef<HTMLDialogElement>(null);
+ useEffect(()=>{if(active){dialog.current?.showModal();dialog.current?.scrollTo(0,0)}},[active]);
+ const recipes=recipesFor(rows,m.source+'|'+m.id);
+ const props=findMaterialProperties(m.id);
+ const use=props?.independentUses[0]??props?.summary??m.componentGuide?.summary;
+ const value=[m.harvest?.price??referenceMaterialPrice(m.id)??m.marketSource?.price,m.harvest?.weight].filter(Boolean).join(' · ');
+ function link(r:PlayerRecord){
+  return <ReferenceTooltip key={r.id} titleButton label={r.name} onActivate={()=>show(r)}>{()=>[catalogPreview(r,rows,x=>x),r===m?value:null].filter(Boolean).join('\n')}</ReferenceTooltip>
+ }
+ return <>{only!=='uses'&&<span className="loot-name">{link(m)}</span>}
+ {only!=='label'&&<div className="loot-use">
+ {use&&<span>{playerText(use).split(/(?<=[.!?])\s/)[0]}</span>}
+ {recipes.length>0&&<div className="recipe-names">{recipes.map(link)}</div>}
+ {!use&&!recipes.length&&<small>Применение не указано</small>}
+ </div>}
+ {active&&createPortal(<dialog ref={dialog} className="loot-sheet" aria-label={active.name} onClose={()=>show(undefined)} onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}>
+ <div><header><strong>{active===m?active.name:'Свойства и рецепт'}</strong><button className="quiet-button" onClick={()=>dialog.current?.close()}>Закрыть</button></header>
+ {active===m?<><p>{value}</p><MaterialReference id={m.id} name={m.name}/><MaterialRuleNotices ids={[m.id]}/>
+ {m.componentGuide?.summary&&<p>{m.componentGuide.summary}</p>}
+ {m.componentGuide?.hazard&&<p>{m.componentGuide.hazard}</p>}
+ <div className="recipe-names">{recipes.map(r=><button key={r.id} className="text-link" onClick={()=>show(r)}>{r.name}</button>)}</div>
+ <Link className="text-link" to={'/materials?entry='+encodeURIComponent(m.id)}>Карточка материала</Link></>:<RecipeReference record={active} records={rows} showItem/>}
+ </div></dialog>,document.body)}
+ </>
+}

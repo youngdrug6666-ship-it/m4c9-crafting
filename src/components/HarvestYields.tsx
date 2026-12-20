@@ -1,8 +1,5 @@
-import {useState} from 'react';
-import {Link} from 'react-router-dom';
+import LootUse from './LootUse';
 import type {PlayerRecord} from '../player/catalog';
-import MaterialReference from './MaterialReference';
-import RecipeReference from './RecipeReference';
 
 type Drop={id:string;name:string;die?:number};
 export function rollRanges(at:(roll:number)=>Drop|null|undefined){
@@ -15,21 +12,6 @@ export function rollRanges(at:(roll:number)=>Drop|null|undefined){
  return ranges;
 }
 export default function HarvestYields({records,id,name,label}:{records:PlayerRecord[];id:string;name:string;label:string}){
- const [open,toggle]=useState(false);
- const recipes=open?records.filter(r=>r.section==='recipes'&&r.source==='kibbles-ru'&&r.ingredients?.some(i=>i.id===id)):[];
- return <details onToggle={e=>toggle(e.currentTarget.open)}>
-  <summary>{label} · {name}</summary>
-  {open&&<>
-   <Link className="text-link" to={'/materials?entry='+encodeURIComponent(id)}>Карточка материала</Link>
-   <MaterialReference id={id} name={name}/>
-   {recipes.length?<p>Рецепты · {recipes.length}</p>:<p>В этой системе нет прямой связи с рецептом.</p>}
-   {recipes.map(r=><YieldRecipe key={r.id} recipe={r} records={records}/>)}
-  </>}
- </details>;
-}
-function YieldRecipe({recipe,records}:{recipe:PlayerRecord;records:PlayerRecord[]}){
- const [open,toggle]=useState(false);
- return <details onToggle={e=>toggle(e.currentTarget.open)}><summary>{recipe.name}</summary>
-  {open&&<RecipeReference record={recipe} records={records} showItem/>}
- </details>;
+ const part=records.find(r=>r.id===id&&r.section==='materials'&&r.source==='kibbles-ru');
+ return <div className="yield-guide"><strong>{label}</strong>{part?<LootUse m={part} rows={records}/>:name}</div>
 }

@@ -1,5 +1,5 @@
 import {recipeTool} from '../player/trades';
-import {TradePicker,TradeNote,useTrades} from '../components/Trades';
+import {TradePicker,useTrades} from '../components/Trades';
 import {recognizeLoot,pastedLine,sacLabel} from '../player/lootText';
 import {display,baseName,ordinaryName} from '../player/displayNames';
 import {helianaItemTypeLabel,helianaRarityLabel} from '../data/helianaLabels';
@@ -177,7 +177,7 @@ export default function FinderPage(){
  {recipe.enchantmentStock?.baseIds[0]&&row?.missing.some(m=>!m.id)&&
  (recipe.enchantmentStock.ordinary?.some(ordinaryName)?<div className="action-row">{recipe.enchantmentStock.ordinary.filter(ordinaryName).map(id=><button key={id} className="quiet-button" onClick={()=>addPhysical(id)}>У меня есть · {ordinaryName(id)}</button>)}</div>:<button className="quiet-button" onClick={()=>addBase(recipe)}>У меня есть · {baseName(recipe)}</button>)}
  {!row&&<p>{recipe.blocked?'Изготовление заблокировано':'Нужна ручная проверка требований'}</p>}
- <TradeNote recipe={recipe} prefs={trades.prefs}/><RecipeReference record={recipe} records={records} showItem/>
+ <RecipeReference prefs={trades.prefs} record={recipe} records={records} showItem/>
  </Result>)}</details>)}
  {results.size>limit&&<button className="quiet-button" onClick={()=>more(limit+16)}>Показать ещё</button>}
  </section>}

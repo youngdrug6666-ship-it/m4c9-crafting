@@ -3,7 +3,7 @@ import {createPortal} from 'react-dom';
 import {Info} from 'lucide-react';
 
 /** Fixed positioning keeps reference help outside clipped tables and narrow cards. */
-export default function ReferenceTooltip({label,children,card=false,titleButton=false,linkAnchor}:{label:string;children:string|(()=>string);card?:boolean;titleButton?:boolean;linkAnchor?:HTMLAnchorElement}){
+export default function ReferenceTooltip({label,children,card=false,titleButton=false,linkAnchor,onActivate}:{onActivate?:()=>void;label:string;children:string|(()=>string);card?:boolean;titleButton?:boolean;linkAnchor?:HTMLAnchorElement}){
  const id=useId(),anchor=useRef<HTMLButtonElement>(null),tip=useRef<HTMLSpanElement>(null);
  const [open,setOpen]=useState(!!linkAnchor),[position,setPosition]=useState({left:8,top:8});
  useLayoutEffect(()=>{
@@ -62,7 +62,7 @@ export default function ReferenceTooltip({label,children,card=false,titleButton=
   aria-describedby={open?id:undefined} onFocus={()=>setOpen(true)} onBlur={()=>setOpen(false)}
   onPointerEnter={event=>{if(event.pointerType==='mouse')setOpen(true);}}
   onPointerLeave={event=>{if(!card&&event.pointerType==='mouse'&&document.activeElement!==anchor.current)setOpen(false);}}
-  onClick={()=>setOpen(true)}>{titleButton&&label}<Info size={14} aria-hidden="true"/></button>}
+  onClick={()=>{setOpen(!onActivate);onActivate?.()}}>{titleButton&&label}{!onActivate&&<Info size={14} aria-hidden="true"/>}</button>}
   {open&&createPortal(<span id={id} role="tooltip" ref={tip} className={card||titleButton||linkAnchor?'reference-tooltip catalog-tip':'reference-tooltip'} style={position}>{typeof children==='function'?children():children}</span>,document.body)}
  </>;
 }

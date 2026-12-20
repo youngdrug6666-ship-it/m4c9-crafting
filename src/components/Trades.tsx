@@ -1,16 +1,17 @@
 import {useEffect,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {loadUnifiedCatalog,type PlayerRecord} from '../player/catalog';
-import {type Tool,type Benefit,tools,trades,purpose,balance,adjust,missing,recipeTime,recipeTool} from '../player/trades';
+import {type Tool,type Benefit,tools,trades,purpose,balance,adjust,missing,recipeTime,recipeTool,starterTool,recipeSpecialties,baseSpecialty} from '../player/trades';
 const keys=Object.keys(tools) as Tool[];
 const storageKey='m4c9:craft-preferences:1';
 const effects={time:'Время −'+balance.time+'%',cost:'Обычные расходники −'+balance.cost+'%',life:'Срок хранения +'+balance.life+'%',advantage:'Преимущество на проверку маршрута'};
-type Settings={enabled:boolean;known:Tool[];starters?:string[]};
-export function useTrades(){
- const [prefs,set]=useState<Settings>(()=>{
+export type Settings={enabled:boolean;known:Tool[];starters?:string[]};
+export function readSettings():Settings{
   try{const p=JSON.parse(localStorage.getItem(storageKey)??'null');if(Array.isArray(p?.known))return {enabled:p.enabled===true,starters:Array.isArray(p.starters)?p.starters.filter((id:unknown)=>typeof id==='string').slice(0,balance.starters):[],known:keys.filter(k=>p.known.includes(k))}}catch{}
   return {enabled:false,known:[]};
- });
+}
+export function useTrades(){
+ const [prefs,set]=useState<Settings>(readSettings);
  const [warning,warn]=useState(false);
  const change=(next:Settings)=>{set(next);try{localStorage.setItem(storageKey,JSON.stringify(next));warn(false)}catch{warn(true)}};
  return {prefs,change,warning};
@@ -47,30 +48,58 @@ export function TradePicker({state}:{state:ReturnType<typeof useTrades>}){
  <Link className="text-link" to="/trades">Все инструменты и специализации</Link>
  </details>
 }
+function OperationBenefit({label,hours,canDiscount}:{label:string;hours?:ReturnType<typeof recipeTime>;canDiscount:boolean}){
+ const [cost,chooseCost]=useState(false);
+ const discount=canDiscount&&cost;
+ return <div><strong>Домашние правила M4C9 · {label}</strong>
+ {canDiscount&&<label className="roll-field">Одно преимущество
+ <select value={discount?'cost':'time'} onChange={e=>chooseCost(e.target.value==='cost')}>
+ <option value="time">{effects.time}</option><option value="cost">{effects.cost}</option></select></label>}
+ {discount?<><p>Время по книге. Укажите только известную стоимость обычных расходников, без основы, органов и магических компонентов.</p><Estimate benefits={['cost']}/></>:
+ hours?<p>По книге {hours.original} {hours.unit} → {effects.time} → <strong>{hours.total.toLocaleString('ru-RU')} {hours.unit}</strong>. Проверки и стоимость по книге.</p>:
+ <p>Сокращение не рассчитано. Сохраните книжный минимум и все проверки.</p>}
+ </div>
+}
 export function TradeNote({recipe,prefs}:{recipe:PlayerRecord;prefs:Settings}){
  const k=recipeTool(recipe),time=recipeTime(recipe);
  if(!k)return null;
+ const matches=recipe.baseFormulas?[]:recipeSpecialties(recipe).filter(t=>!missing(t,prefs.known).length);
  return <div className="trade-note">{tools[k]} · {prefs.known.length?prefs.known.includes(k)?'владение отмечено':'владение не отмечено':'проверьте владение'}
- {prefs.enabled&&prefs.known.includes('alchemist')&&prefs.starters?.includes(recipe.id)&&<p>Стартовое знание · домашние правила M4C9</p>}
- {prefs.enabled&&time&&!missing(trades[1],prefs.known).length&&<p>Домашние правила M4C9 · Мастер зельеварения<br/>По книге {time.original} {time.unit} → {effects.time} → <strong>{time.total.toLocaleString('ru-RU')} {time.unit}</strong>. Проверки и стоимость по книге.</p>}</div>
+ {prefs.enabled&&starterTool(recipe)===k&&prefs.known.includes(k)&&prefs.starters?.includes(recipe.id)&&<p>Стартовое знание · домашние правила M4C9</p>}
+ {prefs.enabled&&matches.length>0&&<OperationBenefit key={recipe.id} hours={time} label={matches.map(t=>t.name).join(' или ')} canDiscount={matches.some(t=>t.benefits.includes('cost'))}/>}</div>
 }
+export function BaseBenefit({name,checks}:{name:string;checks:number}){
+ const prefs=readSettings(),t=baseSpecialty(name);
+ if(!prefs.enabled||!t||missing(t,prefs.known).length)return null;
+ const minimum=checks*2;
+ return <div className="trade-note"><OperationBenefit label={t.name} hours={{original:minimum,total:adjust(minimum,'time',minimum)!,unit:'ч'}} canDiscount={t.benefits.includes('cost')}/>
+ Минимум {minimum} ч по проверкам. Нельзя сокращать время ниже этого порога.</div>
+}
+export function MealBenefit(){
+ const prefs=readSettings();
+ return prefs.enabled&&!missing(trades[9],prefs.known).length?<p className="trade-note">Домашние правила M4C9 · Полевой повар. Без помощника 60 мин → {adjust(60,'time')} мин. Для помощи в течение полного часа оставьте 60 мин. Срок употребления и эффекты не меняются.</p>:null;
+}
+function route(r:PlayerRecord){return '/'+r.section+'?entry='+encodeURIComponent(r.id)}
 export default function Trades(){
  const state=useTrades();
  const [rows,set]=useState<PlayerRecord[]>([]);
  const [q,filter]=useState('');
- useEffect(()=>{loadUnifiedCatalog().then(c=>set(c.records.filter(r=>r.section==='recipes')))},[]);
+ useEffect(()=>{loadUnifiedCatalog().then(c=>set(c.records.filter(r=>r.section==='recipes'||!!r.baseFormulas?.length)))},[]);
+ const starters=rows.filter(r=>!!starterTool(r));
+ const eligible=starters.filter(r=>state.prefs.known.includes(starterTool(r)!));
+ const selected=(state.prefs.starters??[]).filter(id=>eligible.some(r=>r.id===id));
  return <div className="page stack"><p className="eyebrow gold">Справочник · D&D 2014</p><h1>Ремесло и специализации</h1>
  <p>Выберите владения для <Link className="text-link" to="/finder">подбора рецептов</Link>. Они сохраняются только в этом браузере, отдельно от кампаний.</p>
  <TradePicker state={state}/>
  <details><summary>14 специализаций · домашние правила M4C9</summary>
- {trades.map(t=><section className="trade-note" key={t.name}><strong>{t.name}</strong><p>{[...t.needs.map(k=>tools[k]),...(t.transport?['Нужный вид транспорта']:[])].join(' + ')}</p>{t.scope} · {t.benefits.map(b=>effects[b]).join(' или ')}</section>)}</details>
+ {trades.map(t=><section className="trade-note" key={t.name}><strong>{t.name}</strong><p>{[...t.needs.map(k=>tools[k]),...(t.transport?['Нужный вид транспорта']:[])].join(' + ')}</p>{t.scope} · {t.benefits.map(b=>effects[b]).join(' или ')}<div>{rows.filter(r=>recipeSpecialties(r).includes(t)).map(r=><Link className="ref-link" key={r.id} to={route(r)}>{r.name}</Link>)}</div></section>)}</details>
  {state.prefs.enabled&&<details><summary>Стартовые знания · домашние правила M4C9</summary>
  <p>До {balance.starters} базовых немагических рецептов по решению мастера. Для народного героя подтвердите выбранное ремесло. Знание не выдаёт набор и материалы, не отменяет книжные требования.</p>
- {state.prefs.known.includes('alchemist')?rows.filter(r=>!r.blocked&&r.id==='kibbles-alchemy-f4cbd73a43b8').map(r=>{
-  const selected=state.prefs.starters??[];
-  return <div key={r.id}><label><input type="checkbox" checked={selected.includes(r.id)} disabled={selected.length>=balance.starters&&!selected.includes(r.id)} onChange={()=>state.change({...state.prefs,starters:selected.includes(r.id)?selected.filter(id=>id!==r.id):[...selected,r.id]})}/> Мастер подтвердил выбор алхимии и одобрил стартовое знание</label>
-   <Link className="ref-link" to={'/recipes?entry='+r.id}>{r.name}</Link></div>
- }):<p>Для выбранных владений нет утверждённых базовых формул.</p>}</details>}
+ <strong>Одобрено {selected.length} из {balance.starters}</strong>
+ {eligible.length?eligible.map(r=><div key={r.id} className="starter-row">
+ <label><input type="checkbox" checked={selected.includes(r.id)} disabled={selected.length>=balance.starters&&!selected.includes(r.id)} onChange={()=>state.change({...state.prefs,starters:selected.includes(r.id)?selected.filter(id=>id!==r.id):[...selected,r.id]})}/> {r.name} · {tools[starterTool(r)!]}</label>
+ <Link className="ref-link" to={route(r)}>Состав и условия</Link></div>):<p>Сначала отметьте владение. Есть варианты для следующих инструментов · {[...new Set(starters.map(r=>tools[starterTool(r)!]))].join(', ')}.</p>}
+ <small>Галочка означает, что мастер подтвердил соответствие предыстории и разрешил этот рецепт.</small></details>}
  <h2>Инструменты и предыстории</h2>
  <input type="search" placeholder="Инструмент или назначение" value={q} onChange={e=>filter(e.target.value)}/>
  <div className="tool-directory">{keys.filter(k=>(tools[k]+purpose[k]).toLowerCase().includes(q.toLowerCase())).map(k=>{
@@ -82,7 +111,7 @@ export default function Trades(){
  {background&&<p>Предыстория · {background}</p>}
  <p>При разделке применяйте только по условию конкретной таблицы. Владение не заменяет требуемый навык.</p>
  {related.length>0&&<p>{related.map(t=>t.name).join(' · ')}</p>}
- {recipes.length>0&&<details><summary>Рецепты по ремеслу · {recipes.length}</summary>{recipes.map(r=><Link className="ref-link" key={r.id} to={'/recipes?entry='+encodeURIComponent(r.id)}>{r.name}</Link>)}</details>}
+ {recipes.length>0&&<details><summary>Рецепты по ремеслу · {recipes.length}</summary>{recipes.map(r=><Link className="ref-link" key={r.id} to={route(r)}>{r.name}</Link>)}</details>}
  </details>})}</div>
  <small>Источники · <a href="https://www.dndbeyond.com/sources/dnd/basic-rules-2014/equipment#Tools">Инструменты</a> · <a href="https://www.dndbeyond.com/sources/dnd/basic-rules-2014/personality-and-background">Предыстории</a>. Для игры и музыки владение относится к конкретному набору или инструменту.</small></div>
 }

@@ -11,7 +11,7 @@ export default function HamundV3MuskAge({ campaignId, instance }: { campaignId: 
   const remaining = age.shelfLifeDays - age.daysSinceDeath;
   const nextAge = input?.trim() ? Number(input) : NaN;
   return <details>
-    <summary>Срок мускуса · EN PDF 16</summary>
+    <summary>Срок мускуса</summary>
     <p role="status">{remaining > 0
       ? `Осталось ${remaining.toLocaleString('ru-RU', { maximumFractionDigits: 6 })} игр. дн.`
       : 'Срок истёк. Мускус утратил свойства.'}</p>

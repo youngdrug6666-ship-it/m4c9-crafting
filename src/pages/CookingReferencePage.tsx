@@ -1,3 +1,4 @@
+import {MealBenefit} from '../components/Trades';
 import {useEffect,useMemo,useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {helianaMealQuirkCounts,helianaDishes,helianaDishKey,helianaCookingDc,helianaCookingTiers,helianaBossMealEffect,helianaEdibleKind} from '../rulesets/helianaCooking';
@@ -41,7 +42,7 @@ export default function CookingReferencePage(){
   </>:<><Link className="back-link" to="/cooking">← Все блюда</Link><p className="original-name">{dish.name}</p>
    <section className="panel"><dl className="recipe-reference-facts">
     <div><dt>Проверка <ReferenceTooltip label="Как сделать проверку приготовления">Бросьте к20 и прибавьте модификатор Телосложения. Если владеете кухонной утварью, прибавьте бонус мастерства. Сравните итог со сложностью рецепта (СЛ).</ReferenceTooltip></dt><dd>Телосложение (кухонная утварь), СЛ {helianaCookingDc(dish)}</dd></div>
-    <div><dt>Приготовление</dt><dd>1 час · 4 порции для Средних и меньших существ. Большому нужно всё блюдо.</dd></div>
+    <div><dt>Приготовление</dt><dd>1 час · 4 порции для Средних и меньших существ. Большому нужно всё блюдо.<MealBenefit/></dd></div>
     <div><dt>Условия</dt><dd>Кухонная утварь{dish.cold?' · без обязательного нагревания':' и источник тепла'}</dd></div>
     <div><dt>Употребление</dt><dd>10 минут; съесть в течение 1 часа. Эффекты на 8 часов.</dd></div>
    </dl></section>

@@ -45,3 +45,20 @@ test('Нет рекомендации базовой разделки для п�
   expect(kibblesBasicPlan(size,'Шкура',o.type==='plant').yields.length).toBeGreaterThan(0);
  }
 });
+
+test('Стартовые знания ограничены конкретными немагическими формулами',async()=>{
+ const {starterTool,recipeSpecialties,baseSpecialty,adjust}=await import('../src/player/trades');
+ const options=records.filter(starterTool);
+ expect(options.filter(r=>r.section==='recipes').map(r=>r.id).sort()).toEqual(['kibbles-alchemy-0eb5f8f8c42c','kibbles-alchemy-f4cbd73a43b8','kibbles-alchemy-fbb0c7f6b7f5']);
+ expect(new Set(options.map(starterTool))).toEqual(new Set(['alchemist','glass','weaver','shoe','leather']));
+ expect(options.every(r=>!starterTool({...r,blocked:true}))).toBe(true);
+ expect(options.every(r=>!starterTool({...r,source:'hamund-v1'}))).toBe(true);
+ expect(baseSpecialty('Редкий пергамент')).toBeUndefined();
+ expect(baseSpecialty('Стеклянный флакон')?.name).toBe('Мастер сосудов');
+ for(const r of options.filter(r=>r.baseFormulas)){
+  expect(recipeSpecialties(r)).toHaveLength(1);
+  const minimum=r.baseFormulas![0].checks*2;
+  expect(adjust(minimum,'time',minimum)).toBe(minimum);
+ }
+ console.log('starter-count',options.length,'linked',records.filter(r=>recipeSpecialties(r).length).length)
+})

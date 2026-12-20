@@ -349,3 +349,56 @@ label.roll-field{max-width:none;width:100%}.catalog-toolbar input,.catalog-toolb
  .shell .page .recipe-supplies tbody tr td:last-child{grid-column:1/-1}
  .shell .page .recipe-supplies tbody tr td:last-child[data-label]:before{content:'Где получить · ';color:#b69c75;display:inline}
 }
+
+.book-nav{display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.7rem;border-bottom:1px solid #6d5943}
+.book-switch{background:transparent;color:#cdc5b8;border:0;border-bottom:2px solid transparent;cursor:pointer;font:inherit;padding:.6rem .9rem}
+.book-switch:hover,.book-switch[aria-pressed=true]{color:#efd195;border-color:#dbb571;background:#d3ac6215}
+.book-switch:last-child{margin-left:auto}
+.book-channel[hidden]{display:none!important}
+.shell .page .harvest-guide{background:none;border:none;padding:0;gap:0;box-shadow:none}
+.book-channel>h2{font-size:1.04rem;color:#e3c88a;margin:.6rem 0}
+.shell .page .book-channel .harvest-reference{display:flex;align-items:baseline;gap:.4rem 1rem;flex-wrap:wrap;border:none;padding:.35rem 0;background:transparent}
+.book-channel .harvest-reference p{margin:0;flex:1 1 235px}
+.book-channel .harvest-reference>details:not(.check-hint){flex-basis:100%}
+.shell .page .book-channel .field-loot table{table-layout:auto}
+.shell .page .field-loot :is(td,th){vertical-align:top;line-height:1.45;width:auto}
+.shell .page .field-loot td:first-child{width:24%}
+.shell .page .field-loot td:last-child{width:36%}
+.loot-use{color:#c7c1b9;font-size:.88rem;line-height:1.5;overflow-wrap:anywhere;min-width:0}
+.recipe-names{display:flex;flex-wrap:wrap;gap:.25rem .7rem;max-height:8.5rem;overflow:auto;scrollbar-color:#826945 #161616}
+.recipe-names .reference-title-help,.loot-name .reference-title-help,.recipe-names button{font:inherit;text-align:left;background:none;border:0;cursor:pointer;color:#e5c27e;text-decoration:underline dotted #907853;text-underline-offset:.2rem;padding:.1rem 0}
+.loot-name .reference-title-help{font-weight:650;color:#f1ddba}
+.loot-sheet{position:fixed;inset:0 0 0 auto;margin:0;padding:0;width:min(38rem,95vw);max-width:100%;height:100dvh;max-height:100dvh;background:#19191e;color:#eee8dd;border:1px solid #74603d;overscroll-behavior:contain}
+.loot-sheet::backdrop{background:#0009}
+.loot-sheet>div{padding:0 1.2rem 2rem;overflow-wrap:anywhere}
+.loot-sheet>div>header{display:flex;justify-content:space-between;align-items:center;gap:1rem;position:sticky;top:0;background:#19191e;z-index:2;padding:1rem 0;border-bottom:1px solid #665438}
+.loot-sheet a{color:#e2c282}
+.loot-sheet table{width:100%;table-layout:fixed}
+.part-guide,.yield-guide{display:grid;grid-template-columns:minmax(9rem,1fr) minmax(0,2fr) auto;gap:.35rem .8rem;align-items:start;border-top:1px solid #ffffff20;padding:.6rem 0}
+.part-guide small{display:block;color:#b1aca4}
+.part-guide details{grid-column:1/-1;font-size:.8rem}
+.yield-guide{grid-template-columns:minmax(6rem,1fr) minmax(10rem,1.5fr) minmax(0,2fr)}
+@media(max-width:800px){
+ .book-switch{padding:.55rem .3rem;font-size:.86rem}
+ .shell .page .field-loot td:first-child,.shell .page .field-loot td:last-child{grid-column:1/-1;width:auto}
+ .part-guide,.yield-guide{grid-template-columns:1fr auto}
+ .part-guide .loot-use,.yield-guide .loot-use{grid-column:1/-1;grid-row:2}
+ .part-guide button.quiet-button{grid-row:1;grid-column:2}
+ .loot-sheet{inset:auto 0 0;width:100%;height:82dvh;border-radius:16px 16px 0 0}
+}
+
+.starter-row{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem 1rem;padding:.45rem 0;border-bottom:1px solid #ffffff20}
+.starter-row label{display:flex;gap:.5rem;align-items:center;cursor:pointer}
+.shell .page .harvest-guide .recommend{font-size:.84rem;margin:.35rem 0;padding:0}
+.book-channel[data-single=true]>.individual-label{display:none}
+.shell .page .book-channel .harvest-reference :is(details,summary,p){margin:0;padding-block:.18rem;line-height:1.4}
+.shell .page .book-channel .harvest-reference{margin:0;gap:.25rem .8rem}
+.shell .page .book-channel .field-loot,.shell .page .book-channel .field-loot table{margin-block:.3rem;padding-block:0}
+
+.loot-sheet>div>header button,.loot-sheet .rarity{flex-shrink:0;white-space:nowrap;overflow-wrap:normal}
+.loot-sheet .recipe-reference>header{flex-wrap:wrap;gap:.45rem}
+.loot-sheet .recipe-reference>header>div{flex:1 1 12rem;min-width:0}
+.shell .page .harvest-guide .steps>div{padding:.25rem .55rem;line-height:1.35}
+.shell .page .harvest-guide .steps details summary{padding:0}
+.shell .page .harvest-guide .anatomy-options>p{margin:.25rem 0;grid-column:1/-1;color:#c6c0b4}
+.shell .page .harvest-guide .reference-loot{margin:0;padding:0}

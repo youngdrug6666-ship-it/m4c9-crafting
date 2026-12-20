@@ -6,9 +6,10 @@ import ReferenceTooltip from './ReferenceTooltip';
 export default function HarvestReference({bookId,creatureType,size}:{bookId:string;creatureType?:string;size?:string}){
  if(bookId==='heliana-en-v2')return <HelianaHarvestReference creatureType={creatureType} size={size}/>;
  const rule=findHarvestRule(bookId);if(!rule)return null;
+ const duration=size==='huge'?'СЛ мин':size==='gargantuan'?'2 × СЛ мин':size&&['tiny','small','medium','large'].includes(size)?'СЛ ÷ 5 мин':rule.durationSummary??rule.duration;
  const skill=harvestSkill(bookId,creatureType);
- return <section className="harvest-reference">{skill&&<CheckHelp ability="Ловкость" skill={skill}/>}<p>{skill?`Одна попытка. Результат даёт доступные компоненты с СЛ не выше него.`:rule.summary}<ReferenceTooltip label="Проверка разделки">{rule.checks[2]+' '+rule.proficiency[0]}</ReferenceTooltip></p>
-  <p>Время: {rule.durationSummary??rule.duration}<ReferenceTooltip label="Время, результат и неудача">{rule.duration+' '+rule.outcome+' '+rule.failure}</ReferenceTooltip></p>
+ return <section className="harvest-reference">{skill&&<CheckHelp ability="Ловкость" skill={skill}/>}<p>{skill?`к20 + модификатор Ловкости + бонус мастерства при владении. Один бросок на все части. Нужен результат не ниже сложности (СЛ).`:rule.summary}<ReferenceTooltip label="Проверка разделки">{rule.checks[2]+' '+rule.proficiency[0]}</ReferenceTooltip></p>
+  <p>На компонент · {duration}<ReferenceTooltip label="Время, результат и неудача">{rule.duration+' '+rule.outcome+' '+rule.failure}</ReferenceTooltip></p>
   <details><summary>Оценка, инструменты и дополнительные условия</summary><ul className="reference-conditions">{[...rule.checks.slice(0,2),...rule.proficiency.slice(1),...rule.tools,...rule.restrictions,...rule.supplies].map(text=><li key={text}>{text}</li>)}</ul></details>
  </section>;
 }

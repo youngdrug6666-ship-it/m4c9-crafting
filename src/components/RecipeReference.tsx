@@ -1,3 +1,4 @@
+import {TradeNote,readSettings,type Settings} from './Trades';
 import {catalogPreview} from '../encyclopedia/catalogPreview';
 import {ingredientOrigin,distinctRecipeNote} from '../encyclopedia/recipeDisplay';
 import {findItemDescription} from '../encyclopedia/descriptions';
@@ -9,7 +10,7 @@ import {playerText} from '../player/text';
 import ReferenceTooltip from './ReferenceTooltip';
 import {MaterialRuleNotices} from './MaterialReference';
 import {referenceAmount,referenceRarity} from '../encyclopedia/format';
-export default function RecipeReference({record,records,showItem=false,standalone=false}:{record:PlayerRecord;records:readonly PlayerRecord[];showItem?:boolean;standalone?:boolean}){
+export default function RecipeReference({record,records,prefs=readSettings(),showItem=false,standalone=false}:{record:PlayerRecord;records:readonly PlayerRecord[];prefs?:Settings;showItem?:boolean;standalone?:boolean}){
  const variants=record.referenceVariants??[],[selection,setSelection]=useState('');
  const variant=variants.find(row=>row.id===selection)??variants[0];
  const ingredients=variant?.ingredients??record.ingredients??[];
@@ -25,6 +26,7 @@ export default function RecipeReference({record,records,showItem=false,standalon
     variant?{...record,referenceVariants:[variant]}:record,records,size=>size
    )}</ReferenceTooltip>:record.name}</h3><span className="recipe-source">{playerSourceName(record.source)}</span></div>
    {record.rarity&&!variant&&!(showItem&&findItemDescription(record.id,record.aliases,record.related)?.variantIds?.length)&&<span className="rarity">{referenceRarity(record.rarity)}</span>}</header>}
+  {(prefs.enabled||prefs.known.length>0)&&<TradeNote recipe={variant?{...record,ingredients:ingredients.flatMap(i=>i.id?[{...i,id:i.id}]:[]),facts,blocked:!!blocked}:record} prefs={prefs}/>}
   {showItem&&<ItemPropertyDetails shownSource={standalone?undefined:record.source} key={record.id} id={record.id} englishName={record.aliases} related={record.related} compact/>}
   {variants.length>1&&<label className="reference-variant">Вариант
    <select value={variant?.id} onChange={event=>setSelection(event.target.value)}>{variants.map((row,index)=><option key={row.id} value={row.id}>{row.label}{variants.some(other=>other.id!==row.id&&other.label===row.label)?' · '+(index+1):''}{row.status==='blocked'?' · ограничение':''}</option>)}</select></label>}

@@ -148,6 +148,7 @@ try{
    'eye fin flesh phial-of-blood pouch-of-teeth heart liver','antler beak horn pelt bone talon pouch-of-feathers hair'],
   ['octopus',/^octopus$/,'eye flesh tentacle beak','bone horn pelt hair fin antler pouch-of-feathers tusk stinger'],
  );
+ // Additional families require a matching stat block trait or action below.
  const groups=anatomyGroups.map(([key,re,yes,no])=>({key,re,yes:new Set(yes.split(' ')),no:new Set(no.split(' '))}));
  const nonBeasts=otherForms.map(([type,key,re,yes,no])=>({type,key,re,yes:new Set(yes.split(' ')),no:new Set(no.split(' '))}));
  const alwaysAsk=new Set(['egg','poison-gland','instructions','lifespark','soul','psyche','breath-sac']);
@@ -186,6 +187,27 @@ try{
   const skeletal=t==='undead'&&/(?:^| )скелет(?: |$)/i.test(creature.name);
   const species=(card?.aliases[0]??(typeof creature.aliases==='string'?creature.aliases:'')).toLowerCase().replace(/ \(legacy\)$/,'').replace(/^(giant|dire|armored) /,'');
   const group=t==='beast'?groups.find(g=>g.re.test(species)):nonBeasts.find(g=>g.type===t&&g.re.test(species));
+  const description=detail?.description??'';
+  const has=re=>traits.some(name=>re.test(name));
+  const parts=(keys,reason)=>keys.split(' ').forEach(k=>traitPart.set(k,reason));
+  if(t==='monstrosity'){
+   if(species==='drider'&&/гибрид.{0,30}дроу и гигантского паука/iu.test(description)&&has(/^Паучьи лапы/iu))parts('chitin eye','driderForm');
+   if(species==='rust monster'&&/растут два перистых усика/iu.test(description))parts('antenna','rustAntenna');
+   if(species==='umber hulk'&&/хитиновый панцирь/iu.test(description))parts('chitin','hulkShell');
+   if(species==='umber hulk'&&/усики чувствуют/iu.test(description))parts('antenna','hulkSense');
+   if(/^(?:male |female )?steeder$/.test(species)&&has(/^Паучьи лапы/iu))parts('chitin','spiderBody');
+   if(species==='centaur'&&has(/^Копыта$/iu))parts('bone flesh eye','hoofBody');
+  }
+  if(t==='beast'&&has(/^(?:Укус|Копыта|Топот|Удар хвостом|Удар головой|Бодание|Когти|Таран)$/iu)){
+   if(/^(?:hadrosaurus|dimetrodon|tyrannosaurus rex|brontosaurus|ankylosaurus|allosaurus|triceratops|deinonychus|velociraptor|stegosaurus|pteranodon|quetzalcoatlus|plesiosaurus)$/.test(species))parts('bone flesh eye','fossilFamily');
+   if(/^(?:cranium rat|elk|reindeer|ox|goat|rothe|deep rothe|aurochs|yak|moose|walrus|sea lion|fox|hare|mountain goat|blood hawk|saber-toothed tiger)$/.test(species))parts('bone eye flesh','vertebrate');
+  }
+  if(t==='humanoid'&&has(/^(?:Тёмное зрение|Солнечная чувствительность|Чувствительность к солнцу|Наследие фей|Стойкость дварфа|Дварфская устойчивость|Гномья хитрость|Боевой клич|Агрессивность)$/iu)&&
+     /(?:^| )(?:elf|drow|dwarf|duergar|orc|goblin|hobgoblin|bugbear|gnome|kobold|gnoll|half-orc|half-elf)(?: |$)/.test(species)&&!group)
+     parts('bone eye skin','folkTrait');
+  if(t==='dragon'&&has(/^(?:Укус|Когти)$/iu)&&has(/дыхани/iu)&&
+     /^(?:(?:ancient|adult|young) (?:moonstone|amethyst|crystal|emerald|sapphire|topaz|deep) dragon|(?:moonstone|amethyst|crystal|emerald|sapphire|topaz|deep) dragon wyrmling)$/.test(species))
+     parts('bone eye pouch-of-teeth','gemDragon');
   const racial=t==='humanoid'&&!exceptional&&(namedRace||raceTrait);
   const profile={type:t,body:specialBody??group?.key??(racial?'ancestry':tangible?'physicalFolk':undefined)??(ghost?'incorporeal':skeletal?'skeletal':!t?'unknown':t),parts:{}};
   for(const component of tables[t]??[]){

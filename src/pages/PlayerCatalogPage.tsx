@@ -1,4 +1,4 @@
-import {Recommend,HelianaGuide,KibblesGuide} from '../components/FieldGuide';
+import {Channel,Recommend,HelianaGuide,KibblesGuide} from '../components/FieldGuide';
 import { baseName } from '../player/displayNames';
 import {profiles} from '../encyclopedia/anatomyStatus';
 import KibblesTreasure from '../components/KibblesTreasure';
@@ -346,17 +346,17 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
       {entry.essences?.map(essence => <Link className="ref-link" key={essence.id} to={'/materials?entry='+encodeURIComponent(essence.id)}>{essence.name} · условия добычи</Link>)}
     </section>}
     {entry.tracker&&<p className="original-name">{[entry.tracker.book,entry.tracker.edition,entry.tracker.detail].filter(Boolean).join(' · ')}</p>}
-    {entry.source==='tracker'&&<p>Индивидуальная добыча Хамунда не сопоставлена.{!creatureType?' Тип существа требует уточнения мастером.':''}</p>}
+    {entry.source==='tracker'&&<p>Отдельной таблицы Хамунда нет в карточке.{!creatureType?' Тип существа требует уточнения мастером.':''}</p>}
     {profiles[entry.id]?.body==='disperses'&&<p className="essence-note">При гибели тело распадается. Проверьте снаряжение и возможность собрать магические следы.</p>}
     {profiles[entry.id]?.body==='volatile'&&<p className="essence-note">Предсмертный взрыв · сначала установите, какие части уцелели.</p>}
     {profiles[entry.id]?.body==='abbot'&&<p className="essence-note">Аббат — дэва. После смерти возвращается в истинную форму. Сначала определите, осталась ли туша на этом плане.</p>}
     {profiles[entry.id]?.body==='snow'&&<p className="essence-note">Симулякр при разрушении превращается в снег и лёд. Тела для обычной разделки не остаётся.</p>}
     {section==='monsters'&&profiles[entry.id]?.body!=='snow'&&<HarvestSession entry={entry} records={records} key={JSON.stringify([entry.id,campaign?.id])}>
-    <Recommend id={entry.id} individual={!!fixedSource&&loot.length>0} hunt={!!hunt} heliana={!!helianaHarvest} essence={!!essence} kibbles={!!(basic||kibblesHarvest)}/>
+    <Recommend id={entry.id} individual={!!fixedSource&&loot.length>0} hunt={!!hunt} heliana={!!helianaHarvest} essence={!!essence} kibbles={!!(basic||kibblesHarvest)} hasTable={!!fixedSource}>
     <section className="panel stack harvest-guide">
-    {entry.source!=='tracker'&&<details>
-     <summary>{fixedSource?playerSourceName(fixedSource)+' · индивидуальная добыча · '+loot.length:'Хелиана · особая охота'}</summary>
-    {section==='monsters'&&entry.source!=='tracker'&&<HarvestReference bookId={entry.source} creatureType={entry.creatureType??(entry.source==='heliana-en-v2'?entry.kind:undefined)} size={entry.size}/>}
+    {entry.source!=='tracker'&&<Channel name={fixedSource?'Хамунд':'Хелиана'}>
+     <h2 className={fixedSource?'individual-label':undefined}>{fixedSource?playerSourceName(fixedSource)+' · индивидуальная добыча · '+loot.length:'Хелиана · особая охота'}</h2>
+    {section==='monsters'&&entry.source!=='tracker'&&<HarvestReference bookId={entry.source} creatureType={entry.creatureType??(entry.source==='heliana-en-v2'?entry.kind:undefined)} size={creatureSize??entry.size}/>}
     {(hunt||loot.length > 0) && <section className="panel reference-loot">
 
       {hunt?<HuntLootReference loot={hunt} records={records}/>:<ReferenceLoot all={records} records={loot} source={entry.source}/>}
@@ -370,10 +370,10 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
 
       <RecipeAlternatives key={'RecipeAlternatives:'+entry.id} recipes={lootRecipes} records={records} showItem/>
     </details>}
-    </details>}
+    </Channel>}
 
-      {helianaHarvest&&<details>
-        <summary>Хелиана · оценка + извлечение{essence?' · '+helianaEssenceLabel(essence.tier):''}</summary>
+      {helianaHarvest&&<Channel name="Хелиана">
+        <h2>Хелиана · оценка + извлечение{essence?' · '+helianaEssenceLabel(essence.tier):''}</h2>
       {creatureType&&creatureSize&&<HelianaGuide type={creatureType} size={creatureSize}/> }
       {essence&&<div className="essence-note"><Link className="ref-link"  to={'/materials?entry=' + encodeURIComponent('heliana:essence:' + essence.tier)}>
         {helianaEssenceLabel(essence.tier)} · {helianaRarityLabel(essence.rarity)} · СЛ {essence.componentDc}
@@ -391,14 +391,15 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
          <HarvestChannel system="heliana"><QuickHeliana selectPart={selectPart} key={entry.id} donor={entry} records={records} type={creatureType} size={creatureSize} challenge={challengeNumber}/></HarvestChannel>
         </details>}
       {helianaHarvest && <Link className="quiet-button" to={'/harvest?' + helianaHarvest}>Дополнительные условия и расходники</Link>}
-      </details>}
-      {basic&&creatureSize&&creatureType&&<details><summary>Кибблз · базовая разделка</summary><KibblesGuide/><HarvestChannel system="kibbles"><KibblesBasic records={records} preset={{name:entry.name,type:creatureType,size:sizeLabels[creatureSize],challenge:challengeNumber}}/></HarvestChannel></details>}
-      {kibblesHarvest && <details><summary>Кибблз · {kibblesTable?.method==='individual'?'обыск гуманоида · к100':kibblesTable?.method==='remains'?'магические останки · к100':'экзотическая разделка · проверка и к100'}</summary><KibblesGuide/><HarvestChannel system="kibbles">{kibblesTable?.method==='individual'?<KibblesTreasure records={records} preset={kibblesHarvest}/>:<KibblesRemains records={records} preset={kibblesHarvest}/>}</HarvestChannel></details>}
+      </Channel>}
+      {basic&&creatureSize&&creatureType&&<Channel name="Кибблз"><h2>Кибблз · базовая разделка</h2><KibblesGuide/><HarvestChannel system="kibbles"><KibblesBasic records={records} preset={{name:entry.name,type:creatureType,size:sizeLabels[creatureSize],challenge:challengeNumber}}/></HarvestChannel></Channel>}
+      {kibblesHarvest && <Channel name="Кибблз"><h2>Кибблз · {kibblesTable?.method==='individual'?'обыск гуманоида · к100':kibblesTable?.method==='remains'?'магические останки · к100':'экзотическая разделка · проверка и к100'}</h2><KibblesGuide/><HarvestChannel system="kibbles">{kibblesTable?.method==='individual'?<KibblesTreasure records={records} preset={kibblesHarvest}/>:<KibblesRemains records={records} preset={kibblesHarvest}/>}</HarvestChannel></Channel>}
 
 
     {!helianaHarvest&&entry.source!=='heliana-en-v2'&&<small>Хелиана · для таблицы компонентов нужны подтверждённые тип и размер.</small>}
     {!basic&&!kibblesHarvest&&<small>Кибблз · {profiles[entry.id]?.body==='incorporeal'?'бестелесная форма не оставляет обычной туши':!creatureType?'тип существа не установлен':challengeNumber===undefined?'для выбора таблицы не хватает ПО':creatureSize==='tiny'?'для крошечной туши нет базовой добычи':'для этого типа и состояния тела нет сопоставленной таблицы'}.</small>}
     </section>
+    </Recommend>
     </HarvestSession>}
     {section === 'materials' ? <>
       <section className="panel">

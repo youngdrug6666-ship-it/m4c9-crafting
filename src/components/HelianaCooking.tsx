@@ -1,3 +1,4 @@
+import {MealBenefit} from '../components/Trades';
 import {ingredientLabels,essenceLabels,dishLabels} from '../data/helianaCookingLabels';
 import {referenceEffectText} from '../encyclopedia/referenceText';
 export {dishLabels} from '../data/helianaCookingLabels';
@@ -115,7 +116,7 @@ export default function HelianaCooking({ dishId, expanded=false }: {dishId?:stri
     <p>1 ч · СЛ {helianaCookingDc(dish)} · Телосложение (кухонная утварь).</p>
     <p>{privateTable<string>("src/components/HelianaCooking.tsx#text@421dca94008b4fcc")}</p>
     <details className="panel cooking-effect-preview"><summary>Эффекты и редкость ингредиентов</summary>
-      <p>Справочный расчёт без расхода запасов. При успешном приготовлении эффект зависит от типа каждого компонента и эссенции. Немагическая замена не даёт эффекта. Приём пищи — 10 минут; эффект — 8 часов.</p>
+      <p>Справочный расчёт без расхода запасов. При успешном приготовлении эффект зависит от типа каждого компонента и эссенции. Немагическая замена не даёт эффекта. Приём пищи — 10 минут; эффект — 8 часов.</p><MealBenefit/>
       <label className="roll-field">Эссенция для справочного расчёта<select value={previewTier} onChange={event=>setPreviewTier(Number(event.target.value))}>{helianaCookingTiers.map((tier,position)=><option value={position} key={tier}>{essenceLabels[tier]}</option>)}</select></label>
       {dish.slots.map((slot,position)=>{
         if(position===0 && dish.boss) return <p key={position}>{referenceEffectText(helianaBossMealEffect(dish,helianaCookingTiers[previewTier]) ?? 'Особый эффект описан в условиях охоты.')}</p>;

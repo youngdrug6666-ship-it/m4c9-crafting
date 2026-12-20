@@ -1,3 +1,4 @@
+import {BaseBenefit,TradeNote,readSettings} from './Trades';
 import {Link} from 'react-router-dom';
 import {baseTrades,baseUses,tailoringReference,type BaseFormula} from '../encyclopedia/kibblesBaseFormulas';
 import type {PlayerRecord} from '../player/catalog';
@@ -26,9 +27,11 @@ export function KibblesBaseReferences({entry,records}:{entry:PlayerRecord;record
    {formulas[0].page===131&&<p>Для работы со стеклом обычно требуется мощный источник тепла, например специальная печь, кузница или магический источник. Стеклянная заготовка стоит 1 см.</p>}
    {formulas[0].page===133&&<p>Рулон ткани стоит 1 см, катушка ниток — 1 мм. Чтобы соткать один рулон, возьмите одну единицу сырого хлопка или сырой шерсти и пройдите одну проверку Ловкости с инструментами ткача, СЛ 8. На каждый рулон потребуется ещё минимум 2 часа.</p>}
    {formulas[0].page===130&&<p>Цены материалов за единицу — дублёная кожа 3 зм, обрезки кожи 1 см, пряжка 2 см.</p>}
+   {readSettings().enabled&&<TradeNote recipe={entry} prefs={readSettings()}/>}
    {formulas.map((f:BaseFormula)=><div key={f.name}>
     <strong>{f.name}{f.count>1?' × '+f.count:''} · {f.price.toLocaleString('ru-RU')} {f.currency??'зм'}</strong>
     <p>СЛ {f.dc} · успешных проверок {f.checks} · минимум {f.checks*2} ч</p>
+    <BaseBenefit name={f.name} checks={f.checks}/>
     <ul>{f.parts.map(p=><li key={p.name}>{p.id&&available.has(p.id)?
      <Link className="text-link" to={'/materials?entry='+encodeURIComponent(p.id)}>{p.name}</Link>:p.name} × {p.quantity}</li>)}</ul>
    </div>)}
