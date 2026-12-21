@@ -1,7 +1,8 @@
+import RuleHint from '../components/RuleHint';
 import ReferenceTooltip from './ReferenceTooltip';
 import {createContext,useContext,useState,type ReactNode} from 'react';
 import {helianaCheckLabel} from '../data/helianaLabels';
-import {helianaHarvestProcedure} from '../rulesets/helianaHarvesting';
+import {helianaAllowsSpellcastingHarvest,helianaHarvestTiming,helianaHarvestSkills,helianaHarvestProcedure} from '../rulesets/helianaHarvesting';
 import {profiles} from '../encyclopedia/anatomyStatus';
 const order=['Хамунд','Хелиана','Кибблз'];
 const orders=order.flatMap(first=>{const rest=order.filter(x=>x!==first);return [[first,...rest],[first,...rest.reverse()]]});
@@ -24,23 +25,33 @@ export function Recommend({id,individual,hunt,heliana,essence,kibbles,children,h
  {available.length>1&&<button type="button" className="book-switch" aria-pressed={compare} onClick={()=>toggle(!compare)}>Сравнить</button>}</div>
  <details className="recommend"><summary>{pick?'Рекомендация · '+pick:'Нет уверенного способа добычи · проверьте наличие тела и параметры'}</summary>
  <p>{!hasTable&&'Отдельной таблицы Хамунда в карточке нет. '}{pick&&pick+' — '+reasons[order.indexOf(pick)]+'. '}Порядок подсказок M4C9 можно менять. Это не правило книг и не разрешение на повторный сбор. Сначала подтвердите сохранность останков.</p>
- <select aria-label="Приоритет систем" value={priority} onChange={e=>{set(+e.target.value);choose('');try{localStorage.setItem('m4c9:priority',e.target.value)}catch{}}}>{orders.map((o,i)=><option value={i} key={i}>{o.join(' → ')}</option>)}</select></details><Active.Provider value={compare?available:[current]}>{children}</Active.Provider></>
+ <p>Хамунд — трофеи конкретного существа. Хелиана — органы, блюда и эссенции для зачарования. Кибблз — сырьё и реагенты для ремесла. Для одного тела выберите один способ, чтобы не удвоить добычу. В одной кампании можно хранить запасы разных книг. Смотрите источник ингредиента в рецепте. Даже одноимённые эссенции несовместимы без отдельного решения мастера.</p>
+ <select aria-label="Приоритет систем"  value={priority} onChange={e=>{set(+e.target.value);choose('');try{localStorage.setItem('m4c9:priority',e.target.value)}catch{}}}>{orders.map((o,i)=><option value={i} key={i}>{o.join(' → ')}</option>)}</select></details><Active.Provider value={compare?available:[current]}>{children}</Active.Provider></>
 }
 export function CheckHelp({ability,skill}:{ability:string;skill:string}){
- const text='к20 + модификатор указанной характеристики + бонус мастерства при владении. Пример: 12 + 3 + 2 = 17. Не прибавляйте обычную характеристику навыка второй раз. Компетентность удваивает только бонус мастерства. При преимуществе берите больший из двух к20, при помехе — меньший. Вместе они отменяются.';
+ const text='Бросьте к20. Прибавьте модификатор характеристики «'+ability+'» и бонус мастерства при владении («'+skill+'»). Пример: 12 + 3 + 3 = 18. Не прибавляйте обычную характеристику навыка второй раз. Компетентность удваивает только бонус мастерства. При преимуществе берите больший из двух к20, при помехе — меньший. Вместе они отменяются.';
  return <span className="check-hint"><ReferenceTooltip titleButton label={ability+' ('+skill+')'}>{text}</ReferenceTooltip></span>
 }
-export function HelianaGuide({type,size}:{type:Parameters<typeof helianaHarvestProcedure>[0];size:Parameters<typeof helianaHarvestProcedure>[1]}){
- const p=helianaHarvestProcedure(type,size,false);
- const skill=helianaCheckLabel(p.assessment.skill);
- return <><p className="check-formula">Каждый бросок · к20 + модификатор + бонус мастерства при владении навыком.</p><div className="steps"><div>① Оценить<CheckHelp ability="Интеллект" skill={skill}/></div>
- <div>② Извлечь<CheckHelp ability="Ловкость" skill={skill}/>{p.carving.allowsSpellcastingAbility&&<small>Можно использовать заклинательную характеристику.</small>}</div>
- <div>③ Сложить итоги<strong title="18 + 17 = 35. Если предыдущая часть стоит 10, то для следующей со СЛ 30 нужно уже 40.">Например, 18 + 17 = 35</strong></div></div>
- <p>{p.minutes} мин · В одиночку обе проверки с помехой. Сначала берите важные части. Сумма проверок должна покрыть сумму их сложностей.</p>
- <details><summary>Частичный успех и помощь</summary><p>Например, при СЛ 5, 5 и 30 пороги равны 5, 10 и 40. Суммы 35 хватит только на первые две части. Помощников по размеру тела — до {p.helpers}. Владеющий навыком добавляет бонус мастерства, остальные — половину с округлением вниз. Начните не позднее минуты после гибели (24 часа при связанной душе). Если опоздать или прервать процесс, компоненты испортятся.</p></details></>
+export function HelianaGuide({type,size,dc}:{type?:Parameters<typeof helianaHarvestProcedure>[0];size?:Parameters<typeof helianaHarvestProcedure>[1];dc?:number}){
+ const skill=type?helianaCheckLabel(helianaHarvestSkills[type]):'навык по типу существа';
+ const timing=size?helianaHarvestTiming(size):undefined;
+ const [previous,setPrevious]=useState('');
+ const prior=Number(previous);
+ const high=dc!==undefined&&dc>=35;
+ const total=high?50:27;
+ return <><p className="check-formula">Две проверки на весь список. Каждая · к20 + модификатор характеристики + бонус мастерства при владении навыком.</p>
+ <div className="steps"><div>① Оценить<RuleHint term="Оценка"/><CheckHelp ability="Интеллект" skill={skill}/></div>
+ <div>② Извлечь<RuleHint term="Извлечение"/><CheckHelp ability="Ловкость" skill={skill}/>{type&&helianaAllowsSpellcastingHarvest(type)&&<small>Можно заменить Ловкость заклинательной характеристикой.</small>}</div>
+ <div>③ Сложить итоги<strong>{high?'25 + 25 = 50':'14 + 13 = 27'}</strong></div></div>
+ {high&&<p>Пример для двух специалистов. Каждый выбросил 16, прибавил 4 за характеристику и 5 за владение. Это два результата по 25, ещё до помощи.</p>}
+ {dc!==undefined&&<div className="action-row"><label className="roll-field">Сумма СЛ предыдущих частей<input type="number" min="0" placeholder="0" value={previous} onChange={e=>setPrevious(e.target.value)}/></label>
+ <span><ReferenceTooltip titleButton label="Накопительная СЛ">Каждая единица повышает порог на свою сложность. При СЛ 5 и 25 нужны итоги 5 и 30 соответственно. Поставьте самый важный компонент первым.</ReferenceTooltip>
+ {Number.isSafeInteger(prior)&&prior>=0?<strong> {prior} + {dc} = {prior+dc} · {total>=prior+dc?'в примере хватает':'в примере не хватает'}</strong>:' Укажите целое число от нуля'}</span></div>}
+ <p>{timing?timing.minutes+' мин · ':'Время зависит от размера. '}В одиночку обе проверки с <ReferenceTooltip titleButton label="помехой">Бросьте два к20 и возьмите меньший. При преимуществе берите больший. Если действуют оба, бросьте один к20.</ReferenceTooltip>. Собирайте несколько частей по порядку. Сумма должна покрыть СЛ этой части и всех предыдущих.</p>
+ <details><summary>Помощь, сроки и расходники</summary><p>При СЛ 5, 5 и 30 пороги равны 5, 10 и 40. Суммы 35 хватит только на первые две части. {timing?'Помощников по размеру тела — до '+timing.helpers+'. ':''}Помощник с владением навыком или чертой «Знаток разделки» добавляет бонус мастерства, остальные — половину с округлением вниз. Начните в течение минуты после гибели (24 часа при связанной душе). Если опоздать или прервать процесс, компоненты испортятся.</p><p>При дополнительном правиле хранения расходники стоят по 1 зм за единицу СЛ каждой начатой части. Отдельно учитывайте указанные у трофея ёмкости и опасности.</p></details></>
 }
 export function KibblesGuide(){
  return <details><summary>Как использовать добычу Кибблза</summary>
- <p>Реагенты идут в составы. Сверяйте разновидность и редкость с рецептом: лечебный и ядовитый реагенты не взаимозаменяемы. Покровы служат сырьём для обработки и изготовления снаряжения.</p>
- <p>Эссенции используются в магическом ремесле Кибблза. Не подставляйте вместо них эссенции Хелианы. Особый материал учитывайте только в рецепте, который допускает его свойства.</p></details>
+ <p><RuleHint term="Реагент" inline/> входит в составы. Сверяйте разновидность и редкость с рецептом: лечебный и ядовитый реагенты не взаимозаменяемы. Покровы служат сырьём для обработки и изготовления снаряжения.</p>
+ <p><RuleHint term="Эссенция" inline/> нужна для магического ремесла Кибблза. Не подставляйте вместо них эссенции Хелианы. Особый материал учитывайте только в рецепте, который допускает его свойства.</p></details>
 }

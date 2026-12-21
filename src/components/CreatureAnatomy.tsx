@@ -9,10 +9,10 @@ function Part({donor,part,records,onChoose}:{donor:PlayerRecord;part:PlayerRecor
  if(!info)return null;
  const price=part.componentGuide?.trade;
  return <div className="part-guide">
- <div><LootUse m={part} rows={records} only="label" anatomy={info}/> <strong className="part-dc">{part.facts?.[0]?.value}</strong>
+ <div><LootUse donor={donor.id} m={part} rows={records} only="label" anatomy={info}/> <strong className="part-dc">{part.facts?.[0]?.value}</strong>
  {price&&<span className="guide-price"> · {price.ordinary.sell} / {price.supplied.sell} зм</span>}
  {part.componentGuide?.hazard&&<strong className="hazard-label"> · Опасно</strong>}</div>
- <LootUse m={part} rows={records} only="uses"/>
+ <LootUse donor={donor.id} m={part} rows={records} only="uses"/>
  <button type="button" className="quiet-button" onClick={()=>onChoose(part.id)}>К сбору</button>
  </div>;
 }

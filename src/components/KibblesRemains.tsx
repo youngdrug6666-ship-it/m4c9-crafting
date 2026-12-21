@@ -1,3 +1,4 @@
+import {CheckHelp} from './FieldGuide';
 import CheckRoll from './CheckRoll';
 import type {PlayerRecord} from '../player/catalog';
 import HarvestYields,{rollRanges} from './HarvestYields';
@@ -33,7 +34,13 @@ export default function KibblesRemains({preset,records}:{records?:PlayerRecord[]
     {!preset&&<h2>Добыча · Кибблз</h2>}
     {preset&&<strong>{mode==='exotic'?exoticType:type} · ПО {remainsBandLabels[band]}</strong>}
     {!preset&&creature && <p><strong>{creature}</strong></p>}
-    {preset&&mode==='exotic'?<p>Если туша пригодна для сбора, потратьте 10 минут. Проверка · {['Конструкт','Нежить'].includes(exoticType)?'Магия':exoticType==='Растение'?'Природа':exoticType==='Дракон / Великан / Монстр'?'Медицина':'навык уточняет мастер'} против СЛ {exotic.dc}. Бросьте к20, прибавьте модификатор характеристики навыка и бонус мастерства при владении. Если итог не ниже сложности, бросьте к100 для выбора добычи. Вторая разделка — с помехой.</p>:mode === 'remains' ? <p>Годится для существ, от которых остались только магические следы. Сбор занимает минуту и не требует проверки навыка. Бросьте к100 и найдите строку, в диапазон которой попал результат.</p> : <p>Обычно 10 минут. Мастер подтверждает пригодность туши и навык. Для драконов и монстров используется Медицина, для конструктов и подходящей нежити — Магия, для растений — Природа. При второй разделке той же туши введите итог с учётом помехи.</p>}
+    {mode==='exotic'?<>
+    <p>{exoticType} · ПО {remainsBandLabels[band]} · пригодность туши подтверждает мастер. {exoticType==='Нежить'&&'Для нежити нужно его разрешение.'} Обычно 10 минут. При второй разделке той же туши — помеха.</p>
+    <div className="steps"><div>① Проверка · СЛ {exotic.dc}
+    {(exoticType==='Аберрация'||exoticType==='Дракон / Великан / Монстр'&&(!preset||params.get('donorType')==='giant'))?<small>Навык и характеристику уточните у мастера. {exoticType!=='Аберрация'&&'Для драконов и монстров — Мудрость (Медицина), для великана — решение мастера.'} к20 + модификатор + бонус мастерства при владении.</small>:exoticType==='Дракон / Великан / Монстр'?<CheckHelp ability="Мудрость" skill="Медицина"/>:<CheckHelp ability="Интеллект" skill={exoticType==='Растение'?'Природа':'Магия'}/>}</div>
+    <div>② Выберите добычу<small>При успехе бросьте к100 по таблице. При провале добычи нет, к100 не нужен.</small></div>
+    <div>③ Определите количество<small>Бросайте указанный кубик только для переменного количества. Остальные значения берите из строки.</small></div></div></>:<p>Если от существа остались магические следы, соберите их за 1 минуту. Проверка навыка не требуется. Бросок к100 выбирает строку добычи по типу и ПО. Количество указано в строке.</p>}
+
     {records&&<details open><summary>Добыча по результату к100</summary>
      {rollRanges(n=>mode==='exotic'?kibblesExotic(exoticType,band,exotic.dc,n).drop:kibblesRemains(type,band,n)).map(({from,to,drop})=>{
       const range=from===to?String(from):from+'–'+to;

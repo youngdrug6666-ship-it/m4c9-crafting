@@ -77,7 +77,14 @@ export function BaseBenefit({name,checks}:{name:string;checks:number}){
 }
 export function MealBenefit(){
  const prefs=readSettings();
- return prefs.enabled&&!missing(trades[9],prefs.known).length?<p className="trade-note">Домашние правила M4C9 · Полевой повар. Без помощника 60 мин → {adjust(60,'time')} мин. Для помощи в течение полного часа оставьте 60 мин. Срок употребления и эффекты не меняются.</p>:null;
+ if(!prefs.enabled)return null;
+ const eligible=(name:string)=>trades.some(t=>t.name===name&&!missing(t,prefs.known).length);
+ const cook=eligible('Полевой повар'),trophy=eligible('Мастер трофеев'),brewer=eligible('Мастер настоек');
+ if(!cook&&!trophy&&!brewer)return null;
+ return <div className="trade-note">Домашние правила M4C9. {cook&&<>Полевой повар · без помощника 60 мин → {adjust(60,'time')} мин. Для помощи в течение полного часа оставьте 60 мин. </>}
+ {trophy&&'Мастер трофеев применяется к консервации сырого трофея с известным сроком хранения. '}
+ {brewer&&'Мастер настоек применяется к консервации составов, бонус к блюду не даёт. '}
+ Порции, срок употребления и эффекты блюда не меняются.</div>;
 }
 function route(r:PlayerRecord){return '/'+r.section+'?entry='+encodeURIComponent(r.id)+(hasPotionWork(r)||r.baseFormulas?.length?'&method=manufacture':'')}
 function BackgroundGuide({state,starters}:{state:ReturnType<typeof useTrades>;starters:PlayerRecord[]}){

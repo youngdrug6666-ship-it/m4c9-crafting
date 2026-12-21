@@ -66,6 +66,7 @@ export default function KibblesBasic({preset,records}:{records?:PlayerRecord[];p
     {preset?<strong>{preset.size} · обычно 10 минут</strong>:<h2>Базовая разделка · Кибблз</h2>}
     {preset?<p>{preset.type==='plant'?'Для растения мастер должен разрешить сбор пищи.':'Выберите сохранившийся покров туши. Размер определяет количество добычи.'} При повторной разделке бросайте с помехой.</p>:<p>Для зверей, драконов и монстров. Мастер может разрешить сбор пищи с растения. Проверка Мудрости (Выживание), обычно 10 минут. При второй разделке той же туши учитывайте помеху.</p>}
       {preset&&<p className="check-formula"><CheckHelp ability="Мудрость" skill="Выживание"/> · к20 + модификатор Мудрости + бонус мастерства при владении навыком.</p>}
+    <div className="steps"><div>① Выберите покров<small>Размер определяет СЛ и выход. Мастер подтверждает пригодность туши.</small></div><div>② Проверьте успех<small>10 минут · ниже базовой СЛ добычи нет.</small></div><div>③ Найдите количество<small>После успеха бросайте только кубики из строк с переменным выходом. Фиксированное количество берите сразу, к100 не нужен.</small></div></div>
     {preset&&plan.yields.length>0&&<strong>СЛ {plan.dc} · при успехе определите количество</strong>}
       {preset&&plan.yields.map(row=><div key={row.id}>
         {records?<HarvestYields records={records} id={row.id} name={row.name} label={String(row.fixed||row.dice+'к'+row.sides)}/>:<p>{row.name} · {row.fixed || row.dice+'к'+row.sides}</p>}

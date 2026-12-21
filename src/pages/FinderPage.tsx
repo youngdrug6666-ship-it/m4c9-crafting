@@ -1,3 +1,5 @@
+import RuleHint from '../components/RuleHint';
+import MealMatches from '../components/MealMatches';
 import {fitsTool,hasPotionWork} from '../player/trades';
 import {TradePicker,useTrades} from '../components/Trades';
 import {finderBases,finderDraftIndex,draftLines,baseInstances,validBaseCount,instanceBatch} from '../player/finderBases';
@@ -33,6 +35,7 @@ export default function FinderPage(){
  const [lines,setLines]=useState(finderBasket.read),[draft,setDraft]=useState<Draft[]>([]);
  const [query,search]=useState(''),[amount,count]=useState('1'),[paste,write]=useState('');
  const [status,filter]=useState(''),[book,source]=useState(''),[quality,rarity]=useState(''),[kind,type]=useState(''),[text,find]=useState('');
+ const [view,switchView]=useState('Всё');
  const [limit,more]=useState(16);
  const bases=useMemo(()=>finderBases(records),[records]);
  const draftIndex=useMemo(()=>finderDraftIndex(records,bases),[records,bases]);
@@ -88,7 +91,10 @@ export default function FinderPage(){
   stockGroups.set(key,[...stockGroups.get(key)??[],i]);
  });
  const results=new Map<string,typeof matches>();
+ const showCraft=['Всё','Предметы','Зелья'].includes(view);
  for(const x of matches){
+  const potion=(x.item?.kind??x.recipe.kind)==='potion'||/^(зелье|эликсир|potion of) /iu.test(x.item?.name??x.recipe.name);
+  if(view==='Предметы'&&potion||view==='Зелья'&&!potion)continue;
   if(byTool&&trades.prefs.known.length&&!trades.prefs.known.some(tool=>fitsTool(x.recipe,tool)))continue;
   if(status&&x.status!==status||book&&x.recipe.source!==book||quality&&x.recipe.rarity!==quality||kind&&(x.item?.kind??x.recipe.kind)!==kind||text&&!searchTextMatches([x.recipe.name,x.recipe.aliases,x.item?.name].join(' '),text))continue;
   results.set(x.key,[...results.get(x.key)??[],x]);
@@ -118,7 +124,7 @@ export default function FinderPage(){
  {errors.map(e=><p key={e} role="alert">{e}</p>)}
  {!records.length?<p>Загрузка каталога…</p>:<>
  <div className="finder-grid"><section className="panel stack finder-stock"><TradePicker state={trades}/>
- <h2 className="finder-anchor" tabIndex={-1} ref={stockHeading}>Материалы и основы{stockGroups.size?' · '+stockGroups.size:''}</h2>
+ <h2 className="finder-anchor" tabIndex={-1} ref={stockHeading}>Материалы и основы <RuleHint term="Обычная основа"/>{stockGroups.size?' · '+stockGroups.size:''}</h2>
  {!!lines.length&&<button className="text-link finder-jump" onClick={()=>jump(resultHeading.current)}>К результатам ↓</button>}
  <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(6rem,22%)",gap:"0.75rem"}}><label className="roll-field">Материал<input type="search" value={query} onChange={e=>search(e.target.value)} placeholder="Поиск · RU / EN"/></label>
  <label className="roll-field">Количество<input value={amount} onChange={e=>count(e.target.value)}/></label></div>
@@ -155,10 +161,19 @@ export default function FinderPage(){
  <button className="quiet-button" onClick={()=>update(lines.filter((_,j)=>i!==j))}>{positions.length>1?'−1':'Убрать'}</button></div>})}
  </section><div className="finder-results">
  {!lines.length&&<section className="panel"><h2>Что можно изготовить?</h2><p>Добавьте материалы или готовую основу. Здесь появятся рецепты из пяти книг.</p></section>}
- {held.map((r,i)=>r&&findMaterialProperties(r.id)?.independentUses.length?<details className="panel" key={i}><summary>Самостоятельное применение · {r.name}</summary><MaterialReference id={r.id} name={r.name}/></details>:null)}
+
  {!!lines.length&&<section className="panel stack">
- <div className="finder-heading"><h2 className="finder-anchor" tabIndex={-1} ref={resultHeading}>Варианты изготовления · {results.size}</h2>
+ <div className="finder-heading"><h2 className="finder-anchor" tabIndex={-1} ref={resultHeading}>Варианты применения</h2>
  <button className="text-link finder-jump" onClick={()=>jump(stockHeading.current)}>К запасам ↑</button></div>
+ <div className="action-row" role="group" aria-label="Применение запасов">{['Всё','Предметы','Зелья','Блюда','Обработка','Прямое применение'].map(v=><button type="button" className="book-switch" aria-pressed={view===v} key={v} onClick={()=>{switchView(v);more(16)}}>{v}</button>)}</div>
+ <input type="search" aria-label="Поиск по результатам" placeholder="Предмет, блюдо или материал" value={text} onChange={e=>find(e.target.value)}/>
+ {(view==='Всё'||view==='Блюда')&&<MealMatches key={view} only={view==='Блюда'} records={records} lines={lines} text={text}/>}
+ {(view==='Всё'||view==='Прямое применение')&&<> {held.map((r,i)=>r&&searchTextMatches(r.name,text)&&findMaterialProperties(r.id)?.independentUses.length?<details className="panel" key={i}><summary>Самостоятельное применение · {r.name}</summary><MaterialReference id={r.id} name={r.name}/></details>:null)}
+ {view==='Прямое применение'&&!held.some(r=>r&&searchTextMatches(r.name,text)&&findMaterialProperties(r.id)?.independentUses.length)&&<small>Самостоятельное применение не указано.</small>}</>}
+ {(view==='Всё'||view==='Обработка')&&<>
+ {held.map((r,i)=>r&&(r.kind==='Сырьё'||r.kind==='Обработанное сырьё'||r.gemCutting)&&searchTextMatches(r.name,text)&&<details key={i}><summary>Обработка · {r.name}</summary><p>{r.componentGuide?.summary}</p><Link className="text-link" to={'/materials?entry='+encodeURIComponent(r.id)}>Способы и условия</Link></details>)}
+ {view==='Обработка'&&<small>Здесь показана обработка сырья Хелианы и огранка. Составные рецепты ищите в предметах.</small>}</>}
+ {showCraft&&<><h3>Ремесленные рецепты · {results.size}</h3>
  <label className="checkbox-label"><input type="checkbox" checked={compatible} onChange={e=>{permit(e.target.checked);filter('')}}/> Показать возможные замены по решению мастера</label>
  {compatible&&<details><summary>Совместимость · {options.length}</summary>
  <p>Строгий расчёт сохранён. Каждая замена показана отдельно в пропорции 1 к 1 только для оценки. Это домашнее правило. Сверьте редкость, свойства, сохранность органа, стоимость и требования конкретного рецепта.</p>
@@ -169,7 +184,7 @@ export default function FinderPage(){
 
  <p>«Можно создать» означает, что материалы собраны. Инструменты, проверки, время и особые условия проверьте в рецепте.</p>
  {!results.size&&<small>Нет совпадений. Проверьте фильтры или добавьте другой материал.</small>}
- <input type="search" placeholder="Найти предмет"  value={text} onChange={e=>find(e.target.value)}/>
+
  <div className="action-row">
  {menu('Готовность',status,filter,['Можно создать','Почти собрано','Особые условия','Не хватает материалов',compatible?'Возможна замена':undefined])}
  {menu('Источник',book,source,matches.map(x=>x.recipe.source),playerSourceName)}
@@ -189,7 +204,7 @@ export default function FinderPage(){
  {!row&&<p>{recipe.blocked?'Изготовление заблокировано':'Нужна ручная проверка требований'}</p>}
  <RecipeReference key={row?.variantId??recipe.id} matchedId={row?.variantId} prefs={trades.prefs} record={recipe} records={records} showItem/>
  </Result>)}</details>)}
- {results.size>limit&&<button className="quiet-button" onClick={()=>more(limit+16)}>Показать ещё</button>}
+ {results.size>limit&&<button className="quiet-button" onClick={()=>more(limit+16)}>Показать ещё</button>}</>}
  </section>}
  </div></div>
  </>}

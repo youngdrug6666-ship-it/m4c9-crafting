@@ -1,21 +1,21 @@
+import {dishesFor} from '../player/mealFinder';
 import {heldHamundUse} from '../encyclopedia/heldHamundUse';
 import {Link} from 'react-router-dom';
 import {dishLabels,essenceLabels,ingredientLabels} from '../data/helianaCookingLabels';
-import {helianaBossMealEffect,helianaCookingTiers,helianaDishes,helianaDishKey} from '../rulesets/helianaCooking';
+import {helianaBossMealEffect,helianaCookingTiers,helianaCookingDc,helianaDishKey} from '../rulesets/helianaCooking';
 import {helianaFoodEffect} from '../rulesets/helianaFoodEffects';
 import {referenceEffectText} from '../encyclopedia/referenceText';
 import type {PlayerRecord} from '../player/catalog';
 
 export function MaterialCookingReference({entry}:{entry:PlayerRecord}) {
  const {cookingIngredient:ingredient,creatureType}=entry;
- const dishes=helianaDishes.filter(dish=>dish.boss===entry.id ||
-  (ingredient && dish.slots.some((slot,index)=>slot===ingredient && (!dish.boss || index>0))));
+ const dishes=dishesFor(entry);
  if(!dishes.length)return null;
- return <section className="panel"><h2>Кулинария Heliana</h2>
+ return <section className="panel"><h2>Кулинария · Хелиана</h2><p>Пригодность для блюда не означает, что компонент безопасно есть сырым. Проверьте ограничения трофея.</p>
   {ingredient&&<p>Вид ингредиента: {ingredientLabels[ingredient]}</p>}
   <details><summary>Подходящие блюда ({dishes.length})</summary>
    <ul className="reference-conditions">{dishes.map(dish=><li key={dish.name}>
-    <Link className="text-link" to={'/cooking?dish='+encodeURIComponent(helianaDishKey(dish))}>{dishLabels[dish.name]??dish.name}</Link>
+    <Link className="text-link" to={'/cooking?'+new URLSearchParams({dish:helianaDishKey(dish),...Object.fromEntries(dish.slots.flatMap((k,i)=>k===ingredient&&(!dish.boss||i>0)?[['part'+i,entry.id]]:[]))})}>{dishLabels[dish.name]??dish.name}</Link><small> · СЛ {helianaCookingDc(dish)} · {dish.slots.map((k,i)=>i===0&&dish.boss?'трофей охоты':ingredientLabels[k]).join(' + ')} + эссенция</small>
    </li>)}</ul>
   </details>
   {ingredient&&creatureType&&<CookingEffects title="Эффекты ингредиента в блюде"

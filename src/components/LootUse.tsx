@@ -1,3 +1,4 @@
+import {dishesFor} from '../player/mealFinder';
 import {anatomyLabels,type anatomyStatus} from '../encyclopedia/anatomyStatus';
 import {useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
@@ -7,7 +8,7 @@ import {catalogPreview} from '../encyclopedia/catalogPreview';
 import {findMaterialProperties,referenceMaterialPrice} from '../encyclopedia/materials';
 import {playerText} from '../player/text';
 import ReferenceTooltip from './ReferenceTooltip';
-import MaterialReference,{MaterialRuleNotices} from './MaterialReference';
+import MaterialReference,{MaterialRuleNotices,MaterialCookingReference} from './MaterialReference';
 import RecipeReference from './RecipeReference';
 
 const cache=new WeakMap<readonly PlayerRecord[],Map<string,PlayerRecord[]>>();
@@ -28,10 +29,11 @@ function recipesFor(rows:readonly PlayerRecord[],id:string){
  }
  return index.get(id)??[];
 }
-export default function LootUse({m,rows,only='both',anatomy}:{anatomy?:ReturnType<typeof anatomyStatus>;m:PlayerRecord;rows:readonly PlayerRecord[];only?:'label'|'uses'|'both'}){
+export default function LootUse({m,rows,donor,only='both',anatomy}:{donor?:string;anatomy?:ReturnType<typeof anatomyStatus>;m:PlayerRecord;rows:readonly PlayerRecord[];only?:'label'|'uses'|'both'}){
  const [active,show]=useState<PlayerRecord>();
  const dialog=useRef<HTMLDialogElement>(null);
  useEffect(()=>{if(active){dialog.current?.showModal();dialog.current?.scrollTo(0,0)}},[active]);
+ const dishes=dishesFor(m);
  const recipes=recipesFor(rows,m.source+'|'+m.id);
  const props=findMaterialProperties(m.id);
  const guide=m.componentGuide;
@@ -58,15 +60,16 @@ export default function LootUse({m,rows,only='both',anatomy}:{anatomy?:ReturnTyp
  {only!=='label'&&<div className="loot-use">
  {use&&<span>{playerText(use).split(/(?<=[.!?])\s/)[0]}</span>}
  {recipes.length>0&&<div className="recipe-names">{recipes.map(link)}</div>}
- {!use&&!recipes.length&&<small>Отдельное применение не указано</small>}
+ {!!dishes.length&&<button className="text-link" type="button" onClick={()=>show(m)}>Кулинария · {dishes.length}</button>}
+ {!use&&!recipes.length&&!dishes.length&&<small>Отдельное применение не указано</small>}
  </div>}
  {active&&createPortal(<dialog ref={dialog} className="loot-sheet" aria-label={active.name} onClose={()=>show(undefined)} onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}>
  <div><header><strong>{active===m?active.name:'Свойства и рецепт'}</strong><button className="quiet-button" onClick={()=>dialog.current?.close()}>Закрыть</button></header>
-  {active===m?<>{explanation&&<p>{explanation} {anatomy?.evidence&&<Link className="text-link" to={'/materials?entry='+encodeURIComponent(anatomy.evidence)}>Таблица Хамунда</Link>}</p>}<p>{value}</p><MaterialReference id={m.id} name={m.name}/><MaterialRuleNotices ids={[m.id]}/>
+  {active===m?<>{explanation&&<p>{explanation} {anatomy?.evidence&&<Link className="text-link" to={'/materials?entry='+encodeURIComponent(anatomy.evidence)}>Таблица Хамунда</Link>}</p>}<p>{value}</p><MaterialReference id={m.id} name={m.name}/><MaterialRuleNotices ids={[m.id]}/>{!!dishes.length&&<MaterialCookingReference entry={m}/>}
  {m.componentGuide?.summary&&<p>{m.componentGuide.summary}</p>}
  {m.componentGuide?.hazard&&<p>{m.componentGuide.hazard}</p>}
  <div className="recipe-names">{recipes.map(r=><button key={r.id} className="text-link" onClick={()=>show(r)}>{r.name}</button>)}</div>
- <Link className="text-link" to={'/materials?entry='+encodeURIComponent(m.id)}>Карточка материала</Link></>:<RecipeReference record={active} records={rows} showItem/>}
+ <Link className="text-link" to={'/materials?entry='+encodeURIComponent(m.id)+(donor?"&donor="+encodeURIComponent(donor):"")}>Карточка материала</Link></>:<RecipeReference record={active} records={rows} showItem/>}
  </div></dialog>,document.body)}
  </>
 }

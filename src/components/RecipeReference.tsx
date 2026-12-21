@@ -1,3 +1,4 @@
+import RuleHint from '../components/RuleHint';
 import {PotionWorkNote,TradeNote,readSettings,type Settings} from './Trades';
 import {catalogPreview} from '../encyclopedia/catalogPreview';
 import {ingredientOrigin,distinctRecipeNote} from '../encyclopedia/recipeDisplay';
@@ -45,7 +46,7 @@ export default function RecipeReference({record,records,matchedId,makeBase=false
    })}
    {!ingredients.length&&<tr><td colSpan={3}>Компоненты этого способа пока не представлены в справочнике.</td></tr>}
   </tbody></table></div>
-  {!!facts.length&&<dl className="recipe-reference-facts">{facts.map((fact,index)=><div key={fact.label+index}><dt>{fact.label}{fact.label==='Успешные проверки'&&record.source==='kibbles-ru'&&<ReferenceTooltip label="Как считать проверки">Каждая попытка занимает 2 часа. Итог не ниже СЛ даёт 2 часа прогресса и прерывает серию провалов. При неудаче прогресса нет. Три провала подряд срывают изготовление и расходуют материалы.</ReferenceTooltip>}{/Проверка|Сложность/.test(fact.label)&&<ReferenceTooltip label="Сложность проверки">СЛ — целевой результат проверки. Сравните с ним итоговый бросок с применимыми модификаторами. Характеристика, навык и последствия определяются выбранной книжной системой.</ReferenceTooltip>}</dt><dd>{playerText(fact.value)}</dd></div>)}</dl>}
+  {!!facts.length&&<dl className="recipe-reference-facts">{facts.map((fact,index)=><div key={fact.label+index}><dt>{fact.label}{/инструмент|владение/iu.test(fact.label)&&<RuleHint term="Владение инструментами"/>}{fact.label==='Успешные проверки'&&record.source==='kibbles-ru'&&<ReferenceTooltip label="Как считать проверки">Каждая попытка занимает 2 часа. Итог не ниже СЛ даёт 2 часа прогресса и прерывает серию провалов. При неудаче прогресса нет. Три провала подряд срывают изготовление и расходуют материалы.</ReferenceTooltip>}{/Проверка|Сложность/.test(fact.label)&&<RuleHint term="Проверка изготовления"/>}</dt><dd>{playerText(fact.value)}</dd></div>)}</dl>}
   {!variant&&!!record.enchantmentMethods?.length&&<ul className="reference-conditions">{record.enchantmentMethods.map(method=><li key={method}>{playerText(method)}</li>)}</ul>}
   {!!conditions.length&&<ul className="reference-conditions">{conditions.map((text,index)=><li key={index}>{text}</li>)}</ul>}
   <MaterialRuleNotices ids={ingredients.flatMap(part=>part.id?[part.id]:[])}/>

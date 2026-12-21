@@ -25,7 +25,7 @@ export default function KibblesTreasure({preset,records}:{preset?:URLSearchParam
     {preset?<strong>Гуманоид · ПО {remainsBandLabels[band]}</strong>:<h2>{hoard?'Замена ценностей в сокровищнице':'Добыча с гуманоидов'} · Кибблз</h2>}
     <p>{hoard?'Используйте бросок сокровищницы. Полученные материалы заменяют часть её ценностей.':'Индивидуальные сокровища всех диапазонов ПО. Монеты и их альтернативный эквивалент учитывает мастер.'}</p>
     {records&&!hoard&&<details open={!!preset}><summary>Индивидуальные сокровища · к100</summary>
-     <p>Это содержимое карманов и снаряжения, а не органы. Денежный эквивалент — альтернатива, не дополнительная награда.</p>
+     <p>Обыск гуманоида · определите индивидуальные сокровища по ПО. К100 выбирает строку имущества без проверки разделки. Количество определите по этой строке. Денежный эквивалент — альтернатива, не дополнительная награда.</p>
      {individualTreasureRanges(band).map(row=><section key={row.min}>
       <strong>{row.min}–{row.max}</strong> {row.coins}{row.equivalentGp!==null&&' · эквивалент '+row.equivalentGp.toLocaleString('ru-RU')+' зм'}
       {row.issue&&<p>{row.issue}</p>}
