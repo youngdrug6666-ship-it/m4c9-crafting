@@ -29,7 +29,18 @@ export function materialIndex(records:readonly PlayerRecord[]){
  return (value:string)=>{
   const query=prepareSearchText(value);
   if(!query.normalized)return [];
-  return entries.filter(x=>matchesSearch(x.names,query)).map(x=>({row:x.row,exact:x.exact.includes(query.normalized)}))
+  let matches=entries.filter(x=>matchesSearch(x.names,query));
+  // A colloquial type or an unknown grade may narrow suggestions, never establish identity.
+  if(!matches.length&&query.tokens.length>1){
+   const alternative=query.normalized.replace(/(^| )чудовищ(?:е|а|у|ем|ах)?(?= |$)/g,'$1монстр');
+   if(alternative!==query.normalized){
+    const typeQuery=prepareSearchText(alternative);
+    matches=entries.filter(x=>x.row.creatureType==='monstrosity'&&matchesSearch(x.names,typeQuery));
+   }else if(query.tokens.some(t=>t.stem==='эссенци')){
+    matches=entries.filter(x=>x.row.name.toLowerCase().split(' ').includes('эссенция'));
+   }
+  }
+  return matches.map(x=>({row:x.row,exact:x.exact.includes(query.normalized)}))
    .sort((a,b)=>Number(b.exact)-Number(a.exact)||a.row.name.length-b.row.name.length);
  };
 }

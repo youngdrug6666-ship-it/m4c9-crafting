@@ -181,3 +181,20 @@ test('Смешанный ввод · отдельные обычные осно�
   if(options.length===1)expect(draftLines(draft.parse(base.name),bases)[0]?.materialId,base.name).toBe(base.id);
  }
 });
+test('Список игрока · разговорный тип и неизвестная сила эссенции требуют подтверждения',async()=>{
+ const {loadUnifiedCatalog}=await import('../src/player/catalog');
+ const {finderDraftIndex,finderBases,draftLines}=await import('../src/player/finderBases');
+ const {records:rows}=await loadUnifiedCatalog();
+ const bases=finderBases(rows), draft=finderDraftIndex(rows,bases);
+ const [eye,poison,reactive,essence,chitin]=['1 глаз аболета','2 ядовитых реагента','3 реактивных реагента','1 крепкая эссенция','2 хитина чудовища'].map(draft.parse);
+ expect(eye.choice?.id).toBe('hamund-v1-aboleth-eye');
+ for(const d of [poison,reactive,essence,chitin]){
+  expect(draftLines(d,bases)).toEqual([]);
+  expect(draft.lookup(d.name).length).toBeGreaterThan(0);
+ }
+ expect(draft.lookup(essence.name).every(x=>!x.exact&&x.row.name.includes('эссенция'))).toBe(true);
+ const options=draft.lookup(chitin.name);
+ expect(options.map(x=>x.row.id)).toEqual(['heliana:monstrosity:chitin']);
+ expect(draftLines({...chitin,choice:options[0].row},bases)).toMatchObject([{quantity:2,materialId:'heliana:monstrosity:chitin'}]);
+ expect(draft.lookup('хитина неизвестного чудовища')).toEqual([]);
+});
