@@ -16,7 +16,7 @@ export default function MealMatches({records,lines,only,text}:{records:PlayerRec
  const [filter,set]=useState(''),[more,expand]=useState(false);
  const [tools,utensils]=useState(false),[heat,fire]=useState(false);
  const ready=(p:typeof plans[number])=>p.status!=='Состав собран'?p.status:tools&&(heat||p.dish.cold)?'Можно приготовить':'Нужны условия приготовления';
- const matches=plans.filter(p=>(!filter||ready(p)===filter)&&searchTextMatches([mealName(p.dish),p.dish.name,...p.slots.map(s=>s.label)].join(' '),text));
+ const matches=plans.filter(p=>(!filter||(filter==='Требуется эссенция'?!p.tiers.length:filter==='Не хватает ингредиентов'?p.missing.some(s=>!s.required):ready(p)===filter))&&searchTextMatches([mealName(p.dish),p.dish.name,...p.slots.flatMap(s=>[s.label,...s.held.map(m=>m.displayName??m.name)])].join(' '),text));
  if(!only&&!matches.some(p=>p.matched||p.tiers.length))return null;
  return <section className="stack"><h3>Блюда Хелианы · {matches.length}</h3>
  {only&&<><div className="action-row"><label className="checkbox-label"><input type="checkbox" checked={tools} onChange={e=>utensils(e.target.checked)}/>Есть кухонная утварь</label>

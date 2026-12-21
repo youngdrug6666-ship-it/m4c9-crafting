@@ -13,12 +13,28 @@ import {searchTextMatches} from '../encyclopedia/search';
 import ReferenceTooltip from '../components/ReferenceTooltip';
 import {referenceEffectText} from '../encyclopedia/referenceText';
 
+// Empty parameters in a finder link mean missing stock. Standalone cards may show an example.
+export function mealPreset(dish:typeof helianaDishes[number]|undefined,from:URLSearchParams,materials:ReturnType<typeof parseHelianaTypeHarvest>){
+ const preset:Record<number,string>={};
+ dish?.slots.forEach((slot,index)=>{
+  const id=from.get('part'+index);
+  if(id&&materials.some(r=>r.materialId===id&&helianaEdibleKind(r)===slot))preset[index]=id;
+ });
+ return {parts:preset,tier:from.has('essence')?helianaCookingTiers.findIndex(t=>t===from.get('essence')):0,
+  missingTrophy:!!(from.has('essence')&&dish?.boss&&from.get('part0')!==dish.boss)};
+}
+
 export default function CookingReferencePage(){
  const [params]=useSearchParams(),key=params.get('dish');
  const dish=helianaDishes.find(row=>helianaDishKey(row)===key);
  const [query,setQuery]=useState(''),[category,setCategory]=useState('');
- const [tier,setTier]=useState(0),[choices,setChoices]=useState<Record<number,string>>({});
+ const [tier,setTier]=useState(params.has('essence')?-1:0),[choices,setChoices]=useState<Record<number,string>>({});
  const [materials,setMaterials]=useState<ReturnType<typeof parseHelianaTypeHarvest>>([]),[records,setRecords]=useState<PlayerRecord[]>([]),[error,setError]=useState('');
+ const fromStock=params.has('essence');
+ const paramsKey=params.toString();
+ const preset=useMemo(()=>mealPreset(dish,new URLSearchParams(paramsKey),materials),[dish,paramsKey,materials]);
+ const missingTrophy=preset.missingTrophy;
+ const incomplete=fromStock&&(tier<0||missingTrophy||dish?.slots.some((_,i)=>!(dish.boss&&i===0)&&choices[i]===undefined));
  const noMagic=dish&&!dish.boss&&dish.slots.every((_,index)=>choices[index]==='');
  const [loading,setLoading]=useState(true);
  useEffect(()=>{
@@ -28,17 +44,7 @@ export default function CookingReferencePage(){
   }).catch(()=>{if(active)setError('Не удалось открыть компоненты блюд.');}).finally(()=>{if(active)setLoading(false);});
   return()=>{active=false;};
  },[]);
- const paramsKey=params.toString();
- useEffect(()=>{
-  const from=new URLSearchParams(paramsKey);
-  const preset:Record<number,string>={};
-  dish?.slots.forEach((slot,index)=>{
-   const id=from.get('part'+index);
-   if(id&&materials.some(r=>r.materialId===id&&helianaEdibleKind(r)===slot))preset[index]=id;
-  });
-  setChoices(preset);
-  setTier(Math.max(0,helianaCookingTiers.findIndex(t=>t===from.get('essence'))));
- },[dish,paramsKey,materials]);
+ useEffect(()=>{setChoices(preset.parts);setTier(preset.tier)},[preset]);
  const matching=useMemo(()=>helianaDishes.filter(row=>(!category||(category==='hunt')===!!row.boss)&&
   searchTextMatches([row.name,dishLabels[row.name],...row.slots.map(slot=>ingredientLabels[slot])].join(' '),query)),[query,category]);
  if(key&&!dish)return <div className="page"><h1>Блюдо не найдено</h1><Link to="/cooking">Вернуться к кулинарии</Link></div>;
@@ -58,6 +64,7 @@ export default function CookingReferencePage(){
     <div><dt>Употребление</dt><dd>10 минут; съесть в течение 1 часа. Эффекты на 8 часов.</dd></div>
    </dl></section>
    <section className="panel"><h2>Состав и эффекты <RuleHint term="Эссенция"/></h2><p>Выберите эссенцию и по одному компоненту на строку. Варианты в справочнике показывают возможные эффекты и не подтверждают наличие в запасах. Затем сравните итог одной проверки с СЛ, чтобы определить изъяны или преимущества.</p><label className="roll-field">Эссенция · 1 шт.<select value={tier} onChange={event=>setTier(Number(event.target.value))}>
+    {tier<0&&<option value={-1} disabled>Нет в запасе · выберите для примера</option>}
     {helianaCookingTiers.map((essence,index)=><option key={essence} value={index}>{essenceLabels[essence]}</option>)}</select></label>
     <p className="note">По одной единице каждой категории. Вариант компонента определяет эффект; это справочный просмотр без расхода запасов.</p>
     {loading&&<p role="status">Открываем компоненты блюда…</p>}
@@ -65,23 +72,26 @@ export default function CookingReferencePage(){
      if(index===0&&dish.boss){
       const trophy=records.find(row=>row.section==='materials'&&row.id===dish.boss);
       return <article className="material-reference" key={index}><h3>Трофей охоты · 1 шт.</h3>{trophy?<Link className="text-link" to={'/materials?entry='+encodeURIComponent(trophy.id)}>{trophy.name}</Link>:<span>{ingredientLabels[slot]}</span>}
-       <p>{referenceEffectText(helianaBossMealEffect(dish,helianaCookingTiers[tier])??'Отдельный эффект этого трофея пока не представлен.')}</p>
+       {missingTrophy&&<p className="missing">В запасе нет нужного трофея.</p>}
+       {tier>=0&&!missingTrophy&&<p>{referenceEffectText(helianaBossMealEffect(dish,helianaCookingTiers[tier])??'Отдельный эффект этого трофея пока не представлен.')}</p>}
        <small>Замена трофея допустима по решению мастера, но лишает блюдо особого эффекта охоты.</small></article>;
      }
      const options=materials.filter(row=>helianaEdibleKind(row)===slot);
-     const selected=choices[index]===undefined?options[0]?.materialId:choices[index];
+     const selected=choices[index]??(fromStock?undefined:options[0]?.materialId);
      const component=options.find(row=>row.materialId===selected);
      const hazard=component&&records.find(r=>r.id===component.materialId)?.componentGuide?.hazard;
-     const effect=component&&helianaFoodEffect(slot,component.creatureType,tier);
-     return <article className="material-reference" key={index}><label className="roll-field">{ingredientLabels[slot]} · 1 шт.<select value={selected??''} onChange={event=>setChoices(current=>({...current,[index]:event.target.value}))}>
+     const effect=tier>=0&&component&&helianaFoodEffect(slot,component.creatureType,tier);
+     return <article className="material-reference" key={index}><label className="roll-field">{ingredientLabels[slot]} · 1 шт.<select value={selected??'missing'} onChange={event=>setChoices(current=>({...current,[index]:event.target.value}))}>
+      {selected===undefined&&<option value="missing" disabled>Не хватает · выберите для примера</option>}
       <option value="">Немагическая замена · без эффекта</option>{options.map(row=><option key={row.materialId} value={row.materialId}>{helianaComponentLabel(row.name)} · {helianaCreatureTypeLabel(row.creatureType)}</option>)}</select></label>
-      {hazard&&<small>Опасность при сборе · {hazard}</small>}<p>{effect?referenceEffectText(effect.description):component?'Для этого сочетания отдельный эффект не установлен.':'Немагическая замена не даёт магического эффекта.'}</p>
+      {hazard&&<small>Опасность при сборе · {hazard}</small>}<p>{selected===undefined?'В запасе нет подходящего компонента.':tier<0&&component?'Выберите эссенцию, чтобы увидеть эффект.':effect?referenceEffectText(effect.description):component?'Для этого сочетания отдельный эффект не установлен.':'Немагическая замена не даёт магического эффекта.'}</p>
       {component&&<Link className="text-link" to={'/materials?entry='+encodeURIComponent(component.materialId)}>Происхождение и условия добычи →</Link>}</article>;
     })}
     {noMagic?<p role="status" className="reference-hold">Все ингредиенты заменены немагическими. Выберите хотя бы один магический компонент помимо эссенции.</p>:<p>Для волшебного блюда нужен хотя бы один магический компонент. Прочие ингредиенты можно заменить немагическими, сохранив состав категорий.</p>}
    </section>
    <section className="panel"><h2>Результат приготовления <ReferenceTooltip label="Изъяны и преимущества">Число изъянов и преимуществ определяет разница между итогом проверки и СЛ. Редкость эссенции ограничивает число преимуществ. Броски по таблицам выполняет мастер.</ReferenceTooltip></h2>
-    {!noMagic&&<><p>Даже при провале блюдо готово, но у него появляются изъяны.</p>
+    {incomplete&&<p role="status" className="reference-hold">В подборе неполный состав. Варианты для примера не добавляют продукты в запас.</p>}
+    {!incomplete&&!noMagic&&<><p>Даже при провале блюдо готово, но у него появляются изъяны.</p>
     <MealOutcomes dc={helianaCookingDc(dish)} tier={tier}/></>}
     <details><summary>Как помогает второй повар</summary>
       <p>Один помощник может участвовать весь час. Вместо преимущества прибавьте к проверке повара бонус мастерства помощника, если тот владеет кухонной утварью. Иначе прибавьте половину этого бонуса с округлением вниз.</p>

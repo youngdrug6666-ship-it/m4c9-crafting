@@ -21,3 +21,22 @@ test('В каждом блюде пороги изъянов и преимуще
   }
  }
 });
+test('Переход из подбора не даёт отсутствующую эссенцию, трофей или замену',async()=>{
+ installPublicRuntime();
+ const {mealPreset}=await import('../src/pages/CookingReferencePage');
+ const {helianaDishes,helianaCookingTiers}=await import('../src/rulesets/helianaCooking');
+ for(const d of helianaDishes){
+  for(const essence of ['','deific','unknown']){
+   const state=mealPreset(d,new URLSearchParams({essence,part0:'',part1:'unlisted'}),[]);
+   expect(state.tier).toBe(-1);
+   expect(state.parts).toEqual({});
+   expect(state.missingTrophy).toBe(!!d.boss);
+  }
+  for(const [tier,essence] of helianaCookingTiers.entries()){
+   const state=mealPreset(d,new URLSearchParams({essence,part0:d.boss??''}),[]);
+   expect(state.tier).toBe(tier);
+   expect(state.missingTrophy).toBe(false);
+  }
+  expect(mealPreset(d,new URLSearchParams(),[]).tier).toBe(0);
+ }
+});
