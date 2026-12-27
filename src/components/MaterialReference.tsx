@@ -1,3 +1,4 @@
+import {KMealLinks} from './KibblesMeals';
 import {dishesFor} from '../player/mealFinder';
 import {heldHamundUse} from '../encyclopedia/heldHamundUse';
 import {Link} from 'react-router-dom';
@@ -9,6 +10,7 @@ import type {PlayerRecord} from '../player/catalog';
 
 export function MaterialCookingReference({entry}:{entry:PlayerRecord}) {
  const {cookingIngredient:ingredient,creatureType}=entry;
+ if(entry.source==='kibbles-ru')return <KMealLinks entry={entry}/>;
  const dishes=dishesFor(entry);
  if(!dishes.length)return null;
  return <section className="panel"><h2>Кулинария · Хелиана</h2><p>Пригодность для блюда не означает, что компонент безопасно есть сырым. Проверьте ограничения трофея.</p>

@@ -14,12 +14,12 @@ export default function KibblesGathering() {
   const [kind,setKind]=useState<ExpeditionKind>(()=>params.get('kind')==='materials'?'materials':params.get('kind')==='hunting'?'hunting':'reagents');
   const biomes=expeditionBiomes(kind);
   const [biome,setBiome]=useState(()=>biomes.find(item=>item===params.get('biome'))??biomes[0]);
-  const [mode,setMode]=useState<'stationary'|'travel'|'target'|'ubiquitous'>(()=>params.get('mode')==='ubiquitous'?'ubiquitous':'stationary');
+  const [mode,setMode]=useState<'stationary'|'travel'|'target'|'ubiquitous'>(()=>params.get('mode')==='ubiquitous'?'ubiquitous':params.get('mode')==='target'?'target':'stationary');
   const [targetId,setTargetId]=useState(()=>params.get('material')??'');
   const travel=mode==='travel';
   const targets=useMemo(()=>mode==='target'?expeditionTargets(kind,biome):mode==='ubiquitous'?ubiquitousMaterials.map(row=>({...row,dc:8})):[],[mode,kind,biome]);
   const target=targets.find(row=>row.id===targetId);
-  const [searches,setSearches]=useState([blank(),blank()]);
+  const [searches,setSearches]=useState(()=>[{...blank(),roll:params.get('roll')??''},blank()]);
   const [id,setId]=useState(()=>crypto.randomUUID());
   const saved=state.campaigns.some(campaign=>campaign.history.some(operation=>operation.id===id));
   const results=(mode==='stationary'?searches:searches.slice(0,1)).map(search=>{
@@ -41,7 +41,8 @@ export default function KibblesGathering() {
   }
   return <section className="panel stack">
     <h2>Сбор и охота · Кибблз</h2>
-    <p>За восемь часов целенаправленного сбора можно дважды бросить по таблице. При медленном переходе по дикой местности доступна одна попытка с помехой. {kind==='reagents'?'Проверка Мудрости. При наличии набора травника и владении им добавьте бонус мастерства.':kind==='materials'?'Проверка Силы, Ловкости или Мудрости. При владении Выживанием добавьте бонус мастерства.':'Проверка Ловкости или Мудрости. При владении Выживанием добавьте бонус мастерства.'}</p>
+    <Link className="text-link" to={'/foraging?'+new URLSearchParams({biome,kind})}>Что можно найти в этой местности?</Link>
+    <p>За восемь часов целенаправленного сбора можно дважды бросить по таблице. При медленном переходе по дикой местности доступна одна попытка с помехой.</p>
     <fieldset className="stack" disabled={saved||saving}>
       <legend>Вылазка</legend>
       <label className="roll-field">Занятие<select value={kind} onChange={event=>{

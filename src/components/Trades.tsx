@@ -75,13 +75,13 @@ export function BaseBenefit({name,checks}:{name:string;checks:number}){
  if(!prefs.enabled||!t||missing(t,prefs.known).length)return null;
  return <div className="trade-note"><OperationBenefit label={t.name} hours={kibblesCheckTime(checks)} canDiscount={t.benefits.includes('cost')}/></div>
 }
-export function MealBenefit(){
+export function MealBenefit({minutes}:{minutes?:number}){
  const prefs=readSettings();
  if(!prefs.enabled)return null;
  const eligible=(name:string)=>trades.some(t=>t.name===name&&!missing(t,prefs.known).length);
  const cook=eligible('Полевой повар'),trophy=eligible('Мастер трофеев'),brewer=eligible('Мастер настоек');
  if(!cook&&!trophy&&!brewer)return null;
- return <div className="trade-note">Домашние правила M4C9. {cook&&<>Полевой повар · без помощника 60 мин → {adjust(60,'time')} мин. Для помощи в течение полного часа оставьте 60 мин. </>}
+ return <div className="trade-note">Домашние правила M4C9. {cook&&<>{minutes?'Полевой повар · обязательные проверки Кибблза и время по таблице сохраняются.':<>Полевой повар · без помощника 60 мин → {adjust(60,'time')} мин. Для помощи в течение полного часа оставьте 60 мин.</>} </>}
  {trophy&&'Мастер трофеев применяется к консервации сырого трофея с известным сроком хранения. '}
  {brewer&&'Мастер настоек применяется к консервации составов, бонус к блюду не даёт. '}
  Порции, срок употребления и эффекты блюда не меняются.</div>;

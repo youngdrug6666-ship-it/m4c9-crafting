@@ -303,7 +303,7 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
       {entry.componentGuide.hazard&&<aside className="reference-hold"><strong>Риск при разделке</strong><p>{entry.componentGuide.hazard}</p></aside>}
     </section>}
     {section==='materials'&&(findMaterialProperties(entry.id)||materialRuleGroups([entry.id]).length>0)&&<section className="panel"><MaterialReference id={entry.id}/><MaterialRuleNotices ids={[entry.id]}/></section>}
-    {section==='materials'&&entry.source==='heliana-en-v2'&&<MaterialCookingReference entry={entry}/>}
+    {section==='materials'&&<MaterialCookingReference entry={entry}/>}
     {specialMaterialUse&&<section className="panel"><h2>Особенности материала</h2><p>{playerText(specialMaterialUse)}</p></section>}
     {section==='materials'&&entry.druidHeart&&<section className="panel"><h2>Чудовищный дикий облик</h2><p>{playerText(v3DruidHeartRule())}</p></section>}
     {section==='materials'&&entry.harvest&&<section className="panel"><h2>Параметры добычи</h2><dl className="recipe-reference-facts">

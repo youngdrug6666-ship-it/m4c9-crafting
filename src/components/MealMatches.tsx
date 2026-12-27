@@ -7,16 +7,24 @@ import {helianaCookingDc,helianaCookingTiers,helianaDishKey,helianaBossMealEffec
 import {helianaFoodEffect} from '../rulesets/helianaFoodEffects';
 import {essenceLabels} from '../data/helianaCookingLabels';
 import {referenceEffectText} from '../encyclopedia/referenceText';
-import {searchTextMatches} from '../encyclopedia/search';
+import {matchesSearch,prepareSearchText} from '../encyclopedia/search';
 import {MealBenefit} from './Trades';
 import {CheckHelp} from './FieldGuide';
+
+function IngredientLinks({items,title}:{items:PlayerRecord[];title:string}){
+ if(!items.length)return null;
+ return <details><summary>{title} · {items.length}</summary>
+  <ul>{items.map(m=><li key={m.id}><Link className="text-link" to={'/materials?entry='+encodeURIComponent(m.id)}>{m.displayName??m.name}</Link></li>)}</ul>
+ </details>;
+}
 
 export default function MealMatches({records,lines,only,text}:{records:PlayerRecord[];lines:InventoryLine[];only:boolean;text:string}){
  const plans=useMemo(()=>mealPlans(records,lines),[records,lines]);
  const [filter,set]=useState(''),[more,expand]=useState(false);
  const [tools,utensils]=useState(false),[heat,fire]=useState(false);
  const ready=(p:typeof plans[number])=>p.status!=='Состав собран'?p.status:tools&&(heat||p.dish.cold)?'Можно приготовить':'Нужны условия приготовления';
- const matches=plans.filter(p=>(!filter||(filter==='Требуется эссенция'?!p.tiers.length:filter==='Не хватает ингредиентов'?p.missing.some(s=>!s.required):ready(p)===filter))&&searchTextMatches([mealName(p.dish),p.dish.name,...p.slots.flatMap(s=>[s.label,...s.held.map(m=>m.displayName??m.name)])].join(' '),text));
+ const query=prepareSearchText(text);
+ const matches=plans.filter(p=>(!filter||(filter==='Требуется эссенция'?!p.tiers.length:filter==='Не хватает ингредиентов'?p.missing.some(s=>!s.required):ready(p)===filter))&&matchesSearch(p.search,query));
  if(!only&&!matches.some(p=>p.matched||p.tiers.length))return null;
  return <section className="stack"><h3>Блюда Хелианы · {matches.length}</h3>
  {only&&<><div className="action-row"><label className="checkbox-label"><input type="checkbox" checked={tools} onChange={e=>utensils(e.target.checked)}/>Есть кухонная утварь</label>
@@ -27,8 +35,10 @@ export default function MealMatches({records,lines,only,text}:{records:PlayerRec
  {matches.slice(0,only||more?undefined:3).map(plan=>{const {dish,tiers,slots,status,matched}=plan;return <details key={dish.name} className="panel">
  <summary>{mealName(dish)} · {status}{status==='Состав собран'?' · '+ready(plan):''} · {matched}/{slots.length}</summary>
  <p>Эссенция × 1 · {tiers.map(t=>essenceLabels[t]).join(', ')||'нет подходящей'}</p>
- {slots.map(({choice,required,label,kind,held},i)=><div key={i}>
+ {!tiers.length&&<IngredientLinks items={plan.essences} title="Где добыть подходящую эссенцию"/>}
+ {slots.map(({choice,required,label,kind,held,options},i)=><div key={i}>
  <strong>{label} × 1 · </strong>{choice?<Link className="text-link" to={'/materials?entry='+encodeURIComponent(choice.id)}>{choice.displayName??choice.name}</Link>:required?<Link className="text-link" to={'/materials?entry='+encodeURIComponent(required)}>Найти трофей</Link>:'не хватает'}
+ {!choice&&!required&&<IngredientLinks items={options} title="Что подойдёт и где добыть"/>}
  {choice?.componentGuide?.hazard&&<small>При сборе · {choice.componentGuide.hazard}</small>}
  {held.length>1&&<small> · вместо выбранного подойдут {held.slice(1).map(m=>m.displayName??m.name).join(', ')}</small>}
  {choice&&tiers.map(t=>{

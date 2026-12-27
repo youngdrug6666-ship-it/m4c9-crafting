@@ -1,3 +1,4 @@
+import {kUses} from '../player/kibblesMeals';
 import {dishesFor} from '../player/mealFinder';
 import {anatomyLabels,type anatomyStatus} from '../encyclopedia/anatomyStatus';
 import {useEffect,useRef,useState} from 'react';
@@ -33,7 +34,7 @@ export default function LootUse({m,rows,donor,only='both',anatomy}:{donor?:strin
  const [active,show]=useState<PlayerRecord>();
  const dialog=useRef<HTMLDialogElement>(null);
  useEffect(()=>{if(active){dialog.current?.showModal();dialog.current?.scrollTo(0,0)}},[active]);
- const dishes=dishesFor(m);
+ const dishes=m.source==='kibbles-ru'?kUses(m):dishesFor(m);
  const recipes=recipesFor(rows,m.source+'|'+m.id);
  const props=findMaterialProperties(m.id);
  const guide=m.componentGuide;

@@ -1,3 +1,4 @@
+import {KMealList} from '../components/KibblesMeals';
 import RuleHint from '../components/RuleHint';
 import MealMatches from '../components/MealMatches';
 import {fitsTool,hasPotionWork} from '../player/trades';
@@ -167,7 +168,7 @@ export default function FinderPage(){
  <button className="text-link finder-jump" onClick={()=>jump(stockHeading.current)}>К запасам ↑</button></div>
  <div className="action-row" role="group" aria-label="Применение запасов">{['Всё','Предметы','Зелья','Блюда','Обработка','Прямое применение'].map(v=><button type="button" className="book-switch" aria-pressed={view===v} key={v} onClick={()=>{switchView(v);more(16)}}>{v}</button>)}</div>
  <input type="search" aria-label="Поиск по результатам" placeholder="Предмет, блюдо или материал" value={text} onChange={e=>find(e.target.value)}/>
- {(view==='Всё'||view==='Блюда')&&<MealMatches key={view} only={view==='Блюда'} records={records} lines={lines} text={text}/>}
+ {(view==='Всё'||view==='Блюда')&&<><KMealList key={'k'+view} records={records} lines={lines} text={text} all={view==='Блюда'}/><MealMatches key={view} only={view==='Блюда'} records={records} lines={lines} text={text}/></>}
  {(view==='Всё'||view==='Прямое применение')&&<> {held.map((r,i)=>r&&searchTextMatches(r.name,text)&&findMaterialProperties(r.id)?.independentUses.length?<details className="panel" key={i}><summary>Самостоятельное применение · {r.name}</summary><MaterialReference id={r.id} name={r.name}/></details>:null)}
  {view==='Прямое применение'&&!held.some(r=>r&&searchTextMatches(r.name,text)&&findMaterialProperties(r.id)?.independentUses.length)&&<small>Самостоятельное применение не указано.</small>}</>}
  {(view==='Всё'||view==='Обработка')&&<>

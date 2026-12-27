@@ -85,12 +85,12 @@ test('Полный каталог для приёмки, в том числе с
   await writeFile(process.env.M4C9_FINDER_REPORT,JSON.stringify({sample,ambiguous:ambiguous?.name,missing,audit}));
  }
 },30000);
-test('Имена материалов сохраняют происхождение во всех 2243 записях',async()=>{
+test('Имена материалов сохраняют происхождение во всех 2247 записях',async()=>{
  const {distinguish,display,baseName}=await import('../src/player/displayNames');
  const rows=records.map(r=>({...r}));
  distinguish(rows);
  const materials=rows.filter(r=>r.section==='materials');
- expect(materials).toHaveLength(2243);
+ expect(materials).toHaveLength(2247);
  const membrane=materials.filter(m=>m.name.toLowerCase()==='мембрана');
 
  expect(membrane.length).toBeGreaterThanOrEqual(4);
@@ -120,7 +120,7 @@ test('Выдача игроку возвращает исходные матер
  const {records:rows}=await loadUnifiedCatalog();
  const search=materialIndex(rows);
  const materials=rows.filter(m=>m.section==='materials');
- expect(materials.length).toBe(2243);
+ expect(materials.length).toBe(2247);
  const failures=[];
  for(const m of materials){
   const line=materialLine(m,1);

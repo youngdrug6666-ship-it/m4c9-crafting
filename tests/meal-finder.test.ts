@@ -57,7 +57,7 @@ test('Все материалы имеют путь получения или п
  const {huntLoot}=await import('../src/encyclopedia/huntLoot');
  const donors=new Map(records.filter(r=>r.section==='monsters').map(r=>[r.id,r]));
  const counts:Record<string,number>={};
- expect(materials).toHaveLength(2243);
+ expect(materials).toHaveLength(2247);
  for(const m of materials){
   if(!m.harvest){
    expect(m.componentGuide?.summary?.trim(),m.id).toBeTruthy();
@@ -71,4 +71,18 @@ test('Все материалы имеют путь получения или п
   for(const d of sources)if(hamundMethod(m,d)==='normal')expect(harvestSkill(m.source,d.creatureType),d.id).toBeTruthy();
  }
  expect(counts).toMatchObject({none:6,master:14,template:20,paper:42});
+});
+
+test('Поиск находит недостающие ингредиенты и разрешённые эссенции, не добавляя их в запас',async()=>{
+ const {matchesSearch,prepareSearchText}=await import('../src/encyclopedia/search');
+ const plans=mealPlans(records,[]);
+ for(const plan of plans){
+  expect(plan.essences.map(m=>m.id)).toEqual(helianaCookingTiers.map(t=>'heliana:essence:'+t));
+  expect(plan.tiers).toHaveLength(0);
+  expect(plan.matched).toBe(0);
+  for(const m of [...plan.essences,...plan.slots.flatMap(s=>s.options)]){
+   expect(matchesSearch(plan.search,prepareSearchText(m.displayName??m.name)),m.id).toBe(true);
+  }
+  expect(matchesSearch(plan.search,prepareSearchText('божественная эссенция'))).toBe(false);
+ }
 });

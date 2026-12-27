@@ -1,3 +1,4 @@
+import {freshFoods} from './kibblesMeals';
 import {choiceKey,planOptions} from './helianaChoice';
 import {distinguish} from './displayNames';
 import {baseFormulas,gemCutting,type GemCutting,type BaseFormula} from '../encyclopedia/kibblesBaseFormulas';
@@ -414,6 +415,7 @@ export async function loadPlayerCatalog(): Promise<{ records: PlayerRecord[]; er
       else if(guide||gathering)record.componentGuide=guide??gathering;
     }
   }
+  for(const food of freshFoods)add(food);
   for (const reference of publicCreatures) {
     if (reference.id === 'reference-gnome') continue;
     const id = reference.id.replace(/^reference-/, 'hamund-v1-');

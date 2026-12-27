@@ -9,7 +9,7 @@ it('loads exact five-system counts without importing or seeding personal stores'
  const {loadPlayerCatalog}=await import('../src/player/catalog');
  const {records,errors}=await loadPlayerCatalog();expect(errors).toEqual([]);
  expect(records.find(row=>row.section==='monsters' && row.id==='hamund-v1-zombie')?.challenge).toBe('1/4');
- const expected:Record<string,number[]>={'hamund-v1-ru':[483,304,958,483],'hamund-v2-ru':[281,96,224,276],'hamund-v3-ru':[160,139,363,226],'heliana-en-v2':[420,30,300,420],'kibbles-ru':[210,0,398,210]};
+ const expected:Record<string,number[]>={'hamund-v1-ru':[483,304,958,483],'hamund-v2-ru':[281,96,224,276],'hamund-v3-ru':[160,139,363,226],'heliana-en-v2':[420,30,300,420],'kibbles-ru':[210,0,402,210]};
  for(const [source,counts] of Object.entries(expected))expect(['items','monsters','materials','recipes'].map(section=>records.filter(r=>r.source===source&&r.section===section).length)).toEqual(counts);
  expect(new Set(records.map(r=>r.section+':'+r.id)).size).toBe(records.length);
  const {captureSession}=await import('../src/private/sessionBackup');const saved=await captureSession();

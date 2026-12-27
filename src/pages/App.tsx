@@ -1,3 +1,4 @@
+import ForagingPage from './ForagingPage';
 import { lazy, Suspense, useLayoutEffect, useState } from 'react';
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { Menu } from 'lucide-react';
@@ -20,7 +21,7 @@ const InventoryPage = lazy(() => import('./InventoryPage'));
 const PrivateLibraryPage = lazy(() => import('./PrivateLibraryPage'));
 const WorkshopPage = lazy(() => import('./WorkshopPage'));
 
-const referenceLinks=[['/finder','Что можно создать?'],['/trades','Ремесло и специализации'],['/', 'Главная'], ['/monsters', 'Бестиарий'], ['/items', 'Предметы и крафт'], ['/materials', 'Материалы и эссенции'], ['/cooking', 'Кулинария'],['/rules','Добыча и ремесло']];
+const referenceLinks=[['/finder','Что можно создать?'],['/trades','Ремесло и специализации'],['/', 'Главная'], ['/monsters', 'Бестиарий'], ['/items', 'Предметы и крафт'], ['/materials', 'Материалы и эссенции'], ['/foraging','Сбор в природе'], ['/cooking', 'Кулинария'],['/rules','Добыча и ремесло']];
 const toolLinks=[['/harvest','Автоматическая разделка'],['/workshop','Мастерская'],['/kitchen','Кухня'],['/trade','Торговля'],['/inventory','Инвентарь'],['/campaigns','Кампании и персонажи'],['/systems','Игровые системы'],['/library','Библиотека и сохранения']];
 
 export default function App() {
@@ -62,7 +63,7 @@ export default function App() {
       </header>
       {error && <div className="error-banner global-error" role="alert">{error}<button onClick={dismissError} aria-label="Закрыть сообщение">×</button></div>}
       <Suspense fallback={<div className="page"><p role="status">Открываем раздел…</p></div>}>
-      <Routes><Route path="/cooking" element={<CookingReferencePage/>}/><Route path="/rules" element={<ReferenceRulesPage/>}/><Route path="/systems" element={<GameSystemsPage/>}/>
+      <Routes><Route path="/foraging" element={<ForagingPage/>}/><Route path="/cooking" element={<CookingReferencePage/>}/><Route path="/rules" element={<ReferenceRulesPage/>}/><Route path="/systems" element={<GameSystemsPage/>}/>
   <Route path="/kitchen" element={<WorkshopPage key="kitchen" dedicatedActivity="cooking"/>}/>
   <Route path="/trade" element={<WorkshopPage key="trade" dedicatedActivity="trade"/>}/>
   <Route path="/campaigns" element={<CampaignsPage/>}/>

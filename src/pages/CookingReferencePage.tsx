@@ -1,3 +1,4 @@
+import {KKitchen} from '../components/KibblesMeals';
 import RuleHint from '../components/RuleHint';
 import {MealBenefit} from '../components/Trades';
 import {useEffect,useMemo,useState} from 'react';
@@ -48,13 +49,14 @@ export default function CookingReferencePage(){
  const matching=useMemo(()=>helianaDishes.filter(row=>(!category||(category==='hunt')===!!row.boss)&&
   searchTextMatches([row.name,dishLabels[row.name],...row.slots.map(slot=>ingredientLabels[slot])].join(' '),query)),[query,category]);
  if(key&&!dish)return <div className="page"><h1>Блюдо не найдено</h1><Link to="/cooking">Вернуться к кулинарии</Link></div>;
- return <div className="page encyclopedia-detail"><p className="eyebrow gold">Хелиана · кулинария</p>
+ return <div className="page encyclopedia-detail"><p className="eyebrow gold">{dish?'Хелиана':'Кибблз и Хелиана'} · кулинария</p>
   <h1 className="page-title">{dish?dishLabels[dish.name]??dish.name:'Блюда и ингредиенты'}</h1>
   {error&&<p role="alert">{error}</p>}
   {!dish?<><p>Состав, условия приготовления и эффекты. Кампания и броски для просмотра не нужны.</p>
    <div className="catalog-toolbar"><label className="roll-field">Название или ингредиент<input type="search" value={query} onChange={event=>setQuery(event.target.value)}/></label>
     <label className="roll-field">Вид блюда<select value={category} onChange={event=>setCategory(event.target.value)}><option value="">Все блюда</option><option value="ordinary">Обычные</option><option value="hunt">Блюда особых охот</option></select></label></div>
-   <p role="status">Найдено: {matching.length}</p><div className="encyclopedia-categories">{matching.map(row=><Link key={row.name} to={'/cooking?dish='+encodeURIComponent(helianaDishKey(row))}>
+    {category!=='hunt'&&<KKitchen key={params.get('kmeal')??'all'} focus={params.get('kmeal')??undefined} catalog={records} query={query}/>}
+   <p role="status">Хелиана · найдено: {matching.length}</p><div className="encyclopedia-categories">{matching.map(row=><Link key={row.name} to={'/cooking?dish='+encodeURIComponent(helianaDishKey(row))}>
     <strong>{dishLabels[row.name]??row.name}</strong><span>{row.slots.map(slot=>ingredientLabels[slot]).join(' · ')}</span><small>СЛ {helianaCookingDc(row)} · 1 час</small></Link>)}</div>
   </>:<><Link className="back-link" to="/cooking">← Все блюда</Link><p className="original-name">{dish.name}</p>
    <section className="panel"><dl className="recipe-reference-facts">
