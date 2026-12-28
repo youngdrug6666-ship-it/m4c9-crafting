@@ -32,6 +32,7 @@ function recipesFor(rows:readonly PlayerRecord[],id:string){
 }
 export default function LootUse({m,rows,donor,only='both',anatomy}:{donor?:string;anatomy?:ReturnType<typeof anatomyStatus>;m:PlayerRecord;rows:readonly PlayerRecord[];only?:'label'|'uses'|'both'}){
  const [active,show]=useState<PlayerRecord>();
+ const [expanded,expand]=useState(false);
  const dialog=useRef<HTMLDialogElement>(null);
  useEffect(()=>{if(active){dialog.current?.showModal();dialog.current?.scrollTo(0,0)}},[active]);
  const dishes=m.source==='kibbles-ru'?kUses(m):dishesFor(m);
@@ -60,8 +61,9 @@ export default function LootUse({m,rows,donor,only='both',anatomy}:{donor?:strin
  return <>{only!=='uses'&&<span className="loot-name">{link(m)}</span>}
  {only!=='label'&&<div className="loot-use">
  {use&&<span>{playerText(use).split(/(?<=[.!?])\s/)[0]}</span>}
- {recipes.length>0&&<div className="recipe-names">{recipes.map(link)}</div>}
- {!!dishes.length&&<button className="text-link" type="button" onClick={()=>show(m)}>Кулинария · {dishes.length}</button>}
+ {recipes.length>0&&<div className="recipe-names">{(expanded?recipes:recipes.slice(0,2)).map(link)}
+ {recipes.length>2&&<button type="button" className="use-count" aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?'Свернуть рецепты':'Ещё рецептов · '+(recipes.length-2)}</button>}</div>}
+ {!!dishes.length&&(m.source==='kibbles-ru'?<div className="meal-uses"><strong>Блюда</strong>{kUses(m).map(d=><Link key={d.id} to={'/cooking?kmeal='+d.id}>{d.name} · СЛ {d.dc}</Link>)}</div>:<button className="text-link" type="button" onClick={()=>show(m)}>Кулинария · {dishes.length}</button>)}
  {!use&&!recipes.length&&!dishes.length&&<small>Отдельное применение не указано</small>}
  </div>}
  {active&&createPortal(<dialog ref={dialog} className="loot-sheet" aria-label={active.name} onClose={()=>show(undefined)} onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}>

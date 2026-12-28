@@ -1,11 +1,14 @@
 import RuleHint from '../components/RuleHint';
 import ReferenceTooltip from './ReferenceTooltip';
-import {createContext,useContext,useState,type ReactNode} from 'react';
+import {useLocation,useNavigationType} from 'react-router-dom';
+import {createContext,useContext,useState,useLayoutEffect,useRef,type ReactNode} from 'react';
 import {helianaCheckLabel} from '../data/helianaLabels';
 import {helianaAllowsSpellcastingHarvest,helianaHarvestTiming,helianaHarvestSkills,helianaHarvestProcedure} from '../rulesets/helianaHarvesting';
 import {profiles} from '../encyclopedia/anatomyStatus';
 const order=['Хамунд','Хелиана','Кибблз'];
 const orders=order.flatMap(first=>{const rest=order.filter(x=>x!==first);return [[first,...rest],[first,...rest.reverse()]]});
+const guideViews=new Map<string,{choice:string;compare:boolean;scroll:number}>();
+const channelDescriptions:Record<string,string>={'Хамунд':'Трофеи существа','Хелиана':'Части и эссенции','Кибблз':'Сырьё и добыча'};
 const Active=createContext<string[]>([]);
 export function Channel({name,children}:{name:string;children:ReactNode}){
  const active=useContext(Active);
@@ -17,13 +20,26 @@ export function Recommend({id,individual,hunt,heliana,essence,kibbles,children,h
  const likely=Object.values(body?.parts??{}).some(([s])=>s==='confirmed'||s==='plausible');
  const reasons=[individual?'индивидуальная таблица':null,hunt?'особая охота':heliana&&!['incorporeal','disperses','volatile'].includes(body?.body)&&(likely||essence)?likely?'есть основания для добычи частей':'проверьте условия сбора эссенции':null,kibbles&&body?.body!=='volatile'?body?.type==='humanoid'?'обыск снаряжения':body?.type==='plant'?'сбор с растения по разрешению мастера':'таблица для этого существа':null];
  const pick=(orders[priority]??order).find(x=>reasons[order.indexOf(x)]);
- const [choice,choose]=useState(''),[compare,toggle]=useState(false);
+ const viewKey=useLocation().key+':'+id;
+ const navigation=useNavigationType();
+ const [last]=useState(()=>navigation==='POP'?guideViews.get(viewKey):undefined);
+ const [choice,choose]=useState(last?.choice??''),[compare,toggle]=useState(last?.compare??false);
+ const active=useRef({choice,compare});
+ useLayoutEffect(()=>{active.current={choice,compare}},[choice,compare]);
+ useLayoutEffect(()=>{
+   const frame=last?requestAnimationFrame(()=>window.scrollTo(0,last.scroll)):undefined;
+   return ()=>{
+     if(frame!==undefined)cancelAnimationFrame(frame);
+     guideViews.set(viewKey,{...active.current,scroll:window.scrollY});
+     if(guideViews.size>40)guideViews.delete(guideViews.keys().next().value!);
+   };
+ },[viewKey,last]);
  const available=order.filter((_,i)=>[hasTable,hunt||heliana,kibbles][i]);
  const current=available.includes(choice)?choice:pick??available[0];
  return <><div className="book-nav" role="group" aria-label="Способ добычи">
- {available.map(name=><button type="button" className="book-switch" aria-pressed={!compare&&name===current} key={name} onClick={()=>{choose(name);toggle(false)}}>{name}{name===pick?' ★':''}</button>)}
- {available.length>1&&<button type="button" className="book-switch" aria-pressed={compare} onClick={()=>toggle(!compare)}>Сравнить</button>}</div>
- <details className="recommend"><summary>{pick?'Рекомендация · '+pick:'Нет уверенного способа добычи · проверьте наличие тела и параметры'}</summary>
+ {available.map(name=><button type="button" className="book-switch" aria-pressed={!compare&&name===current} key={name} onClick={()=>{choose(name);toggle(false)}}><span>{name}{name===pick?' ★':''}</span><small>{channelDescriptions[name]}</small></button>)}
+ {available.length>1&&<button type="button" className="book-switch" aria-pressed={compare} onClick={()=>toggle(!compare)}><span>Сравнить</span><small>{compare?'Вернуться к выбору':'Все способы'}</small></button>}</div>
+ <details className="recommend"><summary>{pick?'Почему рекомендован способ «'+pick+'»':'Нет уверенного способа добычи · проверьте наличие тела и параметры'}</summary>
  <p>{!hasTable&&'Отдельной таблицы Хамунда в карточке нет. '}{pick&&pick+' — '+reasons[order.indexOf(pick)]+'. '}Порядок подсказок M4C9 можно менять. Это не правило книг и не разрешение на повторный сбор. Сначала подтвердите сохранность останков.</p>
  <p>Хамунд — трофеи конкретного существа. Хелиана — органы, блюда и эссенции для зачарования. Кибблз — сырьё и реагенты для ремесла. Для одного тела выберите один способ, чтобы не удвоить добычу. В одной кампании можно хранить запасы разных книг. Смотрите источник ингредиента в рецепте. Даже одноимённые эссенции несовместимы без отдельного решения мастера.</p>
  <select aria-label="Приоритет систем"  value={priority} onChange={e=>{set(+e.target.value);choose('');try{localStorage.setItem('m4c9:priority',e.target.value)}catch{}}}>{orders.map((o,i)=><option value={i} key={i}>{o.join(' → ')}</option>)}</select></details><Active.Provider value={compare?available:[current]}>{children}</Active.Provider></>
@@ -42,12 +58,12 @@ export function HelianaGuide({type,size,dc}:{type?:Parameters<typeof helianaHarv
  return <><p className="check-formula">Две проверки на весь список. Каждая · к20 + модификатор характеристики + бонус мастерства при владении навыком.</p>
  <div className="steps"><div>① Оценить<RuleHint term="Оценка"/><CheckHelp ability="Интеллект" skill={skill}/></div>
  <div>② Извлечь<RuleHint term="Извлечение"/><CheckHelp ability="Ловкость" skill={skill}/>{type&&helianaAllowsSpellcastingHarvest(type)&&<small>Можно заменить Ловкость заклинательной характеристикой.</small>}</div>
- <div>③ Сложить итоги<strong>{high?'25 + 25 = 50':'14 + 13 = 27'}</strong></div></div>
+ <div>③ Сложить итоги<strong>Пример · {high?'25 + 25 = 50':'14 + 13 = 27'}</strong></div></div>
  {high&&<p>Пример для двух специалистов. Каждый выбросил 16, прибавил 4 за характеристику и 5 за владение. Это два результата по 25, ещё до помощи.</p>}
- {dc!==undefined&&<div className="action-row"><label className="roll-field">Сумма СЛ предыдущих частей<input type="number" min="0" placeholder="0" value={previous} onChange={e=>setPrevious(e.target.value)}/></label>
+ {dc!==undefined&&<div className="action-row threshold"><label className="roll-field">Сумма СЛ предыдущих частей<input type="number" min="0" placeholder="0" value={previous} onChange={e=>setPrevious(e.target.value)}/></label>
  <span><ReferenceTooltip titleButton label="Накопительная СЛ">Каждая единица повышает порог на свою сложность. При СЛ 5 и 25 нужны итоги 5 и 30 соответственно. Поставьте самый важный компонент первым.</ReferenceTooltip>
  {Number.isSafeInteger(prior)&&prior>=0?<strong> {prior} + {dc} = {prior+dc} · {total>=prior+dc?'в примере хватает':'в примере не хватает'}</strong>:' Укажите целое число от нуля'}</span></div>}
- <p>{timing?timing.minutes+' мин · ':'Время зависит от размера. '}В одиночку обе проверки с <ReferenceTooltip titleButton label="помехой">Бросьте два к20 и возьмите меньший. При преимуществе берите больший. Если действуют оба, бросьте один к20.</ReferenceTooltip>. Собирайте несколько частей по порядку. Сумма должна покрыть СЛ этой части и всех предыдущих.</p>
+ <p className="solo-check"><strong>{timing?timing.minutes+' мин':'Время зависит от размера'}</strong> · В одиночку обе проверки с <ReferenceTooltip titleButton label="помехой">Бросьте два к20 и возьмите меньший. При преимуществе берите больший. Если действуют оба, бросьте один к20.</ReferenceTooltip>. Собирайте несколько частей по порядку. Сумма должна покрыть СЛ этой части и всех предыдущих.</p>
  <details><summary>Помощь, сроки и расходники</summary><p>При СЛ 5, 5 и 30 пороги равны 5, 10 и 40. Суммы 35 хватит только на первые две части. {timing?'Помощников по размеру тела — до '+timing.helpers+'. ':''}Помощник с владением навыком или чертой «Знаток разделки» добавляет бонус мастерства, остальные — половину с округлением вниз. Начните в течение минуты после гибели (24 часа при связанной душе). Если опоздать или прервать процесс, компоненты испортятся.</p><p>При дополнительном правиле хранения расходники стоят по 1 зм за единицу СЛ каждой начатой части. Отдельно учитывайте указанные у трофея ёмкости и опасности.</p></details></>
 }
 export function KibblesGuide(){

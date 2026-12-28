@@ -32,14 +32,14 @@ export default function KibblesRemains({preset,records}:{records?:PlayerRecord[]
   const valid = mode === 'remains' ? rolled : failed || exotic.valid && (!die || Number.isInteger(count) && count >= 1 && count <= die);
   return <section className="panel stack">
     {!preset&&<h2>Добыча · Кибблз</h2>}
-    {preset&&<strong>{mode==='exotic'?exoticType:type} · ПО {remainsBandLabels[band]}</strong>}
+    {preset&&mode!=='exotic'&&<strong>{mode==='exotic'?exoticType:type} · ПО {remainsBandLabels[band]}</strong>}
     {!preset&&creature && <p><strong>{creature}</strong></p>}
     {mode==='exotic'?<>
     <p>{exoticType} · ПО {remainsBandLabels[band]} · пригодность туши подтверждает мастер. {exoticType==='Нежить'&&'Для нежити нужно его разрешение.'} Обычно 10 минут. При второй разделке той же туши — помеха.</p>
     <div className="steps"><div>① Проверка · СЛ {exotic.dc}
     {(exoticType==='Аберрация'||exoticType==='Дракон / Великан / Монстр'&&(!preset||params.get('donorType')==='giant'))?<small>Навык и характеристику уточните у мастера. {exoticType!=='Аберрация'&&'Для драконов и монстров — Мудрость (Медицина), для великана — решение мастера.'} к20 + модификатор + бонус мастерства при владении.</small>:exoticType==='Дракон / Великан / Монстр'?<CheckHelp ability="Мудрость" skill="Медицина"/>:<CheckHelp ability="Интеллект" skill={exoticType==='Растение'?'Природа':'Магия'}/>}</div>
     <div>② Выберите добычу<small>При успехе бросьте к100 по таблице. При провале добычи нет, к100 не нужен.</small></div>
-    <div>③ Определите количество<small>Бросайте указанный кубик только для переменного количества. Остальные значения берите из строки.</small></div></div></>:<p>Если от существа остались магические следы, соберите их за 1 минуту. Проверка навыка не требуется. Бросок к100 выбирает строку добычи по типу и ПО. Количество указано в строке.</p>}
+    <div>③ Определите количество<small>Бросайте указанный кубик только для переменного количества. Остальные значения берите из строки.</small></div></div></>:<div className="remains-key"><strong>1 минута</strong><strong>Без проверки навыка</strong><span>Если остались магические следы, бросьте <b>к100</b>. Найдите результат и количество в таблице для этого типа и ПО.</span></div>}
 
     {records&&<details open><summary>Добыча по результату к100</summary>
      {rollRanges(n=>mode==='exotic'?kibblesExotic(exoticType,band,exotic.dc,n).drop:kibblesRemains(type,band,n)).map(({from,to,drop})=>{

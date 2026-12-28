@@ -1,8 +1,9 @@
+import {kMeals} from '../player/kibblesMeals';
 import {KKitchen} from '../components/KibblesMeals';
 import RuleHint from '../components/RuleHint';
 import {MealBenefit} from '../components/Trades';
-import {useEffect,useMemo,useState} from 'react';
-import {Link,useSearchParams} from 'react-router-dom';
+import {useEffect,useLayoutEffect,useRef,useMemo,useState} from 'react';
+import {Link,useLocation,useNavigate,useNavigationType,useSearchParams} from 'react-router-dom';
 import {helianaMealQuirkCounts,helianaDishes,helianaDishKey,helianaCookingDc,helianaCookingTiers,helianaBossMealEffect,helianaEdibleKind} from '../rulesets/helianaCooking';
 import {helianaFoodEffect} from '../rulesets/helianaFoodEffects';
 import {dishLabels,ingredientLabels,essenceLabels} from '../data/helianaCookingLabels';
@@ -25,8 +26,15 @@ export function mealPreset(dish:typeof helianaDishes[number]|undefined,from:URLS
   missingTrophy:!!(from.has('essence')&&dish?.boss&&from.get('part0')!==dish.boss)};
 }
 
+// Only remember view state for this tab, never store inventory here.
+type View={query:string;category:string;scroll:number;tier:number;choices:Record<number,string>};
+const visits=new Map<string,View>();
 export default function CookingReferencePage(){
- const [params]=useSearchParams(),key=params.get('dish');
+ const location=useLocation(),navigate=useNavigate(),nav=useNavigationType();
+ const saved=useMemo(()=>nav==='POP'?visits.get(location.key):undefined,[location.key,nav]);
+ const back=location.state?.fromKitchenList?<button type="button" className="back-link" onClick={()=>navigate(-1)}>← К результатам</button>:null;
+ const [params,change]=useSearchParams(),key=params.get('dish');
+ const book=params.has('kmeal')?'k':params.get('book')==='h'?'h':params.get('book')==='k'?'k':'all';
  const dish=helianaDishes.find(row=>helianaDishKey(row)===key);
  const [query,setQuery]=useState(''),[category,setCategory]=useState('');
  const [tier,setTier]=useState(params.has('essence')?-1:0),[choices,setChoices]=useState<Record<number,string>>({});
@@ -45,30 +53,56 @@ export default function CookingReferencePage(){
   }).catch(()=>{if(active)setError('Не удалось открыть компоненты блюд.');}).finally(()=>{if(active)setLoading(false);});
   return()=>{active=false;};
  },[]);
- useEffect(()=>{setChoices(preset.parts);setTier(preset.tier)},[preset]);
+ useLayoutEffect(()=>{
+  setChoices(saved?.choices??preset.parts);setTier(saved?.tier??preset.tier)
+ },[preset,saved]);
+ useLayoutEffect(()=>{
+  if(saved){setQuery(saved.query);setCategory(saved.category)}else if(nav==='POP'){setQuery('');setCategory('')}
+  window.scrollTo(0,0);
+ },[location.key,saved]);
+ useLayoutEffect(()=>{
+   if(!loading&&saved){
+    const frame=requestAnimationFrame(()=>window.scrollTo(0,saved.scroll));
+    return ()=>cancelAnimationFrame(frame);
+   }
+ },[loading,saved]);
+ const current=useRef({query,category,tier,choices});
+ useLayoutEffect(()=>{current.current={query,category,tier,choices}},[query,category,tier,choices]);
+ useLayoutEffect(()=>()=>{
+   visits.set(location.key,{...current.current,scroll:window.scrollY});
+   if(visits.size>40)visits.delete(visits.keys().next().value!);
+ },[location.key]);
  const matching=useMemo(()=>helianaDishes.filter(row=>(!category||(category==='hunt')===!!row.boss)&&
   searchTextMatches([row.name,dishLabels[row.name],...row.slots.map(slot=>ingredientLabels[slot])].join(' '),query)),[query,category]);
+ const focusedMeal=params.get('kmeal');
+ if(!key&&focusedMeal)return <div className="page encyclopedia-detail kitchen-page">
+ <p className="eyebrow gold">Кибблз · кулинария</p>
+ {back??<Link className="back-link" to="/cooking?book=k">← Блюда Кибблза</Link>}
+ {error&&<p role="alert">{error}</p>}
+ {kMeals.some(d=>d.id===focusedMeal)?<KKitchen key={focusedMeal} focus={focusedMeal} catalog={records} query=""/>:<h1>Блюдо не найдено</h1>}
+ </div>;
  if(key&&!dish)return <div className="page"><h1>Блюдо не найдено</h1><Link to="/cooking">Вернуться к кулинарии</Link></div>;
- return <div className="page encyclopedia-detail"><p className="eyebrow gold">{dish?'Хелиана':'Кибблз и Хелиана'} · кулинария</p>
+ return <div className="page encyclopedia-detail kitchen-page"><p className="eyebrow gold">{dish?'Хелиана':'Кибблз и Хелиана'} · кулинария</p>
   <h1 className="page-title">{dish?dishLabels[dish.name]??dish.name:'Блюда и ингредиенты'}</h1>
   {error&&<p role="alert">{error}</p>}
-  {!dish?<><p>Состав, условия приготовления и эффекты. Кампания и броски для просмотра не нужны.</p>
+  {!dish?<><p>Выберите блюдо, чтобы посмотреть эффект и порядок приготовления.</p>
+   <div className="book-choice" role="group" aria-label="Источник рецептов">{([['all','Все блюда'],['k','Кибблз'],['h','Хелиана']] as const).map(([id,name])=><button type="button" key={id} aria-pressed={book===id} onClick={()=>{setCategory('');change(id==='all'?{}:{book:id})}}>{name}</button>)}</div>
    <div className="catalog-toolbar"><label className="roll-field">Название или ингредиент<input type="search" value={query} onChange={event=>setQuery(event.target.value)}/></label>
-    <label className="roll-field">Вид блюда<select value={category} onChange={event=>setCategory(event.target.value)}><option value="">Все блюда</option><option value="ordinary">Обычные</option><option value="hunt">Блюда особых охот</option></select></label></div>
-    {category!=='hunt'&&<KKitchen key={params.get('kmeal')??'all'} focus={params.get('kmeal')??undefined} catalog={records} query={query}/>}
-   <p role="status">Хелиана · найдено: {matching.length}</p><div className="encyclopedia-categories">{matching.map(row=><Link key={row.name} to={'/cooking?dish='+encodeURIComponent(helianaDishKey(row))}>
-    <strong>{dishLabels[row.name]??row.name}</strong><span>{row.slots.map(slot=>ingredientLabels[slot]).join(' · ')}</span><small>СЛ {helianaCookingDc(row)} · 1 час</small></Link>)}</div>
-  </>:<><Link className="back-link" to="/cooking">← Все блюда</Link><p className="original-name">{dish.name}</p>
+    {book!=='k'&&<label className="roll-field">Вид блюда<select value={category} onChange={event=>setCategory(event.target.value)}><option value="">Все блюда</option><option value="ordinary">Обычные</option><option value="hunt">Блюда особых охот</option></select></label>}</div>
+    {book!=='h'&&category!=='hunt'&&<KKitchen catalog={records} query={query}/>}
+    {book!=='k'&&<section><h2>Хелиана · {matching.length}</h2><div className="dish-grid">{matching.map(row=><Link key={row.name} state={{fromKitchenList:true}} to={'/cooking?dish='+encodeURIComponent(helianaDishKey(row))}>
+    <strong>{dishLabels[row.name]??row.name}</strong><span>{row.slots.map((slot,i)=>row.boss&&i===0?'Трофей охоты':ingredientLabels[slot]).join(' · ')} · Эссенция</span><small>СЛ {helianaCookingDc(row)} · 1 час</small></Link>)}</div></section>}
+  </>:<>{back??<Link className="back-link" to="/cooking?book=h">← Блюда Хелианы</Link>}<p className="original-name">{dish.name}</p>
    <section className="panel"><dl className="recipe-reference-facts">
     <div><dt>Проверка <ReferenceTooltip label="Как сделать проверку приготовления">Бросьте к20 и прибавьте модификатор Телосложения. Если владеете кухонной утварью, прибавьте бонус мастерства. Сравните итог со сложностью рецепта (СЛ).</ReferenceTooltip></dt><dd>Телосложение (кухонная утварь), СЛ {helianaCookingDc(dish)}</dd></div>
     <div><dt>Приготовление</dt><dd>1 час · 4 порции для Средних и меньших существ. Большому нужно всё блюдо.<MealBenefit/></dd></div>
     <div><dt>Условия <RuleHint term="Владение инструментами"/></dt><dd>Кухонная утварь{dish.cold?' · без обязательного нагревания':' и источник тепла'}</dd></div>
     <div><dt>Употребление</dt><dd>10 минут; съесть в течение 1 часа. Эффекты на 8 часов.</dd></div>
    </dl></section>
-   <section className="panel"><h2>Состав и эффекты <RuleHint term="Эссенция"/></h2><p>Выберите эссенцию и по одному компоненту на строку. Варианты в справочнике показывают возможные эффекты и не подтверждают наличие в запасах. Затем сравните итог одной проверки с СЛ, чтобы определить изъяны или преимущества.</p><label className="roll-field">Эссенция · 1 шт.<select value={tier} onChange={event=>setTier(Number(event.target.value))}>
-    {tier<0&&<option value={-1} disabled>Нет в запасе · выберите для примера</option>}
+   <section className="panel"><h2>Состав и эффекты <RuleHint term="Эссенция"/></h2><p>Выберите эссенцию и по одному ингредиенту каждой категории. Это пример без списания запасов.</p><label className="roll-field">Эссенция · 1 шт.<select value={tier} onChange={event=>setTier(Number(event.target.value))}>
+    {tier<0&&<option value={-1} disabled>Нет в запасе</option>}
     {helianaCookingTiers.map((essence,index)=><option key={essence} value={index}>{essenceLabels[essence]}</option>)}</select></label>
-    <p className="note">По одной единице каждой категории. Вариант компонента определяет эффект; это справочный просмотр без расхода запасов.</p>
+
     {loading&&<p role="status">Открываем компоненты блюда…</p>}
     {!loading&&dish.slots.map((slot,index)=>{
      if(index===0&&dish.boss){
@@ -83,10 +117,11 @@ export default function CookingReferencePage(){
      const component=options.find(row=>row.materialId===selected);
      const hazard=component&&records.find(r=>r.id===component.materialId)?.componentGuide?.hazard;
      const effect=tier>=0&&component&&helianaFoodEffect(slot,component.creatureType,tier);
-     return <article className="material-reference" key={index}><label className="roll-field">{ingredientLabels[slot]} · 1 шт.<select value={selected??'missing'} onChange={event=>setChoices(current=>({...current,[index]:event.target.value}))}>
-      {selected===undefined&&<option value="missing" disabled>Не хватает · выберите для примера</option>}
-      <option value="">Немагическая замена · без эффекта</option>{options.map(row=><option key={row.materialId} value={row.materialId}>{helianaComponentLabel(row.name)} · {helianaCreatureTypeLabel(row.creatureType)}</option>)}</select></label>
-      {hazard&&<small>Опасность при сборе · {hazard}</small>}<p>{selected===undefined?'В запасе нет подходящего компонента.':tier<0&&component?'Выберите эссенцию, чтобы увидеть эффект.':effect?referenceEffectText(effect.description):component?'Для этого сочетания отдельный эффект не установлен.':'Немагическая замена не даёт магического эффекта.'}</p>
+     const chosenLabel=component?helianaComponentLabel(component.name)+' · '+helianaCreatureTypeLabel(component.creatureType):selected===undefined?'Нет в запасе':'Немагическая замена';
+     return <article className="material-reference" key={index}><label className="roll-field">{ingredientLabels[slot]} · 1 шт.<span className="ingredient-choice"><select value={selected??'missing'} onChange={event=>setChoices(current=>({...current,[index]:event.target.value}))}>
+      {selected===undefined&&<option value="missing" disabled>Нет в запасе</option>}
+      <option value="">Немагическая замена</option>{options.map(row=><option key={row.materialId} value={row.materialId}>{helianaComponentLabel(row.name)} · {helianaCreatureTypeLabel(row.creatureType)}</option>)}</select><span aria-hidden="true">{chosenLabel}</span></span></label>
+      {hazard&&<small>Опасность при сборе · {hazard}</small>}<p className="dish-effect">{selected===undefined?'В запасе нет подходящего компонента.':tier<0&&component?'Выберите эссенцию, чтобы увидеть эффект.':effect?referenceEffectText(effect.description):component?'Для этого сочетания отдельный эффект не установлен.':'Немагическая замена не даёт магического эффекта.'}</p>
       {component&&<Link className="text-link" to={'/materials?entry='+encodeURIComponent(component.materialId)}>Происхождение и условия добычи →</Link>}</article>;
     })}
     {noMagic?<p role="status" className="reference-hold">Все ингредиенты заменены немагическими. Выберите хотя бы один магический компонент помимо эссенции.</p>:<p>Для волшебного блюда нужен хотя бы один магический компонент. Прочие ингредиенты можно заменить немагическими, сохранив состав категорий.</p>}

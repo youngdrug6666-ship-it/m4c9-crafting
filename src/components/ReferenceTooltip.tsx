@@ -32,6 +32,8 @@ export default function ReferenceTooltip({label,children,card=false,titleButton=
   const place=()=>{
    const a=(linkAnchor??anchor.current)?.getBoundingClientRect(),t=tip.current?.getBoundingClientRect();if(!a||!t)return;
    const {clientWidth,clientHeight}=document.documentElement;
+   // A pinned hint must not cover an unrelated section after the trigger scrolls away.
+   if(a.bottom<=0||a.top>=clientHeight||a.right<=0||a.left>=clientWidth){setOpen(false);return;}
    const box=card?anchor.current?.parentElement?.getBoundingClientRect():undefined;
    if(box){
     const x=box.right+8+t.width<=clientWidth-8?box.right+8:box.left-t.width-8>=8?box.left-t.width-8:undefined;
@@ -47,7 +49,7 @@ export default function ReferenceTooltip({label,children,card=false,titleButton=
   };
   place();window.addEventListener('resize',place);window.addEventListener('scroll',place,true);
   return()=>{window.removeEventListener('resize',place);window.removeEventListener('scroll',place,true);};
- },[open]);
+ },[open,card,linkAnchor]);
  useEffect(()=>{
   if(!open)return;
   const dismiss=()=>setOpen(false);

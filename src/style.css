@@ -567,3 +567,101 @@ body:has(dialog[open]){overflow:hidden}
 .shell .page .tool-picker label:is(:hover,:focus-within){background:#29272e}
 .shell .page .tool-picker label:has(>input:checked){background:var(--highlight);color:#ffdc94}
 @media(max-width:640px){.shell .page .trade-picker .tool-picker{max-height:min(202px,45dvh)}}
+
+/* Kitchen and loot share a hierarchy: facts, ingredients, actions. */
+.shell .page.kitchen-page{--mint:#9edac4;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-content:start}
+.shell .page.kitchen-page :is(.catalog-toolbar,.page-title,.eyebrow),.kitchen-page>p{margin:0}
+.kitchen-page .catalog-toolbar{padding:0;gap:12px}
+.kitchen-page .book-choice,.dish-facts,.meal-uses{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.shell .page .book-choice button{border-radius:24px;padding:8px 14px;min-height:40px;font-size:.92rem;color:#c5c5ce;background:#1a1b22;border:1px solid #3a3942}
+.shell .page .book-choice button[aria-pressed=true]{color:#ffe1a6;background:#382d20;border-color:#967346}
+.kitchen-page :is(.k-reference,.k-menu){display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.kitchen-page .dish-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:10px}
+.shell .page .dish-grid>a{display:flex;flex-direction:column;gap:6px;padding:14px 16px;background:#1c1d24;border:1px solid #33343f;border-radius:12px;text-decoration:none;overflow-wrap:anywhere;line-height:1.4;color:#f6e5c4}
+.dish-grid span{color:#c3c4cf;font-size:.9rem}
+.dish-grid small{color:var(--mint);margin-top:auto;font-size:.88rem;font-weight:600}
+.shell .page .dish-grid>a:is(:hover,:focus-visible){background:#262630;border-color:#b49867}
+.shell .page.kitchen-page h2{margin:6px 0 10px;font-size:1.18rem;color:#f3e5cd}
+.shell .page details.dish-detail{padding:14px 18px;border:1px solid #41404a;border-radius:14px;background:#1a1b22}
+.shell .page .dish-detail>summary{font-size:1.12rem;color:#ffdda0}
+.dish-body{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:8px;line-height:1.55}
+.shell .page .dish-body :is(p,h4,ul){margin:0}
+.shell .page .dish-body h4{font-size:1rem;color:#f1d299}
+.dish-facts strong,.shell .page .meal-uses a{font-size:.87rem;font-weight:600;color:#a6e2ca;background:#1b322f;padding:5px 9px;border-radius:7px;line-height:1.4;text-decoration:none}
+.shell .page .meal-uses a:is(:hover,:focus-visible){text-decoration:underline;background:#264842}
+.dish-body .dish-effect{border-left:3px solid #79b9a2;padding:10px 14px;background:#212d2e;color:#e3f2ed;border-radius:0 8px 8px 0}
+.shell .page .dish-effect strong,.meal-uses strong{color:#a6e2ca}
+.shell .page .dish-body>small{color:#bcbac6}
+.shell .page .loot-use{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:7px;min-width:0}
+.shell .page .loot-use>.recipe-names{display:flex;flex-wrap:wrap;max-height:none;overflow:visible;gap:5px 12px;align-items:center}
+.shell .page .loot-use>.recipe-names button{white-space:normal;overflow-wrap:anywhere;max-width:100%;height:auto;min-height:30px;line-height:1.45;padding:3px 0}
+.shell .page .loot-use>.recipe-names .use-count{color:#c4c6de;font-size:.86rem;text-decoration:none;border:1px solid #464759;border-radius:8px;padding:4px 10px}
+.shell .page .yield-guide{padding:12px;gap:6px 14px;background:#1a1b22;border:1px solid #33343e;border-radius:11px;margin:8px 0;grid-template-columns:minmax(6.7rem,auto) minmax(0,1fr)}
+.shell .page .yield-guide>strong{color:#acd9ef;font-size:.92rem;line-height:1.6}
+.shell .page .yield-guide>.loot-use{grid-column:1/-1;grid-row:auto}
+.shell .page .yield-guide>.loot-name button{padding:0;min-height:26px;line-height:1.45;text-align:left;overflow-wrap:anywhere}
+.shell .page .meal-uses{min-width:0;gap:6px;border-top:1px solid #ffffff15;padding-top:8px}
+.shell .page .meal-uses a{max-width:100%;overflow-wrap:anywhere;white-space:normal}
+@media(min-width:1200px){
+ .shell .page .yield-guide{grid-template-columns:minmax(7rem,1fr) minmax(0,2fr) minmax(0,4fr)}
+ .shell .page .yield-guide>.loot-use{grid-column:3}
+}
+@media(max-width:540px){
+ .shell .page .yield-guide{grid-template-columns:minmax(0,1fr);gap:4px}
+ .shell .page .book-choice button{font-size:.86rem;padding:7px 11px}
+ .shell .page .dish-detail.panel{padding:12px}
+ .shell .page .meal-uses a{padding:8px 10px}
+ .kitchen-page .dish-grid{gap:8px}
+}
+.shell .page .dish-effect strong{display:block;margin-bottom:3px}
+.shell .page article.dish-detail{padding:clamp(14px,2vw,24px);border:1px solid #41404a;border-radius:14px;background:#1a1b22;max-width:54rem}
+.shell .page .dish-body .text-link{font:inherit;color:#efd098;text-decoration:underline;text-underline-offset:.2em}
+.shell .page .dish-body ul{list-style:disc;padding-inline-start:20px}
+.shell .page .dish-body li{padding-block:3px}
+.shell .page .remains-key{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.remains-key strong{font-size:.9rem;color:#aadcf4;background:#1d2b37;padding:5px 10px;border-radius:7px}
+.remains-key span{flex-basis:100%;line-height:1.55;color:#d4d4de}
+.shell .page .dish-body>details,.shell .page .meal-rules{padding:7px 12px;border:1px solid #3c3942;border-radius:9px}
+.shell .page .dish-body>details[open]>*+*{margin-top:12px}
+.shell .kitchen-page .back-link{width:fit-content;justify-self:start}
+.shell .kitchen-page .material-reference{padding:14px 16px;margin-block:12px;border:1px solid #393a45;border-radius:12px;background:#1a1b22}
+.shell .kitchen-page .material-reference .dish-effect{color:#c6ebdd;border-left:3px solid #75b59d;padding:6px 12px;line-height:1.55;margin-block:10px}
+.shell .kitchen-page .material-reference small{display:block;color:#ffbf98;margin-top:8px}
+.shell .kitchen-page .recipe-reference-facts dt{color:#ecc888}
+.shell .kitchen-page .recipe-reference-facts dd{line-height:1.5}
+.shell .page .book-nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,152px),1fr));gap:8px;border:0}
+.shell .page .book-nav .book-switch{display:grid;align-content:center;justify-items:start;text-align:left;gap:3px;padding:10px 12px;border-radius:11px;line-height:1.35;min-width:0}
+.shell .page .book-nav .book-switch span{font-weight:650;font-size:.96rem}
+.shell .page .book-nav .book-switch small{color:#c1c1cf;font-size:.8rem;font-weight:400;line-height:1.35;white-space:normal}
+.shell .page .book-nav .book-switch[aria-pressed=true] small{color:#ebd5ae}
+.shell .page .recommend>summary{color:#c6c4cf;font-size:.89rem}
+.shell .page .harvest-guide .basic-guide{display:grid;gap:9px;line-height:1.55}
+.shell .page .harvest-guide .basic-guide p{margin:0}
+.shell .page .basic-guide p>strong,.shell .page .solo-check>strong{color:#a6e2ca}
+.shell .page .book-channel .steps>div{background:#1c1c24;border-left:3px solid #aa8959;border-radius:0 7px 7px 0;padding:9px 12px;line-height:1.5}
+.shell .page .book-channel .steps{gap:6px}
+.shell .page .book-channel .steps strong{color:#a6e2ca}
+.shell .page .harvest-guide :is(.threshold,.solo-check) button.reference-title-help{display:inline-flex;align-items:center;max-width:100%;white-space:normal;font:inherit;color:#f1ce95;background:none;border:none;text-decoration:underline dotted #ba9866;text-underline-offset:.2em;min-height:0;padding:0;vertical-align:baseline}
+.shell .page .threshold>span{display:grid;gap:5px;justify-items:start;padding:9px 12px;border-radius:10px;background:#1a2225;line-height:1.4;min-width:0}
+.shell .page .threshold>span strong{color:#a6e2ca}
+.shell .page .reference-loot .loot-use{line-height:1.55}
+@media(max-width:640px){
+ .shell .page .book-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .shell .page .book-nav .book-switch{padding:9px}
+ .shell .page .book-nav .book-switch:only-child,.shell .page .book-nav .book-switch:nth-child(3):last-child{grid-column:1/-1}
+ .shell .page .kitchen-page .dish-detail{padding:12px}
+ .shell .page .harvest-guide .threshold>*{flex:1 1 100%;width:100%}
+}
+.shell .page .harvest-guide .threshold{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));align-items:end;gap:12px}
+.shell .page .threshold .roll-field{min-width:0}
+.shell .page .harvest-guide .threshold button.reference-title-help svg,.shell .page .harvest-guide .solo-check button.reference-title-help svg{margin-left:5px;flex-shrink:0}
+/* The native picker stays focusable. Its selected value can span two lines. */
+.ingredient-choice{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;min-width:0}
+.shell .page .ingredient-choice select,.ingredient-choice>span{grid-area:1/1}
+.shell .page .ingredient-choice select{width:100%;height:100%;min-height:44px;margin:0;color:transparent}
+.shell .page .ingredient-choice select option{color:#efece8;background:#1a1b22}
+.ingredient-choice>span{position:relative;align-self:center;pointer-events:none;padding:10px 38px 10px 12px;color:#efece8;white-space:normal;overflow-wrap:anywhere;line-height:1.45;font-size:1rem;font-weight:400}
+@media(forced-colors:active){
+ .shell .page .ingredient-choice select{color:ButtonText}
+ .ingredient-choice>span{display:none}
+}
