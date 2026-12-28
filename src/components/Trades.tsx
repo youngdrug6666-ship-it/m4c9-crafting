@@ -33,11 +33,15 @@ export function TradePicker({state}:{state:ReturnType<typeof useTrades>}){
  const {prefs,change,warning}=state;
  const [q,search]=useState('');
  const {known,enabled}=prefs;
+ const normalize=(text:string)=>text.trim().toLowerCase().replaceAll('ё','е');
+ const visible=keys.filter(k=>normalize(tools[k]).includes(normalize(q)));
  return <details className="trade-picker"><summary>Мои владения · {known.length||'не указаны'} {enabled?'· M4C9':''}</summary>
  <p>Владение даёт бонус мастерства к подходящей проверке. Набор, знание рецепта и сырьё нужны отдельно. Компетентность удваивает бонус только при наличии соответствующего умения.</p>
- <input type="search" placeholder="Поиск инструмента" value={q} onChange={e=>search(e.target.value)}/>
- <div className="tool-picker">{keys.filter(k=>tools[k].toLowerCase().includes(q.toLowerCase())).map(k=><label key={k}><input type="checkbox" checked={known.includes(k)} onChange={()=>change({...prefs,known:known.includes(k)?known.filter(t=>t!==k):[...known,k]})}/>{tools[k]}</label>)}</div>
- <button className="quiet-button" onClick={()=>{change({known:[],enabled:false});search('')}}>Сбросить выбор</button>
+ <input type="search" aria-label="Поиск инструмента" placeholder="Поиск инструмента" value={q} onChange={e=>search(e.target.value)}/>
+ <div className="picker-count"><small role="status">Найдено {visible.length} из {keys.length} · выбрано {known.length}</small>
+ {q&&<button type="button" className="text-link" onClick={()=>search('')}>Очистить поиск</button>}</div>
+ <div className="tool-picker" role="group" aria-label="Владение инструментами">{!visible.length&&<p>Инструмент не найден. Попробуйте часть названия.</p>}{visible.map(k=><label key={k}><input type="checkbox" checked={known.includes(k)} onChange={()=>change({...prefs,known:known.includes(k)?known.filter(t=>t!==k):[...known,k]})}/>{tools[k]}</label>)}</div>
+ <button type="button" className="quiet-button" disabled={!known.length} onClick={()=>change({...prefs,known:[]})}>Сбросить владения</button>
  <label><input type="checkbox" checked={enabled} onChange={()=>change({...prefs,enabled:!enabled})}/> Домашние правила M4C9</label>
  {warning&&<small>Выбор действует до закрытия страницы. Хранилище недоступно.</small>}
  {enabled&&<><p>Тест баланса. Выберите одно преимущество для одной операции. Расчёт справочный, без изменения книжных списаний и числа проверок.</p>

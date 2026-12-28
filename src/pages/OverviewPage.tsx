@@ -1,3 +1,4 @@
+import {Anvil, Backpack, BookOpen, CookingPot, FlaskConical, Leaf, PawPrint, Sword} from 'lucide-react';
 import {searchReferenceEntries} from '../encyclopedia/referenceSearch';
 import {createCatalogSearch} from '../encyclopedia/search';
 import { groupEquivalentItems } from '../player/itemMatches';
@@ -85,13 +86,15 @@ export default function OverviewPage() {
       {!!rulesFound.length&&<div className="stack"><h2>Правила</h2>{rulesFound.map(rule=><Link className="ref-link" key={rule.id} to={rule.url}>{rule.name}</Link>)}</div>}
       {error && <p role="alert">{error}</p>}
     </section>
-    <nav className="encyclopedia-categories" aria-label="Разделы справочника">
-      <Link to="/trades"><strong>Ремесло и специализации</strong><span>Инструменты, владения и домашние правила</span></Link>
-      <Link to="/finder"><strong>Подбор крафта</strong><span>Что можно создать из моих запасов</span></Link>
-        <Link to="/monsters"><strong>Бестиарий</strong><span>Добыча с существ и условия разделки</span></Link>
-      <Link to="/items"><strong>Предметы и крафт</strong><span>Свойства и способы изготовления</span></Link>
-      <Link to="/materials"><strong>Материалы и эссенции</strong><span>Происхождение и применение</span></Link>
-      <Link to="/cooking"><strong>Кулинария</strong><span>Ингредиенты, блюда и эффекты</span></Link>
+    <nav className="encyclopedia-categories guide-hubs" aria-label="Разделы справочника">
+      <Link to="/monsters"><PawPrint/><strong>Бестиарий</strong><span>Добыча и условия разделки</span></Link>
+      <Link to="/foraging"><Leaf/><strong>Сбор в природе</strong><span>Травы, сырьё и охота по местности</span></Link>
+      <Link to="/materials"><FlaskConical/><strong>Материалы и эссенции</strong><span>Где добыть и как использовать</span></Link>
+      <Link to="/finder"><Backpack/><strong>Подбор крафта</strong><span>Что можно создать из моих запасов</span></Link>
+      <Link to="/items"><Sword/><strong>Предметы и крафт</strong><span>Свойства и способы изготовления</span></Link>
+      <Link to="/recipes"><BookOpen/><strong>Рецепты</strong><span>Состав, время и проверки</span></Link>
+      <Link to="/trades"><Anvil/><strong>Ремесло и специализации</strong><span>Инструменты, владения и домашние правила</span></Link>
+      <Link to="/cooking"><CookingPot/><strong>Кулинария</strong><span>Ингредиенты, блюда и эффекты</span></Link>
     </nav>
     <section className="encyclopedia-systems" aria-label="Как устроена добыча">
       <article><h2>Хамунд</h2><p>У каждого существа свой список компонентов с условиями разделки. Найдите существо, чтобы увидеть его добычу и применение.</p></article>

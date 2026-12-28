@@ -1,3 +1,4 @@
+import CopyLoot from './CopyLoot';
 import {helianaHarvestSuppliesGp} from '../rulesets/helianaHarvesting';
 import {useRef} from 'react';
 import CheckRoll from './CheckRoll';
@@ -138,7 +139,7 @@ function Calculator({selectPart,donor,records,type,size,challenge,rows}:Props&{r
  {result&&<div className="stack">
  {consequences&&<p className="reference-hold">{playerText(consequences)}</p>}
  {loot&&<><SendLoot operation={result.operation} source="heliana-en-v2"/><div style={{whiteSpace:'pre-line'}}>{loot}</div>
- <button className="quiet-button" onClick={()=>navigator.clipboard.writeText(loot).then(()=>setNotice('Скопировано'),()=>setNotice('Выделите список и скопируйте вручную.'))}>Скопировать добычу</button></>}
+ <CopyLoot key={loot} text={loot} label="Скопировать добычу"/></>}
  {selected&&<button className="action-button" disabled={saving||already} onClick={async()=>{
   const ok=await commit(state=>confirmHelianaTypeHarvest(state,selected.id,body,result.attempt,rows,result.timestamp));
   if(ok)setNotice('Результат учтён');

@@ -26,7 +26,7 @@ export default function ForagingPage(){
  <label className="roll-field">Результат к100 · необязательно<input type="number" min="1" max="100" placeholder="Показать всё" value={roll} onChange={e=>change({biome,kind,roll:e.target.value},{replace:true})}/></label></div>
  <p>{finds.length} разных ресурсов в этой местности. Одна находка может встречаться в нескольких категориях.</p>
  <div className="action-row">{kinds.map(k=><button className="book-switch" type="button" key={k} aria-pressed={kind===k} onClick={()=>change({biome,kind:k})}>
- {k==='reagents'?'Травы и реагенты':k==='materials'?'Сырьё':'Еда и охота'} · {finds.filter(f=>f.ways.some(w=>w.kind===k)).length}</button>)}</div>
+ {k==='reagents'?'Травы и реагенты':k==='materials'?'Сырьё':'Еда и охота'}&nbsp;·&nbsp;{finds.filter(f=>f.ways.some(w=>w.kind===k)).length}</button>)}</div>
  <section className="panel stack"><h2>{expeditionKinds[kind]} · {biome}</h2>
  <p>{expeditionChecks[kind]}</p>
  <div className="action-row"><button className="action-button" onClick={()=>change({biome,kind,roll:String(1+Math.floor(Math.random()*100))},{replace:true})}>Бросить к100</button>

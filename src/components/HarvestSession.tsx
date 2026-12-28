@@ -1,3 +1,4 @@
+import CopyLoot from './CopyLoot';
 import {lootRow} from '../player/lootText';
 import type {PlayerRecord} from '../player/catalog';
 import {playerSourceName} from '../player/catalog';
@@ -29,9 +30,9 @@ export function HarvestSession({entry,records,children}:{entry:PlayerRecord;reco
  const [error,setError]=useState('');
  const selected=outer.selected??guest.campaigns[0];
  const [bodies,setBodies]=useState(()=>[selected.history.find(h=>h.harvestBody?.donor===donor)?.harvestBody?.body??crypto.randomUUID()]);
- const [active,select]=useState(0),[amount,setAmount]=useState('1'),[message,notify]=useState('');
+ const [active,select]=useState(0),[amount,setAmount]=useState('1');
  const body=bodies[active];
- const choose=(n:number)=>{select(n);allow(false);notify('');setError('');outer.dismissError()};
+ const choose=(n:number)=>{select(n);allow(false);setError('');outer.dismissError()};
  const [override,allow]=useState(false);
  const results=selected.history.filter(h=>h.harvestBody?.body===body);
  if(outer.loading)return <p>Загрузка запасов…</p>;
@@ -66,12 +67,9 @@ export function HarvestSession({entry,records,children}:{entry:PlayerRecord;reco
   return <div key={h.id} className="stack">
    <strong>{origin} · {h.summary}</strong>
    {rows.map((c,i)=><div key={i}>{c.text}{c.info&&<small> · {c.info}</small>}{c.summary&&<details><summary>Свойства</summary>{c.summary}</details>}</div>)}
-   {copied&&<div className="action-row"><button type="button" className="quiet-button" onClick={async()=>{
-    try{await navigator.clipboard.writeText(copied);notify('Добыча скопирована')}catch{notify(copied)}
-   }}>Скопировать игроку</button><SendLoot operation={h} source={source}/></div>}
+   {copied&&<div className="action-row"><CopyLoot text={copied} label="Скопировать игроку"/><SendLoot operation={h} source={source}/></div>}
   </div>;
  })}
- {message&&<p role="status" style={{whiteSpace:'pre-line'}}>{message}</p>}
  {!!results.length&&<label><input type="checkbox" checked={override} onChange={e=>allow(e.target.checked)}/> Мастер разрешает дополнительную систему для этого тела</label>}
  {bodies.length>1&&<button type="button" className="quiet-button" disabled={outer.saving} onClick={()=>{if(active+1===bodies.length){setBodies([...bodies,crypto.randomUUID()]);setAmount(String(bodies.length+1))}choose(active+1)}}>{active+1===bodies.length?'Добавить тело':'Следующее тело'}</button>}
  {context.error&&<p role="alert">{context.error}</p>}

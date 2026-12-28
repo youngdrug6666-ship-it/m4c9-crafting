@@ -51,7 +51,7 @@ import { basicMaterials, kibblesMeatGrades } from '../rulesets/kibblesBasic';
 import {remainsBandLabels} from '../rulesets/kibblesRemains';
 import HelianaAlternativeRecipes, { LinkToHelianaRecipe } from '../components/HelianaAlternativeRecipes';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams, useNavigationType, useLocation } from 'react-router-dom';
 import { loadUnifiedCatalog, playerSourceName, type PlayerRecord } from '../player/catalog';
 import type { Section } from '../data/catalog';
 import { dndsu2014Item, linkedRecipeItemInfo } from '../data/dndsu2014';
@@ -125,27 +125,44 @@ function RecipeAlternatives({recipes,records,showItem=false,preferredSource,pref
     </details>;
   })}</div></>;
 }
+// Keep a bounded, tab-local return point for browser Back through related records.
+const emptyList={recipeState:'',query:'',source:'',kind:'',rarity:'',challenge:'',page:1,harvestSystem:'',essenceTier:'',size:'',material:'',stockOnly:false,extended:false,scroll:0,card:'',filtersOpen:false};
+const returnPoints=new Map<string,typeof emptyList>();
 export default function PlayerCatalogPage({section}:{section:Section}) {
   const {selected:campaign} = useWorkspace();
   const [records,setRecords]=useState<PlayerRecord[]>([]);const [errors,setErrors]=useState<string[]>([]);const [busy,setBusy]=useState(true);
-  const [recipeState,setRecipeState]=useState('');const [query,setQuery]=useState('');const [source,setSource]=useState('');const [kind,setKind]=useState('');const [rarity,setRarity]=useState('');const [challenge,setChallenge]=useState('');const [page,setPage]=useState(1);
-  const [harvestSystem,setHarvestSystem]=useState('');
-  const [essenceTier,setEssenceTier]=useState('');
-  const [size,setSize]=useState('');
-  const [material,setMaterial]=useState('');
-  const [stockOnly,setStockOnly]=useState(false);
+  const location=useLocation();
+  const navigation=useNavigationType();
+  const [initial]=useState(()=>navigation==='POP'?returnPoints.get(location.state?.catalogReturnKey??location.key)??emptyList:emptyList);
+  const filters=useRef<HTMLDetailsElement>(null);
+  const filtersOpen=useRef(initial.filtersOpen);
+  const resultGrid=useRef<HTMLDivElement>(null);
+  const paging=useRef(false);
+  const [recipeState,setRecipeState]=useState(initial.recipeState);
+  const [query,setQuery]=useState(initial.query);
+  const [source,setSource]=useState(initial.source);
+  const [kind,setKind]=useState(initial.kind);
+  const [rarity,setRarity]=useState(initial.rarity);
+  const [challenge,setChallenge]=useState(initial.challenge);
+  const [page,setPage]=useState(initial.page);
+  const [harvestSystem,setHarvestSystem]=useState(initial.harvestSystem);
+  const [essenceTier,setEssenceTier]=useState(initial.essenceTier);
+  const [size,setSize]=useState(initial.size);
+  const [material,setMaterial]=useState(initial.material);
+  const [stockOnly,setStockOnly]=useState(initial.stockOnly);
   const [params,setParams]=useSearchParams();const selected=params.get('entry');
   const quickPanel=useRef<HTMLDetailsElement>(null);
   const selectPart=useRef<((id:string)=>void)|null>(null);
   const detailRoot=useRef<HTMLDivElement>(null);
-  const listScroll = useRef(0);
-  const activatedCard = useRef('');
+  const listScroll = useRef(initial.scroll);
+  const activatedCard = useRef(initial.card);
   const heading = useRef<HTMLHeadingElement>(null);
   const variantNavigation=useRef(false);
   useLayoutEffect(() => {
     if (selected&&!variantNavigation.current) heading.current?.focus({preventScroll:true});
   }, [selected, busy]);
   useLayoutEffect(() => {
+    if(busy)return;
     if(variantNavigation.current){
       variantNavigation.current=false;
       document.querySelector<HTMLSelectElement>('.reference-recipe-family select')?.focus({preventScroll:true});
@@ -157,7 +174,7 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
         .find(link => link.hash === activatedCard.current);
       match?.focus({preventScroll:true});
     }
-  }, [selected]);
+  }, [selected,busy]);
 
   useEffect(()=>{let active=true;setBusy(true);loadUnifiedCatalog().then(data=>{if(active){setRecords(data.records);setErrors(data.errors);setBusy(false);}}).catch(()=>{if(active){setErrors(['Не удалось загрузить библиотеку.']);setBusy(false);}});return()=>{active=false;};},[section]);
   const all=useMemo(()=>records.filter(r=>r.section===section),[records,section]);
@@ -173,7 +190,7 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
   },[records,material]);
   const recipeIds = useMemo(() => new Set(records.filter(row => row.section === 'recipes').map(row => row.id)), [records]);
   const search = useMemo(()=>createCatalogSearch(records),[records]);
-  const [extended,expandSearch]=useState(false);
+  const [extended,expandSearch]=useState(initial.extended);
   const searchMatches = useMemo(()=>new Map(search(query,{related:extended,descriptions:extended}).map((row,i)=>[catalogSearchKey(row.record),i])),[search,query,extended]);
   const matched = useMemo(() => {
     return all.filter(row => {
@@ -210,7 +227,28 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
     }
     return [...unique.values()];
   }, [section, matched, representativeById, groups, source, kind, rarity,query]);
-  useEffect(()=>setPage(1),[extended,query,source,kind,rarity,challenge,section,recipeState,size,material,harvestSystem,essenceTier,stockOnly,campaign?.id]);
+  const filterKey=JSON.stringify([extended,query,source,kind,rarity,challenge,section,recipeState,size,material,harvestSystem,essenceTier,stockOnly,campaign?.id]);
+  const previousFilters=useRef(filterKey);
+  useLayoutEffect(()=>{
+    if(previousFilters.current!==filterKey){previousFilters.current=filterKey;setPage(1);}
+    else if(!busy&&page>Math.max(1,Math.ceil(filtered.length/36)))setPage(Math.max(1,Math.ceil(filtered.length/36)));
+  },[filterKey,busy,filtered.length,page]);
+  useLayoutEffect(()=>{
+    if(!paging.current)return;
+    paging.current=false;
+    const first=resultGrid.current?.querySelector<HTMLAnchorElement>('.catalog-card');
+    first?.focus({preventScroll:true});
+    first?.scrollIntoView({block:'start'});
+  },[page]);
+  function rememberList(card:string){
+    listScroll.current=window.scrollY;
+    activatedCard.current=card;
+    filtersOpen.current=!!filters.current?.open;
+    const snapshot={recipeState,query,source,kind,rarity,challenge,page,harvestSystem,essenceTier,size,material,stockOnly,extended,scroll:listScroll.current,card,filtersOpen:filtersOpen.current};
+    if(returnPoints.size>=40)returnPoints.delete(returnPoints.keys().next().value!);
+    returnPoints.set(location.key,snapshot);
+
+  }
   const entry=all.find(r=>r.id===selected||!!selected&&r.tracker?.aliasId===selected);const official=entry&&(dndsu2014Item(entry.id)??linkedRecipeItemInfo(entry.id));const options=(field:'source'|'kind'|'rarity'|'challenge'|'size')=>[...new Set(all.map(r=>filterValue(r,field)).filter((s):s is string=>!!s))].sort((a,b)=>a.localeCompare(b,'ru'));
   const loot = section === 'monsters' && entry
     ? records.filter(row => row.section === 'materials' && row.related?.includes(entry.id))
@@ -544,7 +582,7 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
     {section==='monsters'?<label className="roll-field">Показатель опасности<select value={challenge} onChange={e=>setChallenge(e.target.value)}><option value="">Любой</option><option value="variable">Зависит от разновидности</option><option value="unknown">Не указан</option>{options('challenge').map(v=><option key={v} value={v}>{v}</option>)}</select></label>:<label className="roll-field">Редкость<select value={rarity} onChange={e=>setRarity(e.target.value)}><option value="">Любая</option>{[...new Set(all.flatMap(row => rarityValues(row.rarity)))].sort((a,b)=>a.localeCompare(b,'ru')).map(v=><option key={v} value={v}>{v}</option>)}</select></label>}</div>
     <label className="checkbox-label"><input type="checkbox" checked={extended} onChange={e=>expandSearch(e.target.checked)}/> Искать также по применению и связям</label>
     {section==='materials' && <label className="checkbox-label"><input type="checkbox" checked={!!campaign && stockOnly} disabled={!campaign} onChange={event=>setStockOnly(event.target.checked)}/> Есть в общем запасе активной кампании</label>}
-    {section==='monsters'&&<details className="panel">
+    {section==='monsters'&&<details className="panel" ref={filters} open={filtersOpen.current} onToggle={e=>{filtersOpen.current=e.currentTarget.open}}>
       <summary>Поиск по размеру и добыче</summary>
       <label className="roll-field">Правила добычи<select value={harvestSystem} onChange={event=>setHarvestSystem(event.target.value)}>
         <option value="">Любые</option><option value="hamund">Хамунд</option><option value="heliana">Хелиана</option><option value="kibbles">Кибблз</option>
@@ -559,8 +597,8 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
       </select></label>
       <label className="roll-field">Название добываемого материала<input value={material} onChange={event=>setMaterial(event.target.value)} placeholder="Например, оковы мирмидона"/></label>
     </details>}
-    {section==='items'&&<label className="roll-field">Способ изготовления<select value={recipeState} onChange={event=>setRecipeState(event.target.value)}><option value="">Все предметы</option><option value="yes">Есть рецепт</option><option value="no">Рецепт не указан</option></select></label>}<p role="status">{busy?'Загрузка библиотеки…':`Найдено: ${filtered.length}`}</p><div className="catalog-grid">{[...filtered].sort((a,b)=>Number(a.id.startsWith('demo-'))-Number(b.id.startsWith('demo-'))||a.name.localeCompare(b.name,'ru')).slice((page-1)*36,page*36).map(r=><div key={r.id} className="catalog-preview"><Link className="catalog-card" onClick={event=>{listScroll.current=window.scrollY; activatedCard.current=event.currentTarget.hash;}} to={`/${section}?entry=${encodeURIComponent(r.id)}`}><p className="eyebrow gold">{playerSourceName(r.source)}</p><h2>{r.displayName??r.name}</h2>{r.rarity&&<span className="rarity">{rarityLabel(r.rarity)}</span>}{r.challenge&&<span>ПО {r.challenge}</span>}{r.blocked&&<p className="missing">Изготовление недоступно · требуется уточнение правил</p>}<span className="text-link">Открыть →</span></Link><ReferenceTooltip card label={r.name}>{()=>catalogPreview(r,records,sizeLabel)}</ReferenceTooltip></div>)}</div>
-    {filtered.length>36&&<div className="action-row"><button disabled={page===1} onClick={()=>setPage(p=>p-1)}>Назад</button><span>{page} / {Math.ceil(filtered.length/36)}</span><button disabled={page*36>=filtered.length} onClick={()=>setPage(p=>p+1)}>Далее</button></div>}
+    {section==='items'&&<label className="roll-field">Способ изготовления<select value={recipeState} onChange={event=>setRecipeState(event.target.value)}><option value="">Все предметы</option><option value="yes">Есть рецепт</option><option value="no">Рецепт не указан</option></select></label>}<p role="status">{busy?'Загрузка библиотеки…':`Найдено: ${filtered.length}`}</p><div className="catalog-grid" ref={resultGrid}>{[...filtered].sort((a,b)=>Number(a.id.startsWith('demo-'))-Number(b.id.startsWith('demo-'))||a.name.localeCompare(b.name,'ru')).slice((page-1)*36,page*36).map(r=><div key={r.id} className="catalog-preview"><Link className="catalog-card" state={{catalogReturnKey:location.key}} onClick={event=>{rememberList(event.currentTarget.hash)}} to={`/${section}?entry=${encodeURIComponent(r.id)}`}><p className="eyebrow gold">{playerSourceName(r.source)}</p><h2>{r.displayName??r.name}</h2>{r.rarity&&<span className="rarity">{rarityLabel(r.rarity)}</span>}{r.challenge&&<span>ПО {r.challenge}</span>}{r.blocked&&<p className="missing">Изготовление недоступно · требуется уточнение правил</p>}<span className="text-link">Открыть →</span></Link><ReferenceTooltip card label={r.name}>{()=>catalogPreview(r,records,sizeLabel)}</ReferenceTooltip></div>)}</div>
+    {filtered.length>36&&<div className="action-row"><button disabled={page===1} className="quiet-button" onClick={()=>{paging.current=true;setPage(p=>p-1)}}>Назад</button><span>{page} / {Math.ceil(filtered.length/36)}</span><button disabled={page*36>=filtered.length} className="quiet-button" onClick={()=>{paging.current=true;setPage(p=>p+1)}}>Далее</button></div>}
     {!busy&&!filtered.length&&<p>Записей нет. Измените фильтры или подключите книгу в личной библиотеке.</p>}
   </div>;
 }
