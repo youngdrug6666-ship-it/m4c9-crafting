@@ -1,3 +1,4 @@
+import {HarvestDie} from './CheckRoll';
 import {availableV3HarvestRows as loadV3HarvestRows,availableV3Recipes as loadV3Recipes,availableV3Quests as loadV3Quests} from '../publicData/library';
 import { privateTable } from "../privateRuntime/tables";
 import V3AdvantageRoll from './V3AdvantageRoll';
@@ -371,6 +372,8 @@ function V3Attempt({campaignId,monster,rows,saving,commit,paperStock,vialStock,k
    {darkDeconstruction&&<p>{privateTable<string>("src/components/BookHarvestV3.tsx#text@e7cba4404b871aa5")}</p>}
    {(butcher||darkDeconstruction||appraisalAdvantage)&&<V3AdvantageRoll key={String(butcher)+String(darkDeconstruction)+String(appraisalAdvantage)} disabled={saved}
     onTotal={value=>setTotal(String(value))} />}
+   {!saved&&!butcher&&!darkDeconstruction&&!appraisalAdvantage&&!guidedHands&&<HarvestDie monster={monster} book="hamund-v3-ru"
+    dcs={selected.filter(r=>r.container!=='spirit-paper').map(r=>v3HarvestDifficulty(r,feyCatcherWeaponKill,skinWalker&&skinRows.includes(r.id),!!harvestGiftsSize,corpseCondition))} apply={n=>setTotal(String(n))}/>}
    <label className="roll-field">Итог разделки<input type="number" value={total} disabled={saved} onChange={e=>setTotal(e.target.value)}/></label>
    {corpseId.trim()&&failedOrdinary.length>0&&<details>
     <summary>Падальщик 3-го уровня: немедленный повтор · PDF143</summary>

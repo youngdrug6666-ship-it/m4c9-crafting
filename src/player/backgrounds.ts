@@ -25,3 +25,20 @@ export function backgroundsFor(tool:Tool){
  return backgrounds.filter(b=>backgroundTools(b,tool).includes(tool)).map(b=>b.name).join(', ')+
   (artisanTools.includes(tool)?' · одно ремесло на выбор':tool==='game'?' · один набор':tool==='music'?' · один инструмент':'');
 }
+
+// PHB 2014, chapter 4. The choices supplement the character, they never erase custom skills.
+export const training:Record<string,[string,string,string]>={
+ 'Артист':['Акробатика','Выступление','757-entertainer'],
+ 'Беспризорник':['Ловкость рук','Скрытность','758-urchin'],
+ 'Благородный':['История','Убеждение','759-noble'],
+ 'Гильдейский ремесленник':['Проницательность','Убеждение','760-guild-artisan'],
+ 'Моряк':['Атлетика','Восприятие','761-sailor'],
+ 'Мудрец':['История','Магия','762-sage'],
+ 'Народный герой':['Выживание','Уход за животными','763-folk-hero'],
+ 'Отшельник':['Медицина','Религия','764-hermit'],
+ 'Преступник':['Обман','Скрытность','765-criminal'],
+ 'Прислужник':['Проницательность','Религия','766-acolyte'],
+ 'Солдат':['Атлетика','Запугивание','767-soldier'],
+ 'Чужеземец':['Атлетика','Выживание','768-outlander'],
+ 'Шарлатан':['Ловкость рук','Обман','769-charlatan']
+};

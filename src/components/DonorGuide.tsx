@@ -7,7 +7,7 @@ import {creatureHarvestOptions,sizeLabels} from '../player/creatureHarvestOption
 import {helianaCreatureTypeLabel} from '../data/helianaLabels';
 import {anatomyEvidence} from '../encyclopedia/anatomy';
 import {anatomyStatus,profiles} from '../encyclopedia/anatomyStatus';
-import {searchTextMatches} from '../encyclopedia/search';
+import {compareChallenge,searchTextMatches} from '../encyclopedia/search';
 import {HelianaGuide} from './FieldGuide';
 import ReferenceTooltip from './ReferenceTooltip';
 
@@ -33,7 +33,7 @@ export default function DonorGuide({entry,candidates,records,tier,initial}:{entr
  const options=matching.slice(start,start+24);
  const active=matching.find(x=>x.row.id===chosen)??(matching.length===1?matching[0]:undefined);
  function menu(k:Field,label:string,format=(v:string)=>v){
-  const values=[...new Set(all.map(r=>r[k]).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'ru',{numeric:true}));
+  const values=[...new Set(all.map(r=>r[k]).filter(Boolean))].sort((a,b)=>k==='cr'?compareChallenge(String(a),String(b)):String(a).localeCompare(String(b),'ru',{numeric:true}));
   if(values.length<2)return null;
   return <label className="roll-field">{label}<select value={filters[k]??''} onChange={e=>{set({...filters,[k]:e.target.value});select('');move(0)}}><option value="">Все</option>{values.map(v=>v&&<option key={v} value={v}>{format(v)}</option>)}</select></label>
  }
@@ -49,6 +49,7 @@ export default function DonorGuide({entry,candidates,records,tier,initial}:{entr
  }
  return <section className="panel donor-guide"><h2>Как добыть · Хелиана</h2>
  <p>{tier?'Одна эссенция на существо. Подходящий ПО не гарантирует, что тело сохранилось.':'Проверьте наличие и количество пригодных частей. Подтверждение анатомии по Хамунду не разрешает замену сырья.'} Навык зависит от типа, время — от размера.</p>
+ {tier&&<div className="rule-note"><strong>Можно извлекать только эссенцию.</strong> Поставьте её первой, чтобы к её СЛ не прибавлялись предыдущие части. Сложите оценку и извлечение. При недоборе до порога эссенция не получена. Выберите донора для точного навыка и времени.</div>}
  <div className="donor-fields"><label className="roll-field">Поиск донора<input type="search" value={query} placeholder="Имя на русском или английском" onChange={e=>{search(e.target.value);select('');move(0)}}/></label>
  {menu('type','Тип',helianaCreatureTypeLabel)}
  <label className="roll-field">Существо · {matching.length}<select value={active?.row.id??''} onChange={e=>select(e.target.value)}>

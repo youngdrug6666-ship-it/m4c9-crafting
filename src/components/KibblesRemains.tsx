@@ -64,7 +64,13 @@ export default function KibblesRemains({preset,records}:{records?:PlayerRecord[]
       </select></label>
       </>}
       {mode === 'exotic' && <label className="roll-field">Итог проверки · СЛ {exotic.dc}<input type="number" value={check} onChange={e => setCheck(e.target.value)}/></label>}
-      {mode==='exotic'&&<CheckRoll onRoll={setCheck}/>}
+      {mode==='exotic'&&<CheckRoll dc={exotic.dc} ability={exoticType==='Аберрация'||exoticType==='Дракон / Великан / Монстр'&&(!preset||params.get('donorType')==='giant')?undefined:exoticType==='Дракон / Великан / Монстр'?'Мудрость':'Интеллект'} skill={exoticType==='Дракон / Великан / Монстр'?'Медицина':exoticType==='Растение'?'Природа':'Магия'} onRoll={setCheck} onSequence={score=>{
+        setCheck(score);
+        const r=+score>=exotic.dc?1+Math.floor(Math.random()*100):0;
+        setRoll(r?String(r):'');
+        const sides=r?kibblesExotic(exoticType,band,+score,r).drop?.die:undefined;
+        setAmount(sides?String(1+Math.floor(Math.random()*sides)):'');
+      }}/>}
       {!((mode === 'exotic') && failed) && <><label className="roll-field">Результат к100<input type="number" min="1" max="100" step="1" value={roll} onChange={e => setRoll(e.target.value)}/></label>
       <button className="quiet-button" onClick={() => setRoll(String(1+Math.floor(Math.random()*100)))}>Бросить к100</button></>}
       {die && <label className="roll-field">{loot?.name} · количество (1к{die})<input type="number" min="1" max={die} value={amount} onChange={e => setAmount(e.target.value)}/><button className="quiet-button" onClick={() => setAmount(String(1+Math.floor(Math.random()*die)))}>Бросить к{die}</button></label>}

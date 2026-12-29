@@ -39,7 +39,9 @@ export function createCatalogSearch(records:readonly PlayerRecord[]) {
   const names=prepareSearchText([record.displayName,record.name,record.aliases,record.searchAliases,description?.russianName,
    description?.englishName,...(description?.alternativeNames??[]),...variants].filter(Boolean).join(' '));
   const uses=material?prepareSearchText([material.summary,...material.independentUses].join(' ')):undefined;
-  return {record,key:catalogSearchKey(record),title:prepareSearchText(record.name),names,uses};
+  const aliases=[record.aliases,record.searchAliases,description?.englishName,description?.russianName,...(description?.alternativeNames??[]),].flatMap(a=>a?a.split(/[;|]/).map(normalizeSearch):[]);
+  const spells=prepareSearchText(description?.spells?.map(x=>x.name).join(' ')??'');
+  return {record,idName:normalizeSearch(record.id),key:catalogSearchKey(record),title:prepareSearchText(record.name),display:normalizeSearch(record.displayName??''),aliases,spells,names,uses};
  });
  const byId=new Map<string,string[]>();
  for(const {record,key} of entries)byId.set(record.id,[...(byId.get(record.id)??[]),key]);
@@ -53,14 +55,14 @@ export function createCatalogSearch(records:readonly PlayerRecord[]) {
   const depths=new Map<string,number>();
   const prepared=prepareSearchText(query);
   const ranks=new Map<string,number>();
-  for(const {record,key,title,names,uses} of entries){
+  for(const {record,idName,key,title,display,aliases,spells,names,uses} of entries){
    const q=prepared.normalized;
-   const exactAlias=!!q&&(normalizeSearch(record.id)===q||[record.aliases,record.searchAliases].some(value=>value?.split(/[;|]/).some(v=>normalizeSearch(v)===q)));
+   const exactAlias=!!q&&aliases.includes(q);
    const exactForms=title.tokens.length===prepared.tokens.length&&title.tokens.every((w,i)=>w.stem===prepared.tokens[i].stem);
-   const rank=record.name===query.trim()?0:title.normalized===q?1:title.normalized.startsWith(q)?2:
-    title.normalized.includes(q)?3:exactForms?3.5:normalizeSearch(record.id)===q?4.25:exactAlias?4.5:prepared.tokens.every(t=>title.tokens.some(w=>w.word.startsWith(t.word)||t.stem.length>=4&&w.stem===t.stem))?4:
+   const rank=record.name===query.trim()?0:title.normalized===q||display===q?1:exactAlias&&idName===q?1.25:exactAlias?1.5:title.normalized.startsWith(q)||display.startsWith(q)?2:
+    title.normalized.includes(q)?3:exactForms?3.5:idName===q?1.75:prepared.tokens.every(t=>title.tokens.some(w=>w.word.startsWith(t.word)||t.stem.length>=4&&w.stem===t.stem))?4:
     prepared.tokens.every(t=>names.tokens.some(w=>w.word.startsWith(t.word)||t.stem.length>=4&&w.stem===t.stem))?5:
-    matchesSearch(names,prepared)?6:descriptions&&uses&&matchesSearch(uses,prepared)?9:undefined;
+    matchesSearch(names,prepared)?6:spells.normalized&&matchesSearch(spells,prepared)?7:descriptions&&uses&&matchesSearch(uses,prepared)?9:undefined;
    if(rank!==undefined)ranks.set(key,rank);
   }
   let frontier=[...ranks.keys()];
@@ -71,6 +73,16 @@ export function createCatalogSearch(records:readonly PlayerRecord[]) {
    frontier=next;
   }
   return entries.filter(row=>depths.has(row.key)).map(row=>({record:row.record,distance:depths.get(row.key)!,rank:ranks.get(row.key)??8}))
-   .sort((a,b)=>a.rank-b.rank||a.distance-b.distance||a.record.name.localeCompare(b.record.name,'ru'));
+   .sort((a,b)=>a.rank-b.rank||a.distance-b.distance||(a.rank===1.5?a.record.name.length-b.record.name.length:0)||a.record.name.localeCompare(b.record.name,'ru'));
  };
+}
+
+export function compareChallenge(a:string,b:string){
+ const value=(s:string)=>{
+  const raw=s.trim().replace(',','.');
+  const fraction=/^(\d+)\s*\/\s*(\d+)$/.exec(raw);
+  if(fraction&&+fraction[2]>0)return +fraction[1]/+fraction[2];
+  return /^\d+(?:\.\d+)?$/.test(raw)?Number(raw):Infinity;
+ };
+ return value(a)-value(b)||a.localeCompare(b,'ru',{numeric:true});
 }

@@ -1,3 +1,6 @@
+import {hDishRecord} from '../player/culinaryRecords';
+import {RecipeMark} from '../components/Artisan';
+import {RestMeal} from '../components/ToolUse';
 import {kMeals} from '../player/kibblesMeals';
 import {KKitchen} from '../components/KibblesMeals';
 import RuleHint from '../components/RuleHint';
@@ -27,7 +30,7 @@ export function mealPreset(dish:typeof helianaDishes[number]|undefined,from:URLS
 }
 
 // Only remember view state for this tab, never store inventory here.
-type View={query:string;category:string;scroll:number;tier:number;choices:Record<number,string>};
+type View={expanded:string;query:string;category:string;scroll:number;tier:number;choices:Record<number,string>};
 const visits=new Map<string,View>();
 export default function CookingReferencePage(){
  const location=useLocation(),navigate=useNavigate(),nav=useNavigationType();
@@ -36,6 +39,7 @@ export default function CookingReferencePage(){
  const [params,change]=useSearchParams(),key=params.get('dish');
  const book=params.has('kmeal')?'k':params.get('book')==='h'?'h':params.get('book')==='k'?'k':'all';
  const dish=helianaDishes.find(row=>helianaDishKey(row)===key);
+ const [expanded,expand]=useState('');
  const [query,setQuery]=useState(''),[category,setCategory]=useState('');
  const [tier,setTier]=useState(params.has('essence')?-1:0),[choices,setChoices]=useState<Record<number,string>>({});
  const [materials,setMaterials]=useState<ReturnType<typeof parseHelianaTypeHarvest>>([]),[records,setRecords]=useState<PlayerRecord[]>([]),[error,setError]=useState('');
@@ -57,6 +61,7 @@ export default function CookingReferencePage(){
   setChoices(saved?.choices??preset.parts);setTier(saved?.tier??preset.tier)
  },[preset,saved]);
  useLayoutEffect(()=>{
+  expand(saved?.expanded??'');
   if(saved){setQuery(saved.query);setCategory(saved.category)}else if(nav==='POP'){setQuery('');setCategory('')}
   window.scrollTo(0,0);
  },[location.key,saved]);
@@ -66,14 +71,36 @@ export default function CookingReferencePage(){
     return ()=>cancelAnimationFrame(frame);
    }
  },[loading,saved]);
- const current=useRef({query,category,tier,choices});
- useLayoutEffect(()=>{current.current={query,category,tier,choices}},[query,category,tier,choices]);
- useLayoutEffect(()=>()=>{
-   visits.set(location.key,{...current.current,scroll:window.scrollY});
-   if(visits.size>40)visits.delete(visits.keys().next().value!);
- },[location.key]);
+ const current=useRef({expanded,query,category,tier,choices});
+ useLayoutEffect(()=>{current.current={expanded,query,category,tier,choices}},[expanded,query,category,tier,choices]);
+ // Measure before a shorter detail view can clamp the old list's scroll position.
+ useLayoutEffect(()=>{
+   let scroll=saved?.scroll??0;
+   const remember=()=>{scroll=window.scrollY};
+   window.addEventListener('scroll',remember,{passive:true});
+   window.addEventListener('click',remember,true);
+   return ()=>{
+    window.removeEventListener('scroll',remember);
+    window.removeEventListener('click',remember,true);
+    visits.set(location.key,{...current.current,scroll});
+    if(visits.size>40)visits.delete(visits.keys().next().value!);
+   };
+ },[location.key,saved]);
+ const effects=useMemo(()=>{
+  const bySlot=new Map<string,string>();
+  for(const mat of materials){
+   const slot=helianaEdibleKind(mat);
+   if(!slot)continue;
+   const key=slot+'/'+mat.creatureType;
+   if(!bySlot.has(key))bySlot.set(key,helianaCookingTiers.map((_,t)=>referenceEffectText(helianaFoodEffect(slot,mat.creatureType,t)?.description??'')).join(' '));
+  }
+  return new Map(helianaDishes.map(d=>[d,[...new Set(d.slots.flatMap((s,i)=>d.boss&&i===0?helianaCookingTiers.map(t=>referenceEffectText(helianaBossMealEffect(d,t)??'')):[...bySlot].filter(([key])=>key.startsWith(s+'/')).map(x=>x[1])))].join(' ')]));
+ },[materials]);
  const matching=useMemo(()=>helianaDishes.filter(row=>(!category||(category==='hunt')===!!row.boss)&&
-  searchTextMatches([row.name,dishLabels[row.name],...row.slots.map(slot=>ingredientLabels[slot])].join(' '),query)),[query,category]);
+  searchTextMatches([row.name,dishLabels[row.name],...row.slots.map(slot=>ingredientLabels[slot])].join(' '),query)||(!category||(category==='hunt')===!!row.boss)&&query.length>=4&&searchTextMatches(effects.get(row)??'',query)),[query,category,effects]);
+ const reduced=book==='all'&&!category&&!query.trim()
+ const toggleList=(id:string)=>expand(prev=>prev.includes(id)?prev.replace(id,''):prev+id);
+ const shortH=reduced&&!expanded.includes('h');
  const focusedMeal=params.get('kmeal');
  if(!key&&focusedMeal)return <div className="page encyclopedia-detail kitchen-page">
  <p className="eyebrow gold">Кибблз · кулинария</p>
@@ -85,14 +112,17 @@ export default function CookingReferencePage(){
  return <div className="page encyclopedia-detail kitchen-page"><p className="eyebrow gold">{dish?'Хелиана':'Кибблз и Хелиана'} · кулинария</p>
   <h1 className="page-title">{dish?dishLabels[dish.name]??dish.name:'Блюда и ингредиенты'}</h1>
   {error&&<p role="alert">{error}</p>}
-  {!dish?<><p>Выберите блюдо, чтобы посмотреть эффект и порядок приготовления.</p>
-   <div className="book-choice" role="group" aria-label="Источник рецептов">{([['all','Все блюда'],['k','Кибблз'],['h','Хелиана']] as const).map(([id,name])=><button type="button" key={id} aria-pressed={book===id} onClick={()=>{setCategory('');change(id==='all'?{}:{book:id})}}>{name}</button>)}</div>
-   <div className="catalog-toolbar"><label className="roll-field">Название или ингредиент<input type="search" value={query} onChange={event=>setQuery(event.target.value)}/></label>
+  {!dish?<><div className="quick-links"><Link to="/finder">Подбор по запасам</Link><Link to="/profile">Мои владения</Link></div>
+ <details><summary>Повар на коротком отдыхе · дополнительное лечение</summary><RestMeal/></details>
+   <small>У Хелианы эффект зависит от донора и эссенции. Введите от четырёх букв для поиска возможных эффектов.</small>
+   <div className="book-choice"  role="group" aria-label="Источник рецептов">{([['all','Все блюда'],['k','Кибблз'],['h','Хелиана']] as const).map(([id,name])=><button type="button" key={id} aria-pressed={book===id} onClick={()=>{setCategory('');change(id==='all'?{}:{book:id})}}>{name}</button>)}</div>
+   <div className="catalog-toolbar"><label className="roll-field">Название, ингредиент или эффект<input type="search" value={query} onChange={event=>setQuery(event.target.value)}/></label>
     {book!=='k'&&<label className="roll-field">Вид блюда<select value={category} onChange={event=>setCategory(event.target.value)}><option value="">Все блюда</option><option value="ordinary">Обычные</option><option value="hunt">Блюда особых охот</option></select></label>}</div>
-    {book!=='h'&&category!=='hunt'&&<KKitchen catalog={records} query={query}/>}
-    {book!=='k'&&<section><h2>Хелиана · {matching.length}</h2><div className="dish-grid">{matching.map(row=><Link key={row.name} state={{fromKitchenList:true}} to={'/cooking?dish='+encodeURIComponent(helianaDishKey(row))}>
-    <strong>{dishLabels[row.name]??row.name}</strong><span>{row.slots.map((slot,i)=>row.boss&&i===0?'Трофей охоты':ingredientLabels[slot]).join(' · ')} · Эссенция</span><small>СЛ {helianaCookingDc(row)} · 1 час</small></Link>)}</div></section>}
+    {book!=='h'&&category!=='hunt'&&<KKitchen catalog={records} query={query} list={reduced?{short:!expanded.includes('k'),toggle:()=>toggleList('k')}:undefined}/>}
+    {book!=='k'&&<section><h2>Хелиана · {matching.length}</h2><div className="dish-grid">{matching.slice(0,shortH?6:undefined).map(row=><Link key={row.name} state={{fromKitchenList:true}} to={'/cooking?dish='+encodeURIComponent(helianaDishKey(row))}>
+    <strong>{dishLabels[row.name]??row.name}</strong><span>{row.slots.map((slot,i)=>row.boss&&i===0?'Трофей охоты':ingredientLabels[slot]).join(' · ')} · Эссенция</span><small>СЛ {helianaCookingDc(row)} · 1 час</small></Link>)}</div>{reduced&&matching.length>6&&<button type="button" className="quiet-button" aria-expanded={!shortH} onClick={()=>toggleList('h')}>{shortH?'Все блюда Хелианы · '+matching.length:'Свернуть список Хелианы'}</button>}</section>}
   </>:<>{back??<Link className="back-link" to="/cooking?book=h">← Блюда Хелианы</Link>}<p className="original-name">{dish.name}</p>
+   <RecipeMark r={hDishRecord(dish)}/>
    <section className="panel"><dl className="recipe-reference-facts">
     <div><dt>Проверка <ReferenceTooltip label="Как сделать проверку приготовления">Бросьте к20 и прибавьте модификатор Телосложения. Если владеете кухонной утварью, прибавьте бонус мастерства. Сравните итог со сложностью рецепта (СЛ).</ReferenceTooltip></dt><dd>Телосложение (кухонная утварь), СЛ {helianaCookingDc(dish)}</dd></div>
     <div><dt>Приготовление</dt><dd>1 час · 4 порции для Средних и меньших существ. Большому нужно всё блюдо.<MealBenefit/></dd></div>

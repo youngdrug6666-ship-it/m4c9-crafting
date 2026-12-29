@@ -35,3 +35,11 @@ export const forestFlavour:Record<string,string>={
  'kibbles-material-a1022e607ce7':'В узле древних корней мерцает крупица первобытной силы.',
  'kibbles-fresh-ingredients':'У ручья видны спелые ягоды и пучки душистой зелени.'
 };
+
+import {chance} from './artisans';
+export function findOdds(ways:{from:number;to:number;dc:number}[],bonus:number|undefined,travel:boolean){
+ const encounter=ways.reduce((sum,w)=>sum+w.to-w.from+1,0);
+ const perAttempt=bonus===undefined?undefined:ways.reduce((n,w)=>n+(w.to-w.from+1)*chance(w.dc,bonus,travel?'disadvantage':'normal')/100,0);
+ const daily=perAttempt===undefined?undefined:100*(1-(1-perAttempt/100)**(travel?1:2));
+ return {encounter,perAttempt,daily}
+}

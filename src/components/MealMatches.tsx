@@ -1,3 +1,4 @@
+import {useTrades} from '../player/artisans';
 import {useMemo,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {mealPlans,mealName} from '../player/mealFinder';
@@ -21,15 +22,18 @@ function IngredientLinks({items,title}:{items:PlayerRecord[];title:string}){
 export default function MealMatches({records,lines,only,text}:{records:PlayerRecord[];lines:InventoryLine[];only:boolean;text:string}){
  const plans=useMemo(()=>mealPlans(records,lines),[records,lines]);
  const [filter,set]=useState(''),[more,expand]=useState(false);
- const [tools,utensils]=useState(false),[heat,fire]=useState(false);
+ const {prefs:prefs}=useTrades();
+ const [owned,limit]=useState(false);
+ const [tools,utensils]=useState(prefs.held.includes('cook')),[heat,fire]=useState(false);
  const ready=(p:typeof plans[number])=>p.status!=='Состав собран'?p.status:tools&&(heat||p.dish.cold)?'Можно приготовить':'Нужны условия приготовления';
  const query=prepareSearchText(text);
- const matches=plans.filter(p=>(!filter||(filter==='Требуется эссенция'?!p.tiers.length:filter==='Не хватает ингредиентов'?p.missing.some(s=>!s.required):ready(p)===filter))&&matchesSearch(p.search,query));
+ const matches=plans.filter(p=>(!owned||prefs.known.includes('cook'))&&(!filter||(filter==='Не хватает одного ингредиента'?p.missing.length+Number(!p.tiers.length)===1:filter==='Требуется эссенция'?!p.tiers.length:filter==='Не хватает ингредиентов'?p.missing.some(s=>!s.required):ready(p)===filter))&&matchesSearch(p.search,query));
  if(!only&&!matches.some(p=>p.matched||p.tiers.length))return null;
  return <section className="stack"><h3>Блюда Хелианы · {matches.length}</h3>
  {only&&<><div className="action-row"><label className="checkbox-label"><input type="checkbox" checked={tools} onChange={e=>utensils(e.target.checked)}/>Есть кухонная утварь</label>
  <label className="checkbox-label"><input type="checkbox" checked={heat} onChange={e=>fire(e.target.checked)}/>Есть источник тепла</label></div>
- <label className="roll-field">Готовность<select value={filter} onChange={e=>set(e.target.value)}><option value="">Все блюда</option>{['Можно приготовить','Нужны условия приготовления','Не хватает ингредиентов','Требуется эссенция','Требуется особый трофей'].map(s=><option key={s}>{s}</option>)}</select></label></>}
+ <label className="checkbox-label"><input type="checkbox" checked={owned} onChange={()=>limit(!owned)}/>По владению повара · все блюда за 1 ч</label>
+ <label className="roll-field">Готовность<select value={filter} onChange={e=>set(e.target.value)}><option value="">Все блюда</option>{['Можно приготовить','Не хватает одного ингредиента','Нужны условия приготовления','Не хватает ингредиентов','Требуется эссенция','Требуется особый трофей'].map(s=><option key={s}>{s}</option>)}</select></label></>}
  <small>Для каждого блюда запас проверяется заново. Для приготовления также нужны утварь, время и проверка.</small>
  {!matches.length&&<p>Нет блюд по выбранным условиям.</p>}
  {matches.slice(0,only||more?undefined:3).map(plan=>{const {dish,tiers,slots,status,matched}=plan;return <details key={dish.name} className="panel">

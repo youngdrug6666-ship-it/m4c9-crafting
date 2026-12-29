@@ -1,3 +1,6 @@
+import {craftReadiness} from '../player/artisans';
+import {knownLevel} from '../components/Artisan';
+import {recipeTool,tools} from '../player/trades';
 import {KMealList} from '../components/KibblesMeals';
 import RuleHint from '../components/RuleHint';
 import MealMatches from '../components/MealMatches';
@@ -36,6 +39,7 @@ export default function FinderPage(){
  const [lines,setLines]=useState(finderBasket.read),[draft,setDraft]=useState<Draft[]>([]);
  const [query,search]=useState(''),[amount,count]=useState('1'),[paste,write]=useState('');
  const [status,filter]=useState(''),[book,source]=useState(''),[quality,rarity]=useState(''),[kind,type]=useState(''),[text,find]=useState('');
+ const [dining,selectKitchen]=useState(''),[onlyKnown,remember]=useState(false);
  const [view,switchView]=useState('Всё');
  const [limit,more]=useState(16);
  const bases=useMemo(()=>finderBases(records),[records]);
@@ -93,7 +97,12 @@ export default function FinderPage(){
  });
  const results=new Map<string,typeof matches>();
  const showCraft=['Всё','Предметы','Зелья'].includes(view);
- for(const x of matches){
+ const p=trades.prefs;
+ const knowledge=(r:PlayerRecord)=>knownLevel(p,r);
+ for(const hit of matches){
+  const r=hit.recipe,k=recipeTool(r),learned=knowledge(r);
+  if(p.knowledge&&onlyKnown&&!['Базовые знания','Известен'].includes(learned))continue;
+  const x={...hit,status:craftReadiness(p,hit.status,learned,k,!!r.enchantmentStock,!!r.blocked,hit.row?.missing.length)};
   const potion=(x.item?.kind??x.recipe.kind)==='potion'||/^(зелье|эликсир|potion of) /iu.test(x.item?.name??x.recipe.name);
   if(view==='Предметы'&&potion||view==='Зелья'&&!potion)continue;
   if(byTool&&trades.prefs.known.length&&!trades.prefs.known.some(tool=>fitsTool(x.recipe,tool)))continue;
@@ -168,7 +177,10 @@ export default function FinderPage(){
  <button className="text-link finder-jump" onClick={()=>jump(stockHeading.current)}>К запасам ↑</button></div>
  <div className="action-row" role="group" aria-label="Применение запасов">{['Всё','Предметы','Зелья','Блюда','Обработка','Прямое применение'].map(v=><button type="button" className="book-switch" aria-pressed={view===v} key={v} onClick={()=>{switchView(v);more(16)}}>{v}</button>)}</div>
  <input type="search" aria-label="Поиск по результатам" placeholder="Предмет, блюдо или материал" value={text} onChange={e=>find(e.target.value)}/>
- {(view==='Всё'||view==='Блюда')&&<><KMealList key={'k'+view} records={records} lines={lines} text={text} all={view==='Блюда'}/><MealMatches key={view} only={view==='Блюда'} records={records} lines={lines} text={text}/></>}
+ {(view==='Всё'||view==='Блюда')&&<>
+ {view==='Блюда'&&<label className="roll-field">Кухня<select value={dining} onChange={e=>selectKitchen(e.target.value)}><option value="">Оба источника</option><option>Хелиана</option><option>Кибблз</option></select></label>}
+ {(view==='Всё'||dining!=='Хелиана')&&<KMealList key={'k'+view+p.id} records={records} lines={lines} text={text} all={view==='Блюда'}/>}
+ {(view==='Всё'||dining!=='Кибблз')&&<MealMatches key={view+p.id} only={view==='Блюда'} records={records} lines={lines} text={text}/>}</>}
  {(view==='Всё'||view==='Прямое применение')&&<> {held.map((r,i)=>r&&searchTextMatches(r.name,text)&&findMaterialProperties(r.id)?.independentUses.length?<details className="panel" key={i}><summary>Самостоятельное применение · {r.name}</summary><MaterialReference id={r.id} name={r.name}/></details>:null)}
  {view==='Прямое применение'&&!held.some(r=>r&&searchTextMatches(r.name,text)&&findMaterialProperties(r.id)?.independentUses.length)&&<small>Самостоятельное применение не указано.</small>}</>}
  {(view==='Всё'||view==='Обработка')&&<>
@@ -183,11 +195,12 @@ export default function FinderPage(){
  </details>}
  {trades.prefs.known.length>0&&<label><input type="checkbox" checked={byTool} onChange={e=>filterTool(e.target.checked)}/> Только по отмеченным ремёслам</label>}
 
- <p>«Можно создать» означает, что материалы собраны. Инструменты, проверки, время и особые условия проверьте в рецепте.</p>
+ <p>«Можно создать» — состав собран. Уточните инструменты и особые требования в рецепте. Мастер решает вопросы замен и неуказанных количеств.</p>
  {!results.size&&<small>Нет совпадений. Проверьте фильтры или добавьте другой материал.</small>}
 
  <div className="action-row">
- {menu('Готовность',status,filter,['Можно создать','Почти собрано','Особые условия','Не хватает материалов',compatible?'Возможна замена':undefined])}
+ {p.knowledge&&<label className="checkbox-label"><input type="checkbox" checked={onlyKnown} onChange={()=>remember(!onlyKnown)}/>Только известные рецепты</label>}
+ {menu('Готовность',status,filter,['Можно создать','Не хватает владения','Проверить знание','Не хватает одного компонента','Рецепт временно заблокирован','Почти собрано','Требуется решение мастера','Проверить наличие набора','Проверить доступ к магии','Не хватает материалов',compatible?'Возможна замена':undefined])}
  {menu('Источник',book,source,matches.map(x=>x.recipe.source),playerSourceName)}
  {menu('Редкость',quality,rarity,matches.map(x=>x.recipe.rarity),v=>v.split(' / ').map(helianaRarityLabel).join(' / '))}
  {menu('Тип',kind,type,matches.map(x=>x.item?.kind??x.recipe.kind),helianaItemTypeLabel)}
@@ -195,6 +208,9 @@ export default function FinderPage(){
  {[...results].slice(0,limit).map(([key,group])=><details key={key} className="panel">
  <summary>{group[0].item?.name??group[0].recipe.name} · {group[0].status} <small>{playerSourceName(group[0].recipe.source)}{group[0].row?.missing.length?' · не хватает позиций: '+group[0].row.missing.length:''}</small>{group.length>1?' · вариантов '+group.length:''}</summary>
  {group.map(({recipe,row,status,substitution})=><Result key={recipe.id+status} title={status+' · '+playerSourceName(recipe.source)}>
+ {p.knowledge&&<small>Знание · {knowledge(recipe)}</small>}
+ {recipeTool(recipe)&&<small>{tools[recipeTool(recipe)!]} · {p.known.includes(recipeTool(recipe)!)?'владею':'проверить владение'} · {p.held.includes(recipeTool(recipe)!)?'при себе':'наличие не отмечено'}</small>}
+ {recipe.enchantmentStock&&<small>Доступ к магии · {p.magic?'отмечен, проверьте требования рецепта':'нужно проверить отдельно'}</small>}
  {substitution&&<p>Расчёт с разрешения мастера · {substitution.line.quantity+' '+substitution.line.unit+' · '+substitution.original.name+' → '+substitution.target.name} · 1 к 1 по решению мастера. Проверьте свойства и ценность компонента.</p>}
  {row?.variantLabel&&<p>Расчёт для варианта · {row.variantLabel}</p>}
  {hasPotionWork(recipe)&&<p>Запасы проверены для готовой основы. <Link className="text-link" to={'/recipes?entry='+encodeURIComponent(recipe.id)+'&method=manufacture'}>Изготовить основу вместе с зельем</Link></p>}

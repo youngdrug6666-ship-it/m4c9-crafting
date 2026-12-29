@@ -86,7 +86,10 @@ export default function KibblesBasic({preset,records}:{records?:PlayerRecord[];p
       {plan.yields.length > 0 ? <label className="roll-field">Итог проверки · СЛ {plan.dc}
         <input type="number" value={check} onChange={e=>setCheck(e.target.value)}/>
       </label> : <p>Для выбранной туши в таблице нет добычи.</p>}
-      {plan.yields.length>0&&<CheckRoll onRoll={setCheck}/>}
+      {plan.yields.length>0&&<CheckRoll ability="Мудрость" skill="Выживание" dc={plan.dc??undefined} onRoll={setCheck} onSequence={total=>{
+        setCheck(total);
+        setAmounts(+total>=plan.dc!?Object.fromEntries(plan.yields.filter(r=>r.dice).map(r=>[r.id,String(Array.from({length:r.dice},()=>1+Math.floor(Math.random()*r.sides)).reduce((a,b)=>a+b,0))])):{});
+      }}/>}
       {plan.yields.map(row=><div key={row.id}>
         {preset?null:records?<HarvestYields records={records} id={row.id} name={row.name} label={'Выход · '+(row.fixed||row.dice+'к'+row.sides)}/>:<p>{row.name} · {row.fixed || row.dice+'к'+row.sides}</p>}
         {passed && row.dice > 0 && <label className="roll-field">Количество: {row.name}

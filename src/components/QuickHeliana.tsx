@@ -1,3 +1,4 @@
+import {helianaCheckLabel as skillLabel} from '../data/helianaLabels';
 import CopyLoot from './CopyLoot';
 import {helianaHarvestSuppliesGp} from '../rulesets/helianaHarvesting';
 import {useRef} from 'react';
@@ -56,10 +57,13 @@ function Calculator({selectPart,donor,records,type,size,challenge,rows}:Props&{r
  useEffect(()=>{
   selectPart.current=(id:string)=>{
    setResult(undefined);setChoice(id);setQuantity('1');
-   setNotice(list.some(r=>r.materialId===id)?'':'Для этих условий гибели часть недоступна.');
+   if(!list.some(r=>r.materialId===id)){setNotice('Для этих условий гибели часть недоступна.');return}
+   if(planar&&!context){setNotice('Сначала укажите место гибели и проверьте, остались ли части.');return}
+   if(plan.includes(id)){setNotice('Эта часть уже в очереди. Если у существа несколько таких частей, укажите дополнительное количество.');return}
+   setPlan([...plan,id]);setNotice('Добавлена одна единица. Поставьте нужный компонент первым.');
   };
   return ()=>{selectPart.current=null};
- },[list,selectPart]);
+ },[list,selectPart,plan,planar,context]);
  const current=list.find(r=>r.materialId===choice);
  const already=selected?.history.some(h=>h.id===body);
  const consequences=result?.operation.summary.slice(donor.name.length).replace(/^ · /,'').replace(/heliana:[a-z-]+:[a-z-]+/g,id=>cards.get(id)?.name??'компонент');
@@ -108,19 +112,19 @@ function Calculator({selectPart,donor,records,type,size,challenge,rows}:Props&{r
  {current&&cards.get(choice)?.componentGuide?.hazard&&<p className="reference-hold">{cards.get(choice)?.componentGuide?.hazard}</p>}
  <div className="queue-tools">
  {current&&choice!==essence?.materialId&&<label>Количество<input type="number" min={1} max={99} value={quantity} onChange={e=>setQuantity(e.target.value)}/></label>}
- <button type="button" className="quiet-button" disabled={!current||(choice===essence?.materialId?plan.includes(choice):!Number.isInteger(+quantity)||+quantity<1||+quantity>99)} onClick={()=>{reset();setPlan([...plan,...Array(choice===essence?.materialId?1:+quantity).fill(choice)]);setQuantity('1')}}>Добавить в очередь</button></div>
+ <button type="button" className="quiet-button" disabled={!current||(choice===essence?.materialId?plan.includes(choice):!Number.isInteger(+quantity)||+quantity<1||+quantity>99)} onClick={()=>{reset();setPlan([...plan,...Array(choice===essence?.materialId?1:+quantity).fill(choice)]);setQuantity('1')}}>{plan.includes(choice)&&choice!==essence?.materialId?'Добавить ещё':'Добавить в очередь'}</button></div>
  {!!parts.length&&<div className="quick-part queue-caption"><span>Компонент</span><span>СЛ</span><span title="СЛ всех единиц до этой включительно. При сумме проверок 35 доступны пороги до 35.">Общая СЛ</span><span>Порядок</span></div>}
  {parts.map((p,i)=>{
   threshold+=p.componentDc;
-  return <div className="quick-part" key={i}><span>{i+1}. {cards.get(p.materialId)?.name}{result&&<small className={result.harvested[i]?'obtained':'missing'}>{result.harvested[i]?' · добыто':' · не добыто'}</small>}</span><span>+{p.componentDc}</span><strong>СЛ {threshold}</strong><div>
+  return <div className="quick-part" key={i}><span>{i+1}. {cards.get(p.materialId)?.name}{result&&<small className={result.harvested[i]?'obtained':'missing'}>{result.harvested[i]?' · добыто':' · не добыто'}</small>}</span><span>Часть +{p.componentDc}</span><strong>Сумма СЛ {threshold}</strong><div>
   <button type="button" className="quiet-button" disabled={!i} aria-label="Поднять выше" onClick={()=>{reset();const next=[...plan];[next[i-1],next[i]]=[next[i],next[i-1]];setPlan(next)}}>↑</button>
   <button type="button" className="quiet-button" aria-label={'Убрать '+(i+1)} onClick={()=>{reset();setPlan(plan.filter((_,j)=>i!==j))}}>×</button></div></div>;
  })}
  {!!parts.length&&<small>Если применять расходники и начать все части, потребуется {helianaHarvestSuppliesGp(parts.map(p=>({componentDc:p.componentDc,started:true})))} зм. Быстрый расчёт ничего не списывает.</small>}
  <label><input type="checkbox" checked={solo} onChange={e=>setSolo(e.target.checked)}/> Один персонаж выполняет обе проверки</label>
  {solo&&<p>Обе проверки с помехой. Введите уже рассчитанные итоги.</p>}
- <label>Оценка · Интеллект<input type="number" name="assessment" required/></label><CheckRoll key={"assess"+solo} defaultDisadvantage={solo} onRoll={n=>applyRoll('assessment',n)}/>
- <label>Извлечение · {procedure.carving.allowsSpellcastingAbility?'Ловкость или заклинательная характеристика':'Ловкость'}<input type="number" name="carving" required/></label><CheckRoll key={"carve"+solo} defaultDisadvantage={solo} onRoll={n=>applyRoll('carving',n)}/>
+ <label>Оценка · Интеллект<input type="number" name="assessment" required/></label><CheckRoll ability="Интеллект" skill={skillLabel(procedure.assessment.skill)} key={"assess"+solo} defaultDisadvantage={solo} onRoll={n=>applyRoll('assessment',n)}/>
+ <label>Извлечение · {procedure.carving.allowsSpellcastingAbility?'Ловкость или заклинательная характеристика':'Ловкость'}<input type="number" name="carving" required/></label><CheckRoll ability="Ловкость" skill={skillLabel(procedure.carving.skill)} key={"carve"+solo} defaultDisadvantage={solo} onRoll={n=>applyRoll('carving',n)}/>
  <label>Секунд от гибели до начала<input type="number" min="0" name="elapsed" defaultValue="0" required/></label>
  <details><summary>Помощники и особые условия</summary>
  {Array.from({length:procedure.helpers},(_,i)=><div key={i}><label>Помощник {i+1} · бонус мастерства<input type="number" name={'bonus'+i} min="0"/></label>

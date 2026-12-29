@@ -1,9 +1,10 @@
+import {packedLife,type Approval} from './perks';
 import {lineKey,updateLine} from '../features/engine';
 import {isSystemEnabled} from '../features/gameSystems';
 import type {CampaignInventory,InventoryLine,OperationRecord,WorkspaceState} from '../types/catalog';
 import {kMeals,kPlan,type KMeal} from './kibblesMeals';
 
-export type Attempt={dishId:string;sweet:boolean;chosen:string[];mode:'majority'|'progress';totals:number[];heat:boolean;verified:boolean;stop?:boolean};
+export type Attempt={preserve?:Approval;dishId:string;sweet:boolean;chosen:string[];mode:'majority'|'progress';totals:number[];heat:boolean;verified:boolean;stop?:boolean};
 export function cookingResult(d:KMeal,dc:number,mode:Attempt['mode'],values:number[],stop=false){
  if(!['progress','majority'].includes(mode)||mode==='progress'&&d.hours!==d.checks*2)throw Error('Выберите применимое правило.');
  let passed=0,streak=0;
@@ -37,8 +38,9 @@ export function previewMeal(c:CampaignInventory,a:Attempt){
   return {...line,quantity:-s.qty};
  });
  const success=cookingResult(d,dc,a.mode,a.totals,a.stop);
- const result:InventoryLine={materialId:'kibbles-meal-'+d.id+(a.sweet?'-sweet':''),materialName:d.name+(a.sweet?' (сладкие)':''),unit:'шт',quantity:d.output||1,sourceBookId:'kibbles-ru',ruleSetId:'kibbles'};
- return {changes:success?[...cost,result]:cost,success,dc,d,result};
+ const life=packedLife(d.output,a.preserve);
+ const result:InventoryLine={materialId:'kibbles-meal-'+d.id+(a.sweet?'-sweet':'')+(life?'-packed':''),materialName:d.name+(a.sweet?' (сладкие)':'')+(life?' · M4C9 · '+life.split(' → ')[1]:''),unit:'шт',quantity:d.output||1,sourceBookId:'kibbles-ru',ruleSetId:'kibbles'};
+ return {changes:success?[...cost,result]:cost,success,dc,d,result,life};
 }
 export function confirmMeal(state:WorkspaceState,campaignId:string,id:string,a:Attempt,now:string){
  const subjectId='kibbles:cooking:'+a.dishId+(a.sweet?':sweet':'');
@@ -47,14 +49,14 @@ export function confirmMeal(state:WorkspaceState,campaignId:string,id:string,a:A
  if(prior||!id.trim())throw Error('Операция уже использована.');
  const c=state.campaigns.find(row=>row.id===campaignId);
  if(!c||state.selectedCampaignId!==campaignId)throw Error('Сменилась кампания. Проверьте запасы заново.');
- const {changes,success,d,dc,result}=previewMeal(c,a);
+ const {changes,success,d,dc,result,life}=previewMeal(c,a);
  let next=state;
  for(const change of changes){
   const current=c.entries.find(l=>lineKey(l)===lineKey(change));
   next=updateLine(next,c.id,{...change,quantity:(current?.quantity??0)+change.quantity});
  }
  const op:OperationRecord={id,campaignId,kind:'craft',subjectId,timestamp:now,outcome:success?'success':'failure',
-  summary:'Кулинария · Кибблз · '+result.materialName+' · '+(a.mode==='majority'?'большинство':'накопление')+' · СЛ '+dc+' · '+a.totals.join(', ')+(a.stop?' · прервано':'')+(success?' · готово × '+result.quantity:' · ингредиенты потеряны'),
+  summary:'Кулинария · Кибблз · '+result.materialName+' · '+(a.mode==='majority'?'большинство':'накопление')+' · СЛ '+dc+' · '+a.totals.join(', ')+(a.stop?' · прервано':'')+(success?' · готово × '+result.quantity:' · ингредиенты потеряны')+(life?' · M4C9 · Полевой повар · '+(success?life:'заготовка утрачена'):''),
   duration:(a.mode==='progress'?a.totals.length*2:d.hours)+' ч',changes};
  return {...next,campaigns:next.campaigns.map(row=>row.id===c.id?{...row,history:[op,...row.history]}:row)};
 }

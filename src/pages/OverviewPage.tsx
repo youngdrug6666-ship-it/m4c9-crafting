@@ -4,7 +4,7 @@ import {createCatalogSearch} from '../encyclopedia/search';
 import { groupEquivalentItems } from '../player/itemMatches';
 import RecipeReadiness from '../components/RecipeReadiness';
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link,useLocation } from 'react-router-dom';
 import { loadUnifiedCatalog, type PlayerRecord } from '../player/catalog';
 import { useWorkspace } from '../storage/WorkspaceProvider';
 import type { OperationRecord } from '../types/catalog';
@@ -24,10 +24,13 @@ const actions = [
 ];
 const normalize = (value: string) => value.trim().toLocaleLowerCase('ru').replaceAll('ё', 'е');
 
+const visits=new Map<string,string>();
 export default function OverviewPage() {
+  const {key}=useLocation();
   const { selected } = useWorkspace();
   const [records, setRecords] = useState<PlayerRecord[]>([]);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(()=>visits.get(key)??'');
+  useEffect(()=>{visits.set(key,query); if(visits.size>30)visits.delete(visits.keys().next().value!)},[key,query]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -62,15 +65,18 @@ export default function OverviewPage() {
   const itemIds = new Set(itemMatches.flatMap(record => (groups.get(representativeById.get(record.id)??record.id) ?? [record])
     .flatMap(item=>[item.id,...(item.related??[])])));
 
-  return <div className="page stack">
+  return <div className="page stack home-masters">
     <header className="encyclopedia-intro"><p className="eyebrow gold">M4C9 CRAFTING</p><h1>Справочник добычи и крафта</h1><p>Существа, материалы и способы изготовления предметов D&D 5e.</p></header>
     <section className="panel">
       <label className="roll-field">Поиск по всей библиотеке
         <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Название на русском или английском"/>
       </label>
       {term && loading && <p role="status">Загружаем справочник…</p>}
-      {term && !loading && !matches.length && !dishes.length && !rulesFound.length && <p>Ничего не найдено.</p>}
-      {sections.map(([section, label]) => {
+      {term && !loading && !matches.length && !dishes.length && !rulesFound.length && <p>Нет совпадений в каталоге и среди связанных заклинаний. Попробуйте другое название.</p>}
+      {[...sections].sort(([a],[b])=>{
+        const position=(id:string)=>{const index=matches.findIndex(m=>m.section===id);return index<0?Infinity:index};
+        return position(a)-position(b);
+      }).map(([section, label]) => {
         const rows = section === 'items' ? itemMatches : matches.filter(record => record.section === section && (section !== 'recipes' || !itemIds.has(record.id)));
         return rows.length > 0 && <div key={section} className="stack">
           <h2>{label}</h2>
@@ -87,20 +93,19 @@ export default function OverviewPage() {
       {error && <p role="alert">{error}</p>}
     </section>
     <nav className="encyclopedia-categories guide-hubs" aria-label="Разделы справочника">
-      <Link to="/monsters"><PawPrint/><strong>Бестиарий</strong><span>Добыча и условия разделки</span></Link>
-      <Link to="/foraging"><Leaf/><strong>Сбор в природе</strong><span>Травы, сырьё и охота по местности</span></Link>
-      <Link to="/materials"><FlaskConical/><strong>Материалы и эссенции</strong><span>Где добыть и как использовать</span></Link>
-      <Link to="/finder"><Backpack/><strong>Подбор крафта</strong><span>Что можно создать из моих запасов</span></Link>
-      <Link to="/items"><Sword/><strong>Предметы и крафт</strong><span>Свойства и способы изготовления</span></Link>
-      <Link to="/recipes"><BookOpen/><strong>Рецепты</strong><span>Состав, время и проверки</span></Link>
-      <Link to="/trades"><Anvil/><strong>Ремесло и специализации</strong><span>Инструменты, владения и домашние правила</span></Link>
-      <Link to="/cooking"><CookingPot/><strong>Кулинария</strong><span>Ингредиенты, блюда и эффекты</span></Link>
+      <Link to="/monsters"><PawPrint/><strong>Что добыть с чудовища?</strong><span>Бестиарий · проверки и трофеи</span></Link>
+      <Link to="/foraging"><Leaf/><strong>Что найти в этой местности?</strong><span>Сбор в природе · травы и охота</span></Link>
+      <Link to="/finder"><Backpack/><strong>Что можно создать?</strong><span>Подбор по материалам и основам</span></Link>
+      <Link to="/profile"><Anvil/><strong>Что умеет мой персонаж?</strong><span>Владения, ремёсла и рецепты</span></Link>
     </nav>
-    <section className="encyclopedia-systems" aria-label="Как устроена добыча">
+    <nav className="quick-links" aria-label="Каталоги">
+      <Link to="/items"><Sword/>Предметы</Link><Link to="/recipes"><BookOpen/>Рецепты</Link><Link to="/materials"><FlaskConical/>Материалы</Link><Link to="/cooking"><CookingPot/>Кулинария</Link>
+    </nav>
+    <details><summary>Чем отличаются способы добычи?</summary><section className="encyclopedia-systems" aria-label="Как устроена добыча">
       <article><h2>Хамунд</h2><p>У каждого существа свой список компонентов с условиями разделки. Найдите существо, чтобы увидеть его добычу и применение.</p></article>
       <article><h2>Хелиана</h2><p>Компоненты зависят от типа и анатомии существа, а эссенции — от показателя опасности. Начните с нужного материала или предмета.</p></article>
       <article><h2>Кибблз</h2><p>Добыча материалов, реагентов и эссенций определяется видом сбора, существом или местностью. Откройте материал, чтобы найти его источники.</p></article>
-    </section>
+    </section></details>
     <details className="panel encyclopedia-tools"><summary>Дополнительные игровые инструменты</summary>
     <div className="tiles master-actions">{actions.map(([to, label]) =>
       <Link className="tile" key={to} to={to}><span>{label}</span><span aria-hidden="true">→</span></Link>

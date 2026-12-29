@@ -6,7 +6,7 @@ import {groupEquivalentItems} from '../player/itemMatches';
 import {createCatalogSearch} from '../encyclopedia/search';
 import {searchReferenceEntries} from '../encyclopedia/referenceSearch';
 
-const sections=[['monsters','Существа'],['items','Предметы'],['materials','Материалы']] as const;
+const sections=[['monsters','Существа'],['items','Предметы'],['materials','Материалы'],['recipes','Рецепты']] as const;
 export default function EncyclopediaSearch(){
  const [query,setQuery]=useState(''),[open,setOpen]=useState(false);
  const [records,setRecords]=useState<PlayerRecord[]>([]),[loading,setLoading]=useState(false),[error,setError]=useState('');
@@ -30,9 +30,10 @@ export default function EncyclopediaSearch(){
  const {representativeById}=useMemo(()=>groupEquivalentItems(records),[records]);
  const found=useMemo(()=>query.trim()?search(query,{related:false,descriptions:false}):[],[search,query]);
  const extra=useMemo(()=>searchReferenceEntries(query),[query]);
+ const linked=new Set(found.flatMap(({record:r})=>r.section==='items'?r.related??[]:[]));
  const visible=sections.map(([section,label])=>{
   const seen=new Set<string>();
-  const matches=found.filter(row=>row.record.section===section).flatMap(({record})=>{
+  const matches=found.filter(row=>row.record.section===section&&(section!=='recipes'||!linked.has(row.record.id))).flatMap(({record})=>{
    const id=section==='items'?representativeById.get(record.id)??record.id:record.id;
    if(seen.has(id))return [];seen.add(id);
    return [record];

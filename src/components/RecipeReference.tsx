@@ -1,3 +1,5 @@
+import SupplyDetails from './SupplyDetails';
+import {RecipeMark} from './Artisan';
 import RuleHint from '../components/RuleHint';
 import {PotionWorkNote,TradeNote,readSettings,type Settings} from './Trades';
 import {catalogPreview} from '../encyclopedia/catalogPreview';
@@ -11,8 +13,8 @@ import {playerText} from '../player/text';
 import ReferenceTooltip from './ReferenceTooltip';
 import {MaterialRuleNotices} from './MaterialReference';
 import {referenceAmount,referenceRarity} from '../encyclopedia/format';
-export default function RecipeReference({record,records,matchedId,makeBase=false,prefs=readSettings(),showItem=false,standalone=false}:{record:PlayerRecord;records:readonly PlayerRecord[];matchedId?:string;makeBase?:boolean;prefs?:Settings;showItem?:boolean;standalone?:boolean}){
- const variants=record.referenceVariants??[],[selection,setSelection]=useState('');
+export default function RecipeReference({record,records,matchedId,initialVariant,makeBase=false,prefs=readSettings(),showItem=false,standalone=false}:{record:PlayerRecord;records:readonly PlayerRecord[];matchedId?:string;initialVariant?:string;makeBase?:boolean;prefs?:Settings;showItem?:boolean;standalone?:boolean}){
+ const variants=record.referenceVariants??[],[selection,setSelection]=useState(initialVariant??'');
  const variant=variants.find(row=>row.id===(selection||matchedId))??
    (makeBase?variants.find(row=>row.status==='supported'&&row.potionWork):undefined)??variants[0];
  const ingredients=variant?.ingredients??record.ingredients??[];
@@ -34,6 +36,7 @@ export default function RecipeReference({record,records,matchedId,makeBase=false
   {variants.length===1&&<p className="recipe-variant-name">{variant.label}</p>}
   {matchedId&&variant&&variant.id!==matchedId&&<p className="reference-hold">Это другой способ. Запасы выше рассчитаны для подобранного варианта. <button className="text-link" onClick={()=>setSelection('')}>Вернуть подбор</button></p>}
   {variant?.potionWork&&<PotionWorkNote key={variant.id} recipe={record} variant={variant} prefs={prefs}/>}
+  <RecipeMark r={record} variant={variant?.id}/>
   {(prefs.enabled||prefs.known.length>0)&&<TradeNote recipe={variant?{...record,ingredients:ingredients.flatMap(i=>i.id?[{...i,id:i.id}]:[]),facts,blocked:!!blocked}:record} prefs={prefs}/>}
   {variant?.base&&<p className="recipe-base"><strong>Основа:</strong> {variant.base}</p>}
   <div className="reference-ingredients recipe-supplies"><table><caption>Необходимые компоненты</caption><thead><tr><th>Компонент</th><th>Количество</th><th>Где получить</th></tr></thead><tbody>
@@ -42,7 +45,7 @@ export default function RecipeReference({record,records,matchedId,makeBase=false
     const donors=material?records.filter(row=>row.section==='monsters'&&material.related?.includes(row.id)):[];
     const name=material?.name??(part.name===part.id?'Название компонента не подтверждено':part.name);
     return <tr key={(part.id??part.name)+':'+index}><td>{material?<Link to={'/materials?entry='+encodeURIComponent(material.id)}>{name}</Link>:name}</td>
-     <td data-label="Количество">{referenceAmount(part.quantity,part.unit)}</td><td data-label="Где получить">{donors.length?donors.map((donor,index)=><span key={donor.id}>{index>0?', ':''}<Link to={'/monsters?entry='+encodeURIComponent(donor.id)}>{donor.name}</Link></span>):material?<Link to={'/materials?entry='+encodeURIComponent(material.id)}>{ingredientOrigin(material)}</Link>:'Источник не подтверждён'}</td></tr>;
+     <td data-label="Количество">{referenceAmount(part.quantity,part.unit)}</td><td data-label="Где получить">{donors.length?donors.map((donor,index)=><span key={donor.id}>{index>0?', ':''}<Link to={'/monsters?entry='+encodeURIComponent(donor.id)}>{donor.name}</Link></span>):material?<Link to={'/materials?entry='+encodeURIComponent(material.id)}>{ingredientOrigin(material)}</Link>:'Источник не подтверждён'}{material&&<SupplyDetails material={material} records={records}/>}</td></tr>;
    })}
    {!ingredients.length&&<tr><td colSpan={3}>Компоненты этого способа пока не представлены в справочнике.</td></tr>}
   </tbody></table></div>

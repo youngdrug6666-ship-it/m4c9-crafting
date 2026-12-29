@@ -1,3 +1,4 @@
+import {potionPrice,type Approval} from '../player/perks';
 import { privateTable } from "../privateRuntime/tables";
 import { helianaArmourName, helianaOrdinaryArmour, helianaSmithArmour, helianaSmithStockDebit } from './helianaManufacturingInventory';
 import { helianaWeaponAvailable, type HelianaWeaponRow, helianaManufacturingCategories, helianaToolAbilities, helianaArmourManufacturing, helianaConsumableBases, type HelianaManufacturingTool } from './helianaManufacturing';
@@ -188,7 +189,7 @@ export function confirmHelianaCatalogEnchantment(
   state: WorkspaceState, campaignId: string, operationId: string,
   recipe: HelianaRecipeRecord, materials: Parameters<typeof planHelianaCatalogEnchantment>[2],
   attempt: { variantIndex: number; baseInstanceId: string; hoursWorked: number; checkTotal: number;
-    consumableForging?: { tool: HelianaManufacturingTool; manufacturingTotal: number;
+    consumableForging?: { artisan?: Approval; tool: HelianaManufacturingTool; manufacturingTotal: number;
       materialId: string; cpPerUnit: number; units: number; knowsSpell?: boolean; baseMaterialId?: string; hasForgeAndAnvil?: boolean;
       baseCostGp?: number; gmApprovedBase?: boolean; useDifficultMaterialsRule?: boolean;
       ammunitionName?: string; ammunitionQuantity?: number };
@@ -307,11 +308,12 @@ export function confirmHelianaCatalogEnchantment(
   } else if (attempt.ammunition) throw new Error('Этот рецепт не зачаровывается партией');
   const eligibleBaseIds = helianaCatalogBaseIds(recipe);
   const matchesManufactured = helianaManufacturedBaseMatcher(recipe, campaign.history);
+  const basePrice = consumableBase && potionPrice(consumableBase.materialsGp,recipe.itemType,forging?.artisan);
   const raw = forging && stock.find(line => line.materialId === forging.materialId && !line.instance && line.quantity >= forging.units);
   if (forging && (!consumableBase || !consumableBase.tools.some(tool => tool === forging.tool) ||
       !raw || !/^heliana:refined:[a-z-]+-(cloth|ingots|timber)$/.test(raw.materialId) ||
       /^heliana:refined:(mithral|adamantine)-/.test(raw.materialId) ||
-      helianaSmithStockDebit(consumableBase.materialsGp, forging.cpPerUnit, forging.units) !== 0)) {
+      helianaSmithStockDebit(basePrice!, forging.cpPerUnit, forging.units) !== 0)) {
     throw new Error(privateTable<string>("src/rulesets/helianaCatalogInventory.ts#text@d38f0b27dabe8335"));
   }
   const manufacturingDc = consumableBase ? consumableBase.dc + (forging?.useDifficultMaterialsRule ? 5 : 0) : undefined;
@@ -410,6 +412,7 @@ export function confirmHelianaCatalogEnchantment(
       (confirmedMetatag ? ` · мастер подтвердил происхождение: ${confirmedMetatag}` : '') +
       (charges !== undefined ? ` · начальные заряды: ${charges}` : '') +
       (higherTier ? ` · ${rarityNote}` : '') +
+      (forging?.artisan ? ` · M4C9 · Мастер зельеварения, одобрено мастером · сырьё основы ${consumableBase!.materialsGp} → ${basePrice} зм` : '') +
       (customBase && forging ? ` · стоимость основы ${forging.baseCostGp} зм, инструмент и оборудование по решению мастера · PDF 107–109` : '') +
       (forging?.useDifficultMaterialsRule ? ' · необязательное правило сложных материалов: СЛ изготовления +5 · PDF 107' : '') +
       (ammunitionBatch ? ` · изготовление: партия 20; выбрано для зачарования ${enchantedCount}; обычный остаток ${forged?.status === 'created' ? 20 - enchantedCount! : 0} · PDF 109, 127` : '') +

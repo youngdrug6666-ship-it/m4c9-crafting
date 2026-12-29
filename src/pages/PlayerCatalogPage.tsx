@@ -1,3 +1,4 @@
+import {compareChallenge} from '../encyclopedia/search';
 import {dishesFor,mealName} from '../player/mealFinder';
 import RuleHint from '../components/RuleHint';
 import HamundGuide from '../components/HamundGuide';
@@ -249,7 +250,7 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
     returnPoints.set(location.key,snapshot);
 
   }
-  const entry=all.find(r=>r.id===selected||!!selected&&r.tracker?.aliasId===selected);const official=entry&&(dndsu2014Item(entry.id)??linkedRecipeItemInfo(entry.id));const options=(field:'source'|'kind'|'rarity'|'challenge'|'size')=>[...new Set(all.map(r=>filterValue(r,field)).filter((s):s is string=>!!s))].sort((a,b)=>a.localeCompare(b,'ru'));
+  const entry=all.find(r=>r.id===selected||!!selected&&r.tracker?.aliasId===selected);const official=entry&&(dndsu2014Item(entry.id)??linkedRecipeItemInfo(entry.id));const options=(field:'source'|'kind'|'rarity'|'challenge'|'size')=>[...new Set(all.map(r=>filterValue(r,field)).filter((s):s is string=>!!s))].sort((a,b)=>field==='challenge'?compareChallenge(a,b):a.localeCompare(b,'ru'));
   const loot = section === 'monsters' && entry
     ? records.filter(row => row.section === 'materials' && row.related?.includes(entry.id))
     : [];
@@ -360,7 +361,7 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
     {section==='materials' && <div className="action-row"><Link className="quiet-button" to={`/inventory?material=${encodeURIComponent(entry.id)}`}>Добавить в запасы</Link>{entry.unit && (entry.source === 'heliana-en-v2' || entry.source === 'kibbles-ru' || entry.source.startsWith('hamund-v')) &&
       <Link className="quiet-button" to={'/trade?material='+encodeURIComponent(entry.id)}>Купить материал</Link>}</div>}
     {(section==='recipes'||(section==='items'&&!itemGroup))&&(entry.source==='heliana-en-v2'?<HelianaAlternativeRecipes key={entry.id} catalog={records} recipeId={entry.id}/>:entry.source==='kibbles-ru'||entry.source==='hamund-v2-ru'||entry.source==='hamund-v3-ru'?<LinkToHelianaRecipe key={entry.id} catalog={records} system={entry.source==='kibbles-ru'?'kibbles':entry.source==='hamund-v2-ru'?'hamund2':'hamund3'} recipeId={section==='items'?entry.related?.[0]??entry.id:entry.id}/>:null)}{action&&!(section==='recipes'&&entry.action===action)&&!fixedSource&&!(section==='items'&&matchingRecipes.length)&&!entry.blocked&&<Link className="action-button" to={action}>{section==='monsters'?(action.includes('helianaHunt=')?'Открыть особую охоту':'Начать разделку'):section==='materials'?(action.startsWith('/workshop?')?'Сбор и обработка':'Добыть материал'):'Открыть изготовление'}</Link>}
-    {section==='recipes'&&<RecipeReference key={'RecipeReference:'+entry.id+params.get('method')} makeBase={params.get('method')==='manufacture'} record={entry} records={records} standalone/>}
+    {section==='recipes'&&<RecipeReference key={'RecipeReference:'+entry.id+params.get('method')+params.get('variant')} initialVariant={params.get('variant')??undefined} makeBase={params.get('method')==='manufacture'} record={entry} records={records} standalone/>}
     {outputItems.length > 0 && <section className="panel">
       <h2>Результат изготовления</h2>
       {outputItems.map(item => <Link className="ref-link" key={item.id} to={'/items?entry=' + encodeURIComponent(item.id)}>{item.name}</Link>)}
@@ -399,6 +400,8 @@ export default function PlayerCatalogPage({section}:{section:Section}) {
     </section>}
     {entry.tracker&&<p className="original-name">{[entry.tracker.book,entry.tracker.edition,entry.tracker.detail].filter(Boolean).join(' · ')}</p>}
 
+    {profiles[entry.id]?.collective&&<p className="essence-note">Рой или стая. Для обычной разделки мастер определяет, остались ли пригодные тела. Размер и ПО группы не задают число особей и порций. Индивидуальная таблица имеет приоритет.</p>}
+    {profiles[entry.id]?.spellEffect&&<p className="essence-note">Магический эффект. Самостоятельная туша не подтверждена. Не используйте тип или ПО заклинателя для добычи.</p>}
     {profiles[entry.id]?.body==='disperses'&&<p className="essence-note">При гибели тело распадается. Проверьте снаряжение и возможность собрать магические следы.</p>}
     {profiles[entry.id]?.body==='volatile'&&<p className="essence-note">Предсмертный взрыв · сначала установите, какие части уцелели.</p>}
     {profiles[entry.id]?.body==='abbot'&&<p className="essence-note">Аббат — дэва. После смерти возвращается в истинную форму. Сначала определите, осталась ли туша на этом плане.</p>}

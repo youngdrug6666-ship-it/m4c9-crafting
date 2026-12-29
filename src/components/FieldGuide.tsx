@@ -1,3 +1,4 @@
+import {abilities,useTrades,checkBonus,type Ability} from '../player/artisans';
 import RuleHint from '../components/RuleHint';
 import ReferenceTooltip from './ReferenceTooltip';
 import {useLocation,useNavigationType} from 'react-router-dom';
@@ -45,8 +46,10 @@ export function Recommend({id,individual,hunt,heliana,essence,kibbles,children,h
  <select aria-label="Приоритет систем"  value={priority} onChange={e=>{set(+e.target.value);choose('');try{localStorage.setItem('m4c9:priority',e.target.value)}catch{}}}>{orders.map((o,i)=><option value={i} key={i}>{o.join(' → ')}</option>)}</select></details><Active.Provider value={compare?available:[current]}>{children}</Active.Provider></>
 }
 export function CheckHelp({ability,skill}:{ability:string;skill:string}){
+ const {prefs}=useTrades();
+ const check=abilities.includes(ability as Ability)?checkBonus(prefs,ability as Ability,skill,skill==='кухонная утварь'?'cook':undefined):undefined;
  const text='Бросьте к20. Прибавьте модификатор характеристики «'+ability+'» и бонус мастерства при владении («'+skill+'»). Пример: 12 + 3 + 3 = 18. Не прибавляйте обычную характеристику навыка второй раз. Компетентность удваивает только бонус мастерства. При преимуществе берите больший из двух к20, при помехе — меньший. Вместе они отменяются.';
- return <span className="check-hint"><ReferenceTooltip titleButton label={ability+' ('+skill+')'}>{text}</ReferenceTooltip></span>
+ return <span className="check-hint"><ReferenceTooltip titleButton label={ability+' ('+skill+')'}>{text}</ReferenceTooltip>{check?.bonus!==undefined&&<small> · {prefs.name} · 1к20 {check.bonus<0?'−':'+'} {Math.abs(check.bonus)}</small>}</span>
 }
 export function HelianaGuide({type,size,dc}:{type?:Parameters<typeof helianaHarvestProcedure>[0];size?:Parameters<typeof helianaHarvestProcedure>[1];dc?:number}){
  const skill=type?helianaCheckLabel(helianaHarvestSkills[type]):'навык по типу существа';

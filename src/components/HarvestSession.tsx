@@ -15,6 +15,8 @@ export function HarvestChannel({system,children}:{system:GameSystem;children:Rea
  const outer=useWorkspace(), stamp=useContext(Session);
  if(!stamp||!outer.selected)return null;
  if(!isSystemEnabled(outer.selected,system))return <p>Система отключена в кампании.</p>;
+ const other=outer.selected.history.find(h=>h.harvestBody?.body===stamp.body&&h.harvestBody.system!==system)?.harvestBody;
+ if(other)return <p role="status">Это тело уже обработано по правилам {other.system==='hamund'?'Хамунда':other.system==='heliana'?'Хелианы':'Кибблза'}. Для другой туши выберите новое тело ниже.</p>;
  const id=outer.selected.id;
  return <WorkspaceContext.Provider value={{...outer,commit:update=>outer.commit(current=>{
   if(current.selectedCampaignId!==id)throw Error('Кампания изменилась');
@@ -32,8 +34,10 @@ export function HarvestSession({entry,records,children}:{entry:PlayerRecord;reco
  const [bodies,setBodies]=useState(()=>[selected.history.find(h=>h.harvestBody?.donor===donor)?.harvestBody?.body??crypto.randomUUID()]);
  const [active,select]=useState(0),[amount,setAmount]=useState('1');
  const body=bodies[active];
- const choose=(n:number)=>{select(n);allow(false);setError('');outer.dismissError()};
- const [override,allow]=useState(false);
+ const choose=(n:number)=>{select(n);setError('');outer.dismissError()};
+
+ const used=new Set(selected.history.map(h=>h.harvestBody?.body));
+ const next=bodies.findIndex((id,i)=>i!==active&&!used.has(id));
  const results=selected.history.filter(h=>h.harvestBody?.body===body);
  if(outer.loading)return <p>Загрузка запасов…</p>;
  const context:typeof outer=outer.selected?outer:{...outer,previewOnly:true,state:guest,selected,error,replace:async()=>false,
@@ -42,19 +46,19 @@ export function HarvestSession({entry,records,children}:{entry:PlayerRecord;reco
    catch(e){setError(e instanceof Error?e.message:'Ошибка расчёта');return false}
   }};
  return <WorkspaceContext.Provider value={context}>
- <Session.Provider value={{donor,body,...(override?{override:true}:{})}}><Fragment key={body}>{children}</Fragment></Session.Provider>
+ <Session.Provider value={{donor,body}}><Fragment key={body}>{children}</Fragment></Session.Provider>
  <section className="harvest-controls">
  <details><summary>{outer.selected?selected.name:'Без кампании'} · правила учёта</summary>
  {!outer.selected&&<p>Без кампании добыча останется только до закрытия карточки.</p>}
  <small>Домашнее правило · одно тело — одна система. По Кибблзу можно сочетать обычную и экзотическую разделку с помехой на вторую проверку.</small></details>
- <details><summary>Несколько тел{bodies.length>1?' · '+(active+1)+' из '+bodies.length:''}</summary>
+ <details><summary>Несколько тел{bodies.length>1?' · обработано '+bodies.filter(id=>used.has(id)).length+' из '+bodies.length:''}</summary>
  <p>Каждое тело получает отдельные проверки. Для общей проверки Хамунда используйте групповую разделку.</p>
  <div className="action-row">
  <label className="roll-field">Количество тел<input type="number" min={bodies.length} max={500} value={amount} onChange={e=>setAmount(e.target.value)}/></label>
  <button type="button" className="quiet-button" disabled={outer.saving||!Number.isInteger(+amount)||+amount<=bodies.length||+amount>500} onClick={()=>setBodies([...bodies,...Array.from({length:+amount-bodies.length},()=>crypto.randomUUID())])}>Добавить до указанного числа</button>
  </div></details>
  {bodies.length>1&&<label className="roll-field">Тело<select value={active} disabled={outer.saving} onChange={e=>choose(+e.target.value)}>
- {bodies.map((id,i)=><option key={id} value={i}>{i+1}{selected.history.some(h=>h.harvestBody?.body===id)?' · обработано':''}</option>)}
+ {bodies.map((id,i)=><option key={id} value={i}>{i+1}{used.has(id)?' · обработано':''}</option>)}
  </select></label>}
  {results.map(h=>{
   const source=h.harvestBody?.system==='kibbles'?'kibbles-ru':h.harvestBody?.system==='heliana'?'heliana-en-v2':entry.source;
@@ -65,13 +69,12 @@ export function HarvestSession({entry,records,children}:{entry:PlayerRecord;reco
   });
   const copied=rows.filter(c=>c.quantity>0).map(c=>c.copied).join('\n');
   return <div key={h.id} className="stack">
-   <strong>{origin} · {h.summary}</strong>
+   <strong>{origin}{h.summary===entry.name?'':' · '+(h.summary.startsWith(entry.name+' · ')?h.summary.slice(entry.name.length+3):h.summary)}</strong>
    {rows.map((c,i)=><div key={i}>{c.text}{c.info&&<small> · {c.info}</small>}{c.summary&&<details><summary>Свойства</summary>{c.summary}</details>}</div>)}
    {copied&&<div className="action-row"><CopyLoot text={copied} label="Скопировать игроку"/><SendLoot operation={h} source={source}/></div>}
   </div>;
  })}
- {!!results.length&&<label><input type="checkbox" checked={override} onChange={e=>allow(e.target.checked)}/> Мастер разрешает дополнительную систему для этого тела</label>}
- {bodies.length>1&&<button type="button" className="quiet-button" disabled={outer.saving} onClick={()=>{if(active+1===bodies.length){setBodies([...bodies,crypto.randomUUID()]);setAmount(String(bodies.length+1))}choose(active+1)}}>{active+1===bodies.length?'Добавить тело':'Следующее тело'}</button>}
+ {(bodies.length>1||results.length>0)&&<button type="button" className="quiet-button" disabled={outer.saving} onClick={()=>{if(next!==-1){choose(next);return}setBodies([...bodies,crypto.randomUUID()]);setAmount(String(bodies.length+1));choose(bodies.length)}}>{next===-1?'Разделать ещё одно такое существо':'Начать разделку нового тела'}</button>}
  {context.error&&<p role="alert">{context.error}</p>}
  </section>
  </WorkspaceContext.Provider>;

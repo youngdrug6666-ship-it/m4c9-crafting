@@ -250,7 +250,7 @@ export default function BookHarvestHeliana({manageSources = false}: {manageSourc
             setChoice('');
           }}/>
         </label>
-        {essence && <p>{essence.name} · СЛ {essence.componentDc}</p>}
+        {essence && <p>{helianaComponentLabel(essence.name)} · СЛ {essence.componentDc}</p>}
       </details>
       {donor&&<small>Выбор учитывает анатомию из бестиария. Если изменить имя или тип, откроется общая таблица и очередь очистится.</small>}
       <label className="roll-field">Компонент<select value={choice} onChange={event => setChoice(event.target.value)}>

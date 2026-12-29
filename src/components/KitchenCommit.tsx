@@ -1,3 +1,5 @@
+import {useTrades} from '../player/artisans';
+import {packedLife,eligible} from '../player/perks';
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
 import {useWorkspace} from '../storage/WorkspaceProvider';
@@ -10,16 +12,20 @@ export default function KitchenCommit({dish,sweet,mode,values,names,reset}:{rese
  const [id,renew]=useState(()=>crypto.randomUUID());
  const [picks,pick]=useState<Record<number,string>>({});
  const [heat,fire]=useState(false),[verified,verify]=useState(false),[stop,interrupt]=useState(false);
+ const {prefs:p}=useTrades();
+ const [packed,pack]=useState('');
+ const permission={enabled:p.enabled,known:p.known,approved:true};
+ const allow=eligible(permission,9)&&[5,10].includes(dish.output);
  const [review,setReview]=useState<Attempt>();
  if(!c||loading||previewOnly)return <p>Для списания выберите <Link className="text-link" to="/campaigns">кампанию</Link>. Справочный расчёт доступен без неё.</p>;
  if(!isSystemEnabled(c,'kibbles'))return <p>Для этой кампании Кибблз выключен.</p>;
  const saved=c.history.find(o=>o.id===id);
- if(saved)return <div role="status"><p>{saved.summary}</p><Link className="text-link" to="/inventory">Открыть запасы и историю</Link> · <button type="button" className="quiet-button" onClick={()=>{setReview(undefined);pick({});fire(false);verify(false);interrupt(false);reset();renew(crypto.randomUUID())}}>Новая партия</button></div>;
+ if(saved)return <div role="status"><p>{saved.summary}</p><Link className="text-link" to="/inventory">Открыть запасы и историю</Link> · <button type="button" className="quiet-button" onClick={()=>{setReview(undefined);pack('');pick({});fire(false);verify(false);interrupt(false);reset();renew(crypto.randomUUID())}}>Новая партия</button></div>;
  const {slots,dc}=kPlan(dish,c.entries,sweet);
  const fresh=slots.some(s=>s.condition||s.ids.some(x=>/meat|fresh-ingredients/.test(x)));
  const chosen=slots.map((s,i)=>picks[i]??s.ids.find(x=>(ingredientStock(c,x)?.quantity??0)>=s.qty)??'');
  const canStop=mode==='progress'&&values.length>0&&values[values.length-1]<dc&&values.slice(-3).filter(v=>v<dc).length<3&&values.filter(v=>v>=dc).length<dish.checks;
- const attempt:Attempt={dishId:dish.id,sweet,chosen,mode:mode as Attempt['mode'],totals:values,heat,verified,stop:canStop&&stop};
+ const attempt:Attempt={preserve:allow&&packed===p.id?permission:undefined,dishId:dish.id,sweet,chosen,mode:mode as Attempt['mode'],totals:values,heat,verified,stop:canStop&&stop};
  let result,problem;
  try{result=previewMeal(c,attempt)}catch(e){problem=(e as Error).message}
  const ready=result&&review&&JSON.stringify(review)===JSON.stringify(attempt);
@@ -31,6 +37,7 @@ export default function KitchenCommit({dish,sweet,mode,values,names,reset}:{rese
  {s.ids.map(id=>{const held=ingredientStock(c,id)?.quantity??0;return <option key={id} value={id} disabled={held<s.qty}>{names.get(id)?.name??'Материал'} · есть {held}</option>})}</select>{s.condition}</label>)}
  <label className="checkbox-label"><input type="checkbox" checked={heat} onChange={e=>fire(e.target.checked)}/>Готовлю с нагревом за один подход</label>
  {fresh&&<label className="checkbox-label"><input type="checkbox" checked={verified} onChange={e=>verify(e.target.checked)}/>Свежесть и свойства донора подтверждены</label>}
+ {allow&&<label className="checkbox-label"><input type="checkbox" checked={packed===p.id} onChange={e=>pack(e.target.checked?p.id:'')}/>Мастер разрешил консервацию · Полевой повар M4C9 · {packedLife(dish.output,permission)}. Повар, травник и пивовар. Время, состав и проверки сохраняются.</label>}
  {canStop&&<label className="checkbox-label"><input type="checkbox" checked={stop} onChange={e=>interrupt(e.target.checked)}/>Прервать после неудачи и потерять сырьё</label>}
  </fieldset>
  {problem&&<p>{problem}</p>}

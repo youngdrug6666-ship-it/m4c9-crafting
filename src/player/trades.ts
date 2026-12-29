@@ -35,6 +35,7 @@ export function adjust(value:number,b:Exclude<Benefit,'advantage'>,minimum=0){
  return Math.max(minimum,value*(100+(b==='life'?1:-1)*balance[b])/100);
 }
 export function recipeTool(r:PlayerRecord):Tool|undefined{
+ if(r.kind==='Блюдо'&&r.id.startsWith('dish:'))return 'cook';
  const page=r.baseFormulas?.[0]?.page;
  if(page)return ({105:'leather',106:'leather',130:'shoe',131:'glass',132:'jeweler',133:'weaver'} as const)[page];
  const label=r.facts?.find(f=>['Инструменты','Профессия'].includes(f.label))?.value.toLowerCase();
@@ -67,6 +68,7 @@ const alchemyStarts=new Set(['f4cbd73a43b8','0eb5f8f8c42c','fbb0c7f6b7f5'].map(i
 const basicStarts=new Set(['Туфли','Стеклянный флакон','Мантия','Плащ','Сумка','Рюкзак','Сыромятная кожа','Дублёная кожа','Обрезки кожи','Обрезки шкур']);
 export function starterTool(r:PlayerRecord){
  if(r.source!=='kibbles-ru'||r.blocked)return;
+ if(r.kind==='Блюдо'&&['dish:iron','dish:common'].includes(r.id))return 'cook';
  if(r.section==='recipes'&&r.rarity==='обычный'&&alchemyStarts.has(r.id))return recipeTool(r);
  if(r.section==='materials'&&r.baseFormulas?.length===1&&basicStarts.has(r.baseFormulas[0].name))return recipeTool(r);
 }
@@ -79,6 +81,7 @@ export function baseSpecialty(name:string){
 }
 export function recipeSpecialties(r:PlayerRecord){
  if(r.blocked)return [];
+ if(r.kind==='Блюдо'&&r.id.startsWith('dish:'))return [trades[9]];
  if(r.baseFormulas)return trades.filter(t=>r.baseFormulas?.some(f=>baseSpecialty(f.name)===t));
  if(recipeTool(r)!=='alchemist')return [];
  const list:Trade[]=[];

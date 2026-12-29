@@ -6,9 +6,13 @@ export const anatomyLabels={
  unknown:'Недостаточно данных',excluded:'Неприменимо',
 };
 export type AnatomyStatus=keyof typeof anatomyLabels;
-type Profile={type?:string;body:string;parts:Record<string,[AnatomyStatus,string]>};
+type Profile={collective?:boolean;spellEffect?:boolean;type?:string;body:string;parts:Record<string,[AnatomyStatus,string]>};
 export const profiles:Record<string,Profile>=JSON.parse(raw);
 const reasons:Record<string,string>={
+ // SRD 5.1, Animated Objects, Oozes and Treant. Anatomy alone does not authorise a conversion.
+ animatedObject:'Оживлённый предмет без органического тела. Применяйте таблицу его материалов, без органов живого существа.',
+ acidicAttack:'В атаках есть урон кислотой. Это не гарантирует, что после гибели удастся собрать флакон. Сохранность и состав проверяет мастер.',
+ treant:'В таблице древня Хамунда есть сок и корень. Объём флакона и пригодность корней для связки Хелианы подтверждает мастер. Автоматической замены нет.',
  noEyes:'В описании указано отсутствие глаз или пустые глазницы. Собрать глаз у этого существа нельзя.',
  scaleCoat:'В описании указана собственная чешуя существа. Проверьте, хватит ли её на мешочек.',
  scaleFamily:'В описании вида упоминается чешуя. Учитывайте возраст, форму и сохранность покрова конкретного дракона.',

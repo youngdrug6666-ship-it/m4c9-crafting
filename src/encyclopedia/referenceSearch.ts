@@ -1,3 +1,4 @@
+import {kMeals} from '../player/kibblesMeals';
 import {helianaDishes,helianaDishKey} from '../rulesets/helianaCooking';
 import {dishLabels,ingredientLabels} from '../data/helianaCookingLabels';
 import rules from './harvestRules.json';
@@ -20,5 +21,6 @@ export function searchReferenceEntries(query:string){
  if(searchTextMatches(kibblesName+' Kibbles разделка добыча сбор реагентов охота шкура панцирь чешуя',query)){
   matches.push({id:'kibbles-harvest',group:'rules',name:'Добыча · '+kibblesName,url:'/rules?source=kibbles-ru'});
  }
- return [...dishes,...matches];
+ const k=kMeals.filter(d=>searchTextMatches(d.name+' '+d.en,query)).map(d=>({id:d.id,name:d.name,group:'dishes' as const,url:'/cooking?kmeal='+d.id}));
+ return [...k,...dishes,...matches];
 }
