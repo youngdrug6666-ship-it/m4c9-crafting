@@ -1,7 +1,11 @@
+import {referenceRarity} from '../encyclopedia/format';
 /** Display-only projection. Source strings, forms, identifiers and stored records are untouched. */
 export function playerText(value: string): string {
   const citation = /PDF\s*(?:с\.?\s*)?\d|печатная\s*(?:с\.\s*)?\d/i.test(value);
   const result = value
+    .replace(/\brequires-attunement\b/g,'требует настройки')
+    .replace(/(^|[·:|]\s*)(common|uncommon|rare|very-rare|very rare|legendary|artifact|nonmagical)(?=\s*(?:$|[·|()]))/g,
+      (_,prefix,grade)=>prefix+referenceRarity(grade))
     .replace(/\b[1-9]\d{0,2}(?:,\d{3})+(?=\s+зм(?:\s|[.,;:)]|$))/g, price=>price.replaceAll(',', ' '))
     .replace(/Сок Зомби/g, 'Сок зомби')
     .replace(/https?:\/\/media\.wizards\.com\/\S*#page=\d+/gi, 'официальный источник')
@@ -44,7 +48,7 @@ export function playerProps(type: unknown, props: unknown) {
   if (typeof type !== 'string') return view;
   if (typeof view.className === 'string' && view.className.split(/\s+/).includes('rarity')) {
     const label = (Array.isArray(view.children) ? view.children.join('') : String(view.children ?? '')).trim().toLocaleLowerCase('ru');
-    const rarities: Record<string,string> = {'обычный':'common','common':'common','необычный':'uncommon','uncommon':'uncommon','редкий':'rare','rare':'rare','очень редкий':'very-rare','very rare':'very-rare','легендарный':'legendary','legendary':'legendary','артефакт':'artifact','artifact':'artifact'};
+    const rarities: Record<string,string> = {'обычный':'common','common':'common','необычный':'uncommon','uncommon':'uncommon','редкий':'rare','rare':'rare','редкая':'rare','обычная':'common','необычная':'uncommon','легендарная':'legendary','очень редкая':'very-rare','очень редкий':'very-rare','very rare':'very-rare','легендарный':'legendary','legendary':'legendary','артефакт':'artifact','artifact':'artifact'};
     if (rarities[label]) view['data-rarity'] = rarities[label];
   }
 

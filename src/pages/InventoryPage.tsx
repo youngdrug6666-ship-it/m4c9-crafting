@@ -1,3 +1,5 @@
+import {ranked} from '../encyclopedia/search';
+import {playerText as historyText} from '../player/text';
 import RecipeReadiness from '../components/RecipeReadiness';
 import CharacterStock from '../components/CharacterStock';
 import {availableHelianaRecipeText as loadHelianaRecipeText} from '../publicData/library';
@@ -148,10 +150,10 @@ export default function InventoryPage() {
 
   const stockSources = [...new Set(selected?.entries.map(line=>line.sourceBookId) ?? [])];
   const stockTerm = stockSearch.trim().toLocaleLowerCase('ru').replaceAll('ё','е');
-  const visibleStock = (selected?.entries ?? []).filter(line =>
+  const visibleStock = ranked((selected?.entries ?? []).filter(line =>
     (!stockCategory || !stockCategories.includes(stockCategory) || stockCategoryFor(line)===stockCategory) &&
-    (!stockSource || !stockSources.includes(stockSource) || line.sourceBookId === stockSource) &&
-    (!stockTerm || displayMaterial(line.materialId,line.materialName).toLocaleLowerCase('ru').replaceAll('ё','е').includes(stockTerm)));
+    (!stockSource || !stockSources.includes(stockSource) || line.sourceBookId === stockSource)),stockTerm,
+    line=>[displayMaterial(line.materialId,line.materialName),line.materialName]);
   const [materialSearch,setMaterialSearch]=useState('');
   const [materialId, setMaterialId] = useState(inventoryParams.get('material')??materials[0]?.id??'');
   useEffect(()=>{const requested=inventoryParams.get('material');if(requested)setMaterialId(requested);},[inventoryParams]);
@@ -179,7 +181,7 @@ export default function InventoryPage() {
     <HelianaEssenceSalvage key={`salvage:${selected?.id}`}/>
     <p><Link className="text-link" to="/campaigns">Управление кампаниями</Link> · <Link className="text-link" to="/library">Резервное копирование</Link></p>
     {!selected ? <div className="panel empty-state"><PackagePlus size={32}/><h2>Выберите или создайте кампанию</h2><p>После этого здесь появятся материалы, рецепты и история операций.</p></div> : <div className="workspace-grid">
-      <section className="panel"><h2>Материалы · {selected.name}</h2><div className="inventory-add"><label><span>Найти материал</span><input type="search" value={materialSearch} onChange={event=>{setMaterialSearch(event.target.value);setMaterialId('');}} placeholder="Название материала"/></label><label><span>Материал</span><select value={materialId} onChange={e => setMaterialId(e.target.value)}><option value="">Выберите материал</option>{[...availableMaterials.filter(x=>x.id===materialId),...availableMaterials.filter(x=>x.id!==materialId&&`${x.name} ${x.aliases??''}`.toLocaleLowerCase('ru').includes(materialSearch.toLocaleLowerCase('ru'))).slice(0,99)].map(x => <option key={x.id} value={x.id}>{x.name} · {sourceName(x.source)}</option>)}</select></label><label><span>Добавить, {unit}</span><input aria-label="Количество для добавления" type="number" min="0.01" step="any" value={quantity} onChange={e => setQuantity(e.target.value)}/></label><label><span>Источник / заметка</span><input value={note} onChange={e => setNote(e.target.value)} placeholder="Например, награда за задание"/></label><button className="action-button" onClick={() => void add()} disabled={saving || (!material&&!privateMaterial) || Number(quantity) <= 0}>Добавить</button></div>
+      <section className="panel"><h2>Материалы · {selected.name}</h2><div className="inventory-add"><label><span>Найти материал</span><input type="search" value={materialSearch} onChange={event=>{setMaterialSearch(event.target.value);setMaterialId('');}} placeholder="Название материала"/></label><label><span>Материал</span><select value={materialId} onChange={e => setMaterialId(e.target.value)}><option value="">Выберите материал</option>{[...availableMaterials.filter(x=>x.id===materialId),...ranked(availableMaterials.filter(x=>x.id!==materialId),materialSearch,x=>[x.name,[x.aliases,x.searchAliases].join(';')]).slice(0,99)].map(x => <option key={x.id} value={x.id}>{x.name} · {sourceName(x.source)}</option>)}</select></label><label><span>Добавить, {unit}</span><input aria-label="Количество для добавления" type="number" min="0.01" step="any" value={quantity} onChange={e => setQuantity(e.target.value)}/></label><label><span>Источник / заметка</span><input value={note} onChange={e => setNote(e.target.value)} placeholder="Например, награда за задание"/></label><button className="action-button" onClick={() => void add()} disabled={saving || (!material&&!privateMaterial) || Number(quantity) <= 0}>Добавить</button></div>
         {selected.entries.length > 0 && <div className="catalog-toolbar">
           <label className="roll-field">Поиск в общем запасе<input type="search" value={stockSearch}
             onChange={event=>setStockSearch(event.target.value)}/></label>
@@ -253,7 +255,7 @@ export default function InventoryPage() {
 }
 
 function historyLabel(value: string): string {
-  return value
+  return historyText(value)
     .replace(/(?:\s*[·,]\s*|^)PDF\s*\d+(?:\s*[/,–-]\s*\d+)*\b(?::\s*)?/giu, (reference, offset: number, text: string) =>
       offset > 0 && reference.trimEnd().endsWith(':') ? ' · ' : '')
     .trim();

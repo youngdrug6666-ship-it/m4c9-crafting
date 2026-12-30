@@ -2,9 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 const errors=[];
-const allowedRoots=new Set(['src','tests','scripts','.github']);
+const allowedRoots=new Set(['src','tests','scripts','.github','public']);
 const allowedFiles=new Set(['.gitignore','.gitattributes','README.md','index.html','package.json','package-lock.json','tsconfig.json','vite.config.ts','vitest.config.ts']);
 function inspect(name,content){
+ if(name.startsWith('public/')&&!['public/m4c9.svg','public/share.png'].includes(name))errors.push(name+': unexpected public asset');
  if(/\.(pdf|zip|private\.[^.]+)$/i.test(name)||/(^|\/)(backups|outputs|work|ocr)(\/|$)/i.test(name))errors.push(name+': private file');
  if(/(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|-----BEGIN (?:RSA |OPENSSH |EC )?PRIVATE KEY-----)/.test(content))errors.push(name+': credential pattern');
  if(/C:[\\/]Users[\\/]msi/i.test(content))errors.push(name+': local personal path');

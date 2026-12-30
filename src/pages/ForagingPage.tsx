@@ -6,7 +6,7 @@ import {asMode,methods,useGatherCheck} from '../components/GatherCheck';
 import {chance,useTrades} from '../player/artisans';
 import {recipeKey} from '../components/Artisan';
 import {referenceMaterialPrice} from '../encyclopedia/materials';
-import {loadUnifiedCatalog,type PlayerRecord} from '../player/catalog';
+import {loadUnifiedCatalogForView as loadUnifiedCatalog,type PlayerRecord} from '../player/referenceCatalog';
 import {kDishRecord} from '../player/culinaryRecords';
 import {kMeals,kUses} from '../player/kibblesMeals';
 

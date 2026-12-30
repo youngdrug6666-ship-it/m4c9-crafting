@@ -1,3 +1,4 @@
+import {ranked} from '../encyclopedia/search';
 import {availableV2Recipes as listV2Recipes,availableV2Catalog as loadV2Catalog} from '../publicData/library';
 import { privateTable } from "../privateRuntime/tables";
 import { linkedRecipeDisplayName } from '../data/dndsu2014';
@@ -36,7 +37,7 @@ export default function HamundV2Craft({manageSources = false}: {manageSources?: 
           return updated;
         });
       }
-    }}><option value="">Выберите рецепт</option>{catalog.filter(r=>(r.name+' '+linkedRecipeDisplayName(r.id,r.name)+' '+r.ingredients.map(i=>i.name).join(' ')).toLocaleLowerCase('ru').includes(query.toLocaleLowerCase('ru'))).map(r=><option key={r.id} value={r.id}>{linkedRecipeDisplayName(r.id, r.name)}{r.blockedReason?' · заблокирован':''}</option>)}</select></label>{recipe&&<><h3>{linkedRecipeDisplayName(recipe.id, recipe.name)}</h3><LinkToHelianaRecipe system="hamund2" recipeId={recipe.id}/><p><strong>{hamundRarityNames[recipe.rarity]}</strong> · {hamundProfessionNames[profession]} · PDF{recipe.pdfPage}/печатная{recipe.printedPage}</p><Link className="text-link" to={`/recipes/${recipe.id}`}>Предмет, рецепт и источник →</Link><p>Книжное требование: {recipe.requirementOriginal}</p>{recipe.notes.map((n,i)=><p key={i}>{n}</p>)}<h3>Компоненты кампании</h3>
+    }}><option value="">Выберите рецепт</option>{ranked(catalog,query,r=>[linkedRecipeDisplayName(r.id,r.name),[r.name,r.variant].join(';'),r.ingredients.map(i=>i.name).join(' ')]).map(r=><option key={r.id} value={r.id}>{linkedRecipeDisplayName(r.id, r.name)}{r.variant?' · '+r.variant:''}{r.blockedReason?' · заблокирован':''}</option>)}</select></label>{recipe&&<><h3>{linkedRecipeDisplayName(recipe.id, recipe.name)}{recipe.variant?' · '+recipe.variant:''}</h3><LinkToHelianaRecipe system="hamund2" recipeId={recipe.id}/><p><strong>{hamundRarityNames[recipe.rarity]}</strong> · {hamundProfessionNames[profession]} · PDF{recipe.pdfPage}/печатная{recipe.printedPage}</p><Link className="text-link" to={`/recipes?entry=${encodeURIComponent(recipe.id)}`}>Предмет, рецепт и источник →</Link><p>Книжное требование: {recipe.requirementOriginal}</p>{recipe.notes.map((n,i)=><p key={i}>{n}</p>)}<h3>Компоненты кампании</h3>
  {recipe.ingredients.some(i=>i.materialId===swarmMindMaterialId)&&<label className="roll-field">Экземпляр Разума Стаи
  <select value={instanceId} disabled={!!saved} onChange={e=>setInstanceId(e.target.value)}>
  <option value="">Выберите экземпляр</option>

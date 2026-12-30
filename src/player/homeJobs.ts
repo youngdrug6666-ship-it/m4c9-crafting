@@ -3,7 +3,7 @@ import {lineKey,updateLine} from '../features/engine';
 import {isSystemEnabled} from '../features/gameSystems';
 import {ubiquitousMaterials,kibblesWildMaterials} from '../rulesets/kibblesGathering';
 import {ingredientStock} from './kitchenOperation';
-import {adjust,missing,trades,type Tool} from './trades';
+import {adjust,benefitSummary,missing,trades,type Tool} from './trades';
 import type {Artisan} from './artisans';
 
 // Design values below describe optional, non-magical M4C9 projects only.
@@ -22,7 +22,7 @@ export const jobs:Job[]=[
 ];
 export const requiredTools=(job:Job)=>[...trades[job.trade].needs,...job.transport?[job.transport]:[]];
 export function jobAvailable(p:Artisan,job:Job){
- return p.enabled&&!missing(trades[job.trade],p.known).length&&requiredTools(job).every(k=>p.known.includes(k));
+ return p.enabled===true&&!missing(trades[job.trade],p.known).length&&requiredTools(job).every(k=>p.known.includes(k));
 }
 export function jobParts(c:CampaignInventory|undefined,job:Job){
  return Object.entries(job.parts).map(([name,n])=>{
@@ -37,9 +37,9 @@ export function buildJob(state:WorkspaceState,cid:string,id:string,p:Artisan,pro
  const old=state.campaigns.flatMap(c=>c.history).find(h=>h.id===id);
  if(old?.subjectId===subjectId&&old.campaignId===cid&&old.kind==='craft')return state;
  const c=state.campaigns.find(c=>c.id===cid),job=jobs.find(j=>j.key===project.key);
- if(!c||state.selectedCampaignId!==cid||c.archived||!isSystemEnabled(c,'kibbles')||!job||!project.approved||!jobAvailable(p,job)||!requiredTools(job).every(t=>t==='water'||t==='land'||p.held.includes(t))||!Number.isSafeInteger(project.total)||old||!id.trim())throw Error('Проверьте кампанию, инструменты, решение мастера и итог проверки.');
+ if(!c||state.selectedCampaignId!==cid||c.archived||!isSystemEnabled(c,'kibbles')||!job||project.approved!==true||typeof project.fast!=='boolean'||!jobAvailable(p,job)||!requiredTools(job).every(t=>t==='water'||t==='land'||p.held.includes(t))||!Number.isSafeInteger(project.total)||old||!id.trim())throw Error('Проверьте кампанию, инструменты, решение мастера и итог проверки.');
  const changes:InventoryLine[]=jobParts(c,job).map(({n,line})=>{
-  if(!line||line.quantity<n)throw Error('Недостаточно обычного сырья.');
+  if(!line||!Number.isFinite(line.quantity)||line.quantity<n||!Number.isSafeInteger(n)||n<=0)throw Error('Недостаточно обычного сырья.');
   return {...line,quantity:-n}
  });
  const success=project.total>=job.dc;
@@ -49,8 +49,9 @@ export function buildJob(state:WorkspaceState,cid:string,id:string,p:Artisan,pro
   const before=c.entries.find(x=>lineKey(x)===lineKey(change))?.quantity??0;
   next=updateLine(next,cid,{...change,quantity:before+change.quantity})
  }
+ const hours=project.fast?adjust(job.hours,'time')!:job.hours;
  const op:OperationRecord={id,campaignId:cid,subjectId,kind:'craft',timestamp:now,changes,outcome:success?'success':'failure',
-  duration:(project.fast?adjust(job.hours,'time'):job.hours)+' ч',
-  summary:'M4C9 · '+job.name+' · '+trades[job.trade].name+(project.fast?' · время −20%':'')+' · '+project.total+' против СЛ '+job.dc+(success?' · готово':' · сырьё потеряно')};
+  duration:hours+' ч',
+  summary:'M4C9 · '+job.name+' · '+trades[job.trade].name+(project.fast?' · время '+benefitSummary(job.hours,hours,'ч'):'')+' · '+project.total+' против СЛ '+job.dc+(success?' · готово':' · сырьё потеряно')};
  return {...next,campaigns:next.campaigns.map(row=>row.id===cid?{...row,history:[op,...row.history]}:row)}
 }

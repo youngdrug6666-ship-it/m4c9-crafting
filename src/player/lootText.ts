@@ -1,3 +1,4 @@
+import {playerText} from './text';
 import type {OperationRecord, InventoryLine, HelianaDragonProtection} from '../types/catalog';
 import {playerSourceName,type PlayerRecord} from './catalog';
 import {helianaRarityLabel} from '../data/helianaLabels';
@@ -18,7 +19,7 @@ export function lootRow(m:PlayerRecord|undefined,c:OperationRecord['changes'][nu
   sac?.coldProtection&&'холод · '+protections[sac.coldProtection],
   c.instance&&(c.instance.charges||c.materialId==='hamund-v2-cranium-rat-swarm-mind')?'зарядов '+c.instance.charges:undefined
  ].filter(Boolean).join(' · ');
- return {text,info,quantity:c.quantity,copied:text+' ['+origin+(info?' · '+info:'')+']'};
+ return {text,info,quantity:c.quantity,copied:playerText(text+' ['+origin+(info?' · '+info:'')+']')};
 }
 
 export function recognizeLoot(raw:string,lookup:ReturnType<typeof materialIndex>){

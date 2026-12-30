@@ -74,8 +74,30 @@ export function toItemDescription(row:DescriptionSourceRow):ItemDescription {
  ...(row.attunementRestrictions?{restrictions:row.attunementRestrictions}:{})}),
  summary:row.summary,effects:row.effects,breathProfiles:row.breathProfiles,artifactCounts:row.artifactCounts,creatures,spells,ruleLinks:row.ruleLinks,references,verificationStatus:row.verificationStatus,publicationStatus:row.publicationStatus,variantIds:row.variantIds,baseArmorProfileIds:row.baseArmorProfileIds,baseWeaponProfileIds:row.baseWeaponProfileIds};
 }
-export const itemDescriptions:ItemDescription[]=data.map(row=>toItemDescription(row as DescriptionSourceRow));
-const byId=new Map(data.flatMap((row,index)=>[...new Set([row.itemId,...row.aliases])].map(alias=>[alias,itemDescriptions[index]] as const)));
+// The SRD describes the whole necklace. Heliana p. 136 has six separate
+// bead formulas. The rarity and linked spells must follow the chosen bead.
+const necklace=data.find(row=>row.itemId==='necklace-of-prayer-beads') as DescriptionSourceRow;
+const beadTypes=[
+ ['bless','благословение','uncommon',['bless']],
+ ['curing','исцеление','uncommon',['cureWounds','lesserRestoration']],
+ ['favor','благоволение','rare',['greaterRestoration']],
+ ['smiting','кара','uncommon',['brandingSmite']],
+ ['summons','призыв','very rare',['planarAlly']],
+ ['wind-walk','хождение по ветру','very rare',['windWalk']],
+] as const;
+const beadDescriptions:DescriptionSourceRow[]=beadTypes.map(([kind,label,rarity,keys])=>{
+ const spells=keys.map(key=>'«'+spellReferences[key].name+'»').join(' или ');
+ const summary='На ожерелье эта бусина позволяет бонусным действием наложить '+spells+'.';
+ return {...necklace,itemId:'prayer-bead-'+kind,russianName:necklace.russianName+' — '+label,
+  englishName:'Prayer Bead, '+kind.split('-').map(word=>word[0].toUpperCase()+word.slice(1)).join(' '),
+  rarity,aliases:[],spellIds:[...keys],summary,
+  effects:[summary,...(kind==='curing'?['«Лечение ран» действует на 2-м уровне и восстанавливает 2к8 хитов плюс модификатор базовой характеристики заклинаний.']:[]),
+   'Бусина восстанавливает применение на рассвете. Если требуется спасбросок, используйте свою СЛ заклинаний. Снятая с ожерелья бусина теряет магию.'],
+  additionalReferences:[{bookId:'heliana-en-v2',edition:'v2.01',pdfPage:136}]};
+});
+const descriptions=[...data as DescriptionSourceRow[],...beadDescriptions];
+export const itemDescriptions:ItemDescription[]=descriptions.map(toItemDescription);
+const byId=new Map(descriptions.flatMap((row,index)=>[...new Set([row.itemId,...row.aliases])].map(alias=>[alias,itemDescriptions[index]] as const)));
 const byEnglish=new Map(itemDescriptions.filter(row=>row.englishName?.trim()).map(row=>[row.englishName!.trim().toLowerCase(),row]));
 export function findItemDescription(id:string,englishName='',related:readonly string[]=[]):ItemDescription|undefined {
  const identities=[id,...related];

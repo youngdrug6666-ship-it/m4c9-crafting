@@ -1,3 +1,4 @@
+import {inExample} from '../player/exampleMode';
 import {combinedRecipes} from '../publicData/catalog';
 import { parseCraftRecipe, type PersonalCraftRecipe } from './craftRecipe';
 export interface RecipeBatch { version: 1; kind: 'verified-recipe-batch'; recipes: PersonalCraftRecipe[] }
@@ -20,4 +21,4 @@ export async function importRecipeBatch(batch:RecipeBatch):Promise<{added:number
 export function recipeRelations(recipes:PersonalCraftRecipe[]){const materials=new Map<string,{id:string;name:string;recipeIds:string[]}>();for(const recipe of recipes)for(const ingredient of recipe.ingredients){const current=materials.get(ingredient.materialId);if(current&&current.name!==ingredient.name)throw new Error(`Конфликт материала: ${ingredient.materialId}`);const entry=current??{id:ingredient.materialId,name:ingredient.name,recipeIds:[]};entry.recipeIds.push(recipe.id);materials.set(entry.id,entry);}return [...materials.values()];}
 
 /** Public defaults are a readonly overlay; imports and backups retain their original conflict semantics. */
-export async function listAvailableRecipes(){return combinedRecipes(await listPersonalRecipes());}
+export async function listAvailableRecipes(){return combinedRecipes(inExample?[]:await listPersonalRecipes());}

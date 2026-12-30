@@ -1,3 +1,5 @@
+import {example} from '../player/exampleMode';
+import {ranked} from '../encyclopedia/search';
 import ItemPropertyDetails from './ItemPropertyDetails';
 import {findItemDescription} from '../encyclopedia/descriptions';
 import {availableHelianaRecipeText as loadHelianaRecipeText,availableHelianaHarvestText as loadHelianaHarvestText} from '../publicData/library';
@@ -49,14 +51,14 @@ export default function HelianaRecipeCatalog({manageSources = false}: {manageSou
   const needle = query.trim().toLowerCase();
   const candidates = component ? helianaRecipesForComponent(records, component) : records;
   const standardCount = candidates.filter(record => planHelianaCatalogEnchantment(record, 0, harvest)).length;
-  const filtered = candidates.filter(record => {
+  const filtered = ranked(candidates.filter(record => {
     const source = Object.hasOwn(srd51Sources, record.id);
     const changedRarity = record.variants.some(variant => variant.originalRarity && variant.originalRarity !== variant.rarity);
-    return (!sourceFilter || (sourceFilter === 'srd51' ? source : sourceFilter === 'srd-rarity' ? source && changedRarity : sourceFilter === 'appendix' ? record.appendixPage !== undefined : !source && record.appendixPage === undefined)) &&
-      [record.name, helianaDisplayName(record), record.russianName ?? '', record.localizedName ?? '', record.itemType, helianaItemTypeLabel(record.itemType), record.componentType, helianaCreatureTypeLabel(record.componentType), ...record.ingredientNames, ...record.ingredientNames.map(helianaComponentLabel)]
-        .some(value => value.toLowerCase().includes(needle));
-  });
+    return (!sourceFilter || (sourceFilter === 'srd51' ? source : sourceFilter === 'srd-rarity' ? source && changedRarity : sourceFilter === 'appendix' ? record.appendixPage !== undefined : !source && record.appendixPage === undefined));
+  }),needle,r=>[helianaDisplayName(r),[r.name,r.russianName,r.localizedName].join(';'),
+    [r.itemType,helianaItemTypeLabel(r.itemType),r.componentType,helianaCreatureTypeLabel(r.componentType),...r.ingredientNames,...r.ingredientNames.map(helianaComponentLabel)].join(' ')]);
   const selected = filtered.find(record => record.id === (id ?? requestedId));
+  const trying=example==='potion'&&selected?.id==='potion-of-healing';
   const properties = selected && findItemDescription(selected.id, selected.name);
   const srdSource = selected && srd51Sources[selected.id];
   const broodLink=Object.entries(helianaBroodmotherRecipeLinks).find(([,link])=>link.recipeId===selected?.id);
@@ -100,6 +102,8 @@ export default function HelianaRecipeCatalog({manageSources = false}: {manageSou
     {error && <p className="error-banner" role="alert">{error}</p>}
     {!!records.length && <>
       {component && <p>{helianaCreatureTypeLabel(component.creatureType)} · {helianaComponentLabel(component.name)}. <Link to="/workshop">Все рецепты</Link></p>}
+      {trying&&<p className="rule-note">Попробуйте получить зелье. Для готовой основы потребуется полчаса. Добавьте к к20 модификатор заклинательной характеристики. При владении Выживанием прибавьте бонус мастерства, при компетентности в навыке — удвоенный бонус. Введите итог ниже.</p>}
+      <div hidden={trying}>
       <label className="roll-field">Поиск по рецепту или ингредиенту<input value={query} onChange={event => setQuery(event.target.value)}/></label>
       <label className="roll-field">Источник карточки предмета<select value={sourceFilter} onChange={event => setSourceFilter(event.target.value)}>
         <option value="">Все записи</option>
@@ -127,7 +131,7 @@ export default function HelianaRecipeCatalog({manageSources = false}: {manageSou
         {filtered.map(record => <option key={record.id} value={record.id}>
           {`${helianaDisplayName(record)} · ${record.name}`}
         </option>)}
-      </select></label>
+      </select></label></div>
       {selected && <div>
         <h3>{helianaDisplayName(selected)} · {selected.name}</h3>
         {dndsu2014Item(selected.id) && <p><a href={dndsu2014Item(selected.id)!.url}>Свойства предмета{dndsu2014Item(selected.id)!.family ? ' · варианты' : ''}</a></p>}

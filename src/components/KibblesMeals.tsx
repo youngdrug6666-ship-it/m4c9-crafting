@@ -6,9 +6,9 @@ import {useWorkspace} from '../storage/WorkspaceProvider';
 import {useEffect,useMemo,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {grades,kMeals,kOutcome,kPlan,kUses,type KMeal} from '../player/kibblesMeals';
-import {loadUnifiedCatalog,type PlayerRecord} from '../player/catalog';
+import {loadUnifiedCatalogForView as loadUnifiedCatalog,type PlayerRecord} from '../player/referenceCatalog';
 import type {InventoryLine} from '../types/catalog';
-import {searchTextMatches} from '../encyclopedia/search';
+import {ranked} from '../encyclopedia/search';
 import {MealBenefit} from './Trades';
 
 export function KMealLinks({entry}:{entry:PlayerRecord}){
@@ -35,6 +35,7 @@ function Rolls({d,dc,names,sweet}:{d:KMeal;dc:number;names:Names;sweet:boolean})
 }
 type Names=Map<string,PlayerRecord>;
 function Card({d,lines,names,focus,standalone=false}:{standalone?:boolean;d:KMeal;lines?:InventoryLine[];names:Names;focus:boolean}){
+ const {prefs}=useTrades();
  const {selected:campaign}=useWorkspace();
  const [sweet,toggle]=useState(false),[confirmed,confirm]=useState(false),[heat,fire]=useState(false);
  const {slots,dc,missing}=kPlan(d,lines??[],sweet);
@@ -57,7 +58,7 @@ function Card({d,lines,names,focus,standalone=false}:{standalone?:boolean;d:KMea
  {lines&&<label className="checkbox-label"><input type="checkbox" checked={heat} onChange={e=>fire(e.target.checked)}/>Есть источник тепла</label>}
  <h4>Приготовление</h4><p>За один подход с нагревом. {d.hours<=2&&'Можно приготовить лагерным действием во время продолжительного отдыха.'}</p>
  <p><strong>к20 + модификатор Мудрости.</strong> При владении инструментами повара добавьте бонус мастерства. Без инструментов почти всегда помеха. Итог не ниже СЛ — успех.</p>
- <Rolls sweet={sweet} names={names} key={dc+':'+campaign?.id} d={d} dc={dc}/><MealBenefit minutes={d.hours*60}/>
+ <Rolls sweet={sweet} names={names} key={JSON.stringify([dc,campaign?.id,prefs.id,prefs.enabled,prefs.known,prefs.held,prefs.level,prefs.pb,prefs.mods,prefs.expert])} d={d} dc={dc}/><MealBenefit minutes={d.hours*60} output={d.output}/>
 
  <small>Повторный магический эффект от редкой или магической еды — через 24 часа после последнего эффекта.</small></div>;
  if(standalone)return <article className="panel dish-detail"><h1 className="page-title">{d.name}</h1>{body}</article>;
@@ -73,11 +74,11 @@ export function KMealList({records,lines,text,focus,all=false,guide=false,list}:
  const [group,filter]=useState('');
  const showFilter=lines&&all;
  const [kind,choose]=useState('');
- const visible=kMeals.map(d=>({d,...kPlan(d,lines??[])})).filter(({d,matched,missing,slots})=>
+ const visible=ranked(kMeals.map(d=>({d,...kPlan(d,lines??[])})).filter(({d,matched,missing,slots})=>
  (!showFilter||(!owned||prefs.known.includes('cook'))&&(!duration||d.hours<=+duration))&&
  (!showFilter||((!group||(group==='stock'?missing===0:group==='one'?slots.filter(s=>s.missing).length===1:group==='ready'?missing===0&&safe:missing>0))&&(!kind||d.output===Number(kind))))&&
- (!lines||all||matched)&&searchTextMatches([d.name,d.en,d.effect,...d.parts.flatMap(p=>[p.label,p.condition,...p.ids.flatMap(id=>[names.get(id)?.name,names.get(id)?.aliases])]),...(d.id==='sticks'?['Припасы']:[])].join(' '),text)
- ).sort((a,b)=>Number(b.d.id===focus)-Number(a.d.id===focus)||(lines?a.missing-b.missing:0));
+ (!lines||all||matched)
+ ).sort((a,b)=>lines?a.missing-b.missing:0),text,({d})=>[d.name,d.en,[d.effect,...d.parts.flatMap(p=>[p.label,p.condition,...p.ids.flatMap(id=>[names.get(id)?.name,names.get(id)?.aliases])]),...(d.id==='sticks'?['Припасы']:[])].join(' ')]).sort((a,b)=>Number(b.d.id===focus)-Number(a.d.id===focus));
  if(!visible.length&&!showFilter&&!all)return null;
  if(guide&&focus&&visible[0]?.d.id===focus)return <Card d={visible[0].d} focus standalone names={names}/>;
  if(guide)return <section className="k-menu">

@@ -1,11 +1,13 @@
+import {knownSpell} from '../encyclopedia/search';
+import {inExample} from '../player/exampleMode';
 import {Anvil, Backpack, BookOpen, CookingPot, FlaskConical, Leaf, PawPrint, Sword} from 'lucide-react';
 import {searchReferenceEntries} from '../encyclopedia/referenceSearch';
-import {createCatalogSearch} from '../encyclopedia/search';
+import {createCatalogSearch,spellReason} from '../encyclopedia/search';
 import { groupEquivalentItems } from '../player/itemMatches';
 import RecipeReadiness from '../components/RecipeReadiness';
 import { useEffect, useMemo, useState } from 'react';
 import { Link,useLocation } from 'react-router-dom';
-import { loadUnifiedCatalog, type PlayerRecord } from '../player/catalog';
+import { loadUnifiedCatalogForView as loadUnifiedCatalog, type PlayerRecord } from '../player/referenceCatalog';
 import { useWorkspace } from '../storage/WorkspaceProvider';
 import type { OperationRecord } from '../types/catalog';
 
@@ -50,6 +52,7 @@ export default function OverviewPage() {
 
   const search = useMemo(() => createCatalogSearch(records),[records]);
   const term = normalize(query);
+  const spell=knownSpell(query);
   const extra = useMemo(()=>searchReferenceEntries(query),[query]);
   const dishes=extra.filter(row=>row.group==='dishes');
   const rulesFound=extra.filter(row=>row.group==='rules');
@@ -72,7 +75,8 @@ export default function OverviewPage() {
         <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Название на русском или английском"/>
       </label>
       {term && loading && <p role="status">Загружаем справочник…</p>}
-      {term && !loading && !matches.length && !dishes.length && !rulesFound.length && <p>Нет совпадений в каталоге и среди связанных заклинаний. Попробуйте другое название.</p>}
+      {spell&&<p><a className="text-link" href={spell.url} target="_blank" rel="noreferrer">Заклинание «{spell.name}» ↗</a>{!loading&&!itemMatches.some(r=>spellReason(r,query))&&' · связанных предметов в каталоге не указано'}</p>}
+      {term && !spell && !loading && !matches.length && !dishes.length && !rulesFound.length && <p>Нет совпадений в каталоге и среди связанных заклинаний. Попробуйте другое название.</p>}
       {[...sections].sort(([a],[b])=>{
         const position=(id:string)=>{const index=matches.findIndex(m=>m.section===id);return index<0?Infinity:index};
         return position(a)-position(b);
@@ -81,7 +85,7 @@ export default function OverviewPage() {
         return rows.length > 0 && <div key={section} className="stack">
           <h2>{label}</h2>
           {rows.slice(0, 6).map(record =>
-            <Link className="ref-link" key={record.id} to={'/' + section + '?entry=' + encodeURIComponent(record.id)}>{record.displayName??record.name}</Link>
+            <Link className="ref-link" key={record.id} to={'/' + section + '?entry=' + encodeURIComponent(record.id)}>{record.displayName??record.name}{spellReason(record,query)&&<small className="spell-match">{spellReason(record,query)}</small>}</Link>
           )}
         </div>;
       })}
@@ -101,6 +105,15 @@ export default function OverviewPage() {
     <nav className="quick-links" aria-label="Каталоги">
       <Link to="/items"><Sword/>Предметы</Link><Link to="/recipes"><BookOpen/>Рецепты</Link><Link to="/materials"><FlaskConical/>Материалы</Link><Link to="/cooking"><CookingPot/>Кулинария</Link>
     </nav>
+    {!inExample&&<details className="examples"><summary>Попробовать на примере</summary>
+      <p>Пробуйте без риска для своих запасов. При выходе или обновлении страницы пример начнётся заново.</p>
+      <nav className="quick-links" aria-label="Примеры">
+        <a href="?example=zombie#/monsters?entry=hamund-v1-zombie">Разделать зомби</a>
+        <a href="?example=forest#/foraging?biome=Лес&amp;kind=reagents&amp;mode=target">Собрать травы в лесу</a>
+        <a href="?example=potion#/workshop?helianaRecipe=potion-of-healing">Изготовить зелье лечения</a>
+        <a href="?example=artisan#/profile">Посмотреть возможности ремесленника</a>
+      </nav>
+    </details>}
     <details><summary>Чем отличаются способы добычи?</summary><section className="encyclopedia-systems" aria-label="Как устроена добыча">
       <article><h2>Хамунд</h2><p>У каждого существа свой список компонентов с условиями разделки. Найдите существо, чтобы увидеть его добычу и применение.</p></article>
       <article><h2>Хелиана</h2><p>Компоненты зависят от типа и анатомии существа, а эссенции — от показателя опасности. Начните с нужного материала или предмета.</p></article>

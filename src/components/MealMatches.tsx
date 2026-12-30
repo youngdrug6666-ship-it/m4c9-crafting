@@ -8,7 +8,7 @@ import {helianaCookingDc,helianaCookingTiers,helianaDishKey,helianaBossMealEffec
 import {helianaFoodEffect} from '../rulesets/helianaFoodEffects';
 import {essenceLabels} from '../data/helianaCookingLabels';
 import {referenceEffectText} from '../encyclopedia/referenceText';
-import {matchesSearch,prepareSearchText} from '../encyclopedia/search';
+import {ranked} from '../encyclopedia/search';
 import {MealBenefit} from './Trades';
 import {CheckHelp} from './FieldGuide';
 
@@ -26,8 +26,7 @@ export default function MealMatches({records,lines,only,text}:{records:PlayerRec
  const [owned,limit]=useState(false);
  const [tools,utensils]=useState(prefs.held.includes('cook')),[heat,fire]=useState(false);
  const ready=(p:typeof plans[number])=>p.status!=='Состав собран'?p.status:tools&&(heat||p.dish.cold)?'Можно приготовить':'Нужны условия приготовления';
- const query=prepareSearchText(text);
- const matches=plans.filter(p=>(!owned||prefs.known.includes('cook'))&&(!filter||(filter==='Не хватает одного ингредиента'?p.missing.length+Number(!p.tiers.length)===1:filter==='Требуется эссенция'?!p.tiers.length:filter==='Не хватает ингредиентов'?p.missing.some(s=>!s.required):ready(p)===filter))&&matchesSearch(p.search,query));
+ const matches=ranked(plans.filter(p=>(!owned||prefs.known.includes('cook'))&&(!filter||(filter==='Не хватает одного ингредиента'?p.missing.length+Number(!p.tiers.length)===1:filter==='Требуется эссенция'?!p.tiers.length:filter==='Не хватает ингредиентов'?p.missing.some(s=>!s.required):ready(p)===filter))),text,p=>[mealName(p.dish),p.dish.name,p.search.normalized]);
  if(!only&&!matches.some(p=>p.matched||p.tiers.length))return null;
  return <section className="stack"><h3>Блюда Хелианы · {matches.length}</h3>
  {only&&<><div className="action-row"><label className="checkbox-label"><input type="checkbox" checked={tools} onChange={e=>utensils(e.target.checked)}/>Есть кухонная утварь</label>

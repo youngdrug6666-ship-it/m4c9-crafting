@@ -1,3 +1,4 @@
+import {ranked} from '../encyclopedia/search';
 import { v3CorpseKeys } from '../rulesets/hamundV3Corpse';
 import { evaluateV3Harvest, type V3HarvestAttempt } from '../rulesets/hamundVol3';
 import { confirmV3Harvest } from '../rulesets/hamundV3Inventory';
@@ -91,9 +92,9 @@ export default function GroupHarvest() {
 
   }, [catalog, volumeTwo, volumeThree]);
   const search = creatureSearch.trim().toLocaleLowerCase('ru').replaceAll('ё','е');
-  const availableCreatures = supported.filter(monster =>
-    monster.id === creature || monster.name.ru.toLocaleLowerCase('ru').replaceAll('ё','е').includes(search))
-    .sort((left,right)=>left.name.ru.localeCompare(right.name.ru,'ru'));
+  const availableCreatures=ranked([...supported].sort((a,b)=>a.name.ru.localeCompare(b.name.ru,'ru')),search,m=>[m.name.ru]);
+  const current=supported.find(m=>m.id===creature);
+  if(current&&!availableCreatures.includes(current))availableCreatures.push(current);
   const requested = params.get('personalMonster');
   const v2Requested = volumeTwo?.records.find(row => row.monsterId === requested);
   const v3Requested = groups.get(requested ?? '')?.[0];

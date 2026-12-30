@@ -1,3 +1,4 @@
+import {ranked} from '../encyclopedia/search';
 import { privateTable } from "../privateRuntime/tables";
 import { linkedRecipeDisplayName } from '../data/dndsu2014';
 import { LinkToHelianaRecipe } from './HelianaAlternativeRecipes';
@@ -20,7 +21,7 @@ export default function BookCraft({manageSources = false}: {manageSources?: bool
   useEffect(()=>{let active=true;Promise.all([recipeStorage(),listPersonalRecipes()]).then(([selected,all])=>{if(!active)return;setCatalog(all);const requested=all.find(r=>r.id===requestedRecipe);setRecipe(requested??selected??all[0]);if(requested){setId(crypto.randomUUID());setRollText('');setReady(false);setConditionConfirmations({});}}).catch(e=>{if(active)setError(String(e));});return()=>{active=false;};},[requestedRecipe]);
   const totals=rollText.trim()?rollText.split(/[ ,;]+/).map(Number):[];
   const saved=state.campaigns.some(x=>x.history.some(h=>h.id===id));
-  const filteredCatalog=catalog.filter(r=>(!rarityFilter||r.rarity===rarityFilter)&&(!professionFilter||(r.profession??'alchemy')===professionFilter)&&(`${r.name} ${linkedRecipeDisplayName(r.id, r.name)} ${r.ingredients.map(i=>i.name).join(' ')}`).toLocaleLowerCase('ru').replaceAll('ё','е').includes(query.toLocaleLowerCase('ru').replaceAll('ё','е')));
+  const filteredCatalog=ranked(catalog.filter(r=>(!rarityFilter||r.rarity===rarityFilter)&&(!professionFilter||(r.profession??'alchemy')===professionFilter)),query,r=>[linkedRecipeDisplayName(r.id,r.name),r.name,r.ingredients.map(i=>i.name).join(' ')]);
   const amount=(materialId:string,unit:string)=>selected?.entries.find(x=>x.materialId===materialId&&x.unit===unit&&x.ruleSetId==='kibbles'&&x.sourceBookId==='kibbles-ru')?.quantity ?? 0;
   const materialsReady=!!recipe&&recipe.ingredients.every(x=>amount(x.materialId,x.unit)>=x.quantity);
   const attempt={recipeId:recipe?.id ?? '',requiredHours:recipe?.hours,checkDc:recipe?.dc,checkTotals:totals,toolsReady:ready,materialsReady:!selected||saved||materialsReady,specialConditionsReady:ready&&!!recipe&&recipeConditionsReady(recipe,conditionConfirmations)};

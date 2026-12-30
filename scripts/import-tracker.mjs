@@ -107,6 +107,22 @@ try{
   const classic=group.filter(c=>['MM','VGM','MTF','MToF'].includes(c.book));
   for(const c of group)if(classic.length!==1||classic[0]!==c){delete c.match;ambiguous.push([c.id,[id]])}
  }
+ // Only this reviewed pair differs by a bilingual label and redundant
+ // narration. Keep the bilingual card, both UUIDs and the former URL.
+ // Recheck the comparison if either full tracker export ever changes.
+ const duplicate=cards.find(c=>c.id==='tracker-LCaTG1G4CbpE8Gai');
+ const kaarghaz=cards.find(c=>c.id==='tracker-aSYYCtcXHWjizgiy');
+ if(duplicate&&kaarghaz){
+  for(const [card,expected] of [
+   [duplicate,'81a847d3690a4bd5e511389552d7a606f72aaea4804a8c3f7bddaece670d3914'],
+   [kaarghaz,'49289f56bac98d19a9816facd2396d046204a6ba125fad52fd4dc8f4f6d3f832'],
+  ]){
+   assert.equal(hash(JSON.stringify(raw.find(r=>r.uuid===card.uids[0]))),expected,'Review Kaarghaz profiles');
+   assert.deepEqual([card.type,card.size,card.match,card.uids.length],['humanoid','medium',undefined,1]);
+  }
+  kaarghaz.uids.push(...duplicate.uids);
+  cards.splice(cards.indexOf(duplicate),1);
+ }
  const known=new Set(cards.flatMap(c=>c.uids));
  assert.equal(known.size,raw.length+supplements.length);
  assert(base.every(r=>known.has(r.uuid)));

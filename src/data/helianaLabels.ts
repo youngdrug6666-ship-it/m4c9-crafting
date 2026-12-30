@@ -6,7 +6,10 @@ const creatureTypes: Readonly<Partial<Record<string, string>>> = privateTable<Re
 const rarities: Readonly<Partial<Record<string, string>>> = privateTable<Readonly<Partial<Record<string, string>>>>("src/data/helianaLabels.ts#rarities@9e26c7864120");
 
 export const helianaCreatureTypeLabel = (type: string) => creatureTypes[type] ?? type;
-export const helianaRarityLabel = (rarity: string) => rarities[rarity] ?? rarity;
+export const helianaRarityLabel = (rarity: string) => rarity.split('/').map(value=>{
+ const key=value.trim().toLowerCase().replaceAll('-',' ');
+ return rarities[key] ?? ({artifact:'артефакт',nonmagical:'немагическая','requires attunement':'требует настройки','very rare':'очень редкая'} as Record<string,string>)[key] ?? value.trim();
+}).join(' / ');
 
 const weapons: Readonly<Partial<Record<string, string>>> = privateTable<Readonly<Partial<Record<string, string>>>>("src/data/helianaLabels.ts#weapons@4a608c4a89d0");
 export const helianaWeaponLabel = (id: string, original: string) => weapons[id] ? `${weapons[id]} (${original})` : original;

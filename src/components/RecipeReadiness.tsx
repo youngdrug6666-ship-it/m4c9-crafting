@@ -1,3 +1,4 @@
+import {ranked} from '../encyclopedia/search';
 import { baseName } from '../player/displayNames';
 import {helianaDishes,helianaDishKey,helianaCookingTiers} from '../rulesets/helianaCooking';
 import {dishLabels} from './HelianaCooking';
@@ -32,8 +33,8 @@ export default function RecipeReadiness({records, campaign}: { records: PlayerRe
     <p>Проверяются компоненты выбранных запасов. Для Хелианы здесь учитывается зачарование готовой основы, зарегистрированной для рецепта. Инструменты, время, другие основы и особые условия проверяются в мастерской.</p>
     <label className="roll-field">Найти среди рецептов по запасам<input type="search" value={query} onChange={event=>{setQuery(event.target.value);setLimit(12);}}/></label>
     {([
-      ['Компоненты собраны', results.ready.filter(row=>[row.recipe.name,row.recipe.aliases,row.recipe.searchAliases].join(' ').toLocaleLowerCase('ru').replaceAll('ё','е').includes(term))],
-      ['Не хватает одного вида материала', results.almost.filter(row=>[row.recipe.name,row.recipe.aliases,row.recipe.searchAliases].join(' ').toLocaleLowerCase('ru').replaceAll('ё','е').includes(term))],
+      ['Компоненты собраны', ranked(results.ready,term,row=>[row.recipe.name,[row.recipe.aliases,row.recipe.searchAliases].join(';')])],
+      ['Не хватает одного вида материала', ranked(results.almost,term,row=>[row.recipe.name,[row.recipe.aliases,row.recipe.searchAliases].join(';')])],
     ] as const).map(([label, rows]) => <details key={label} open={rows.length > 0 && rows.length <= 5}>
       <summary>{label} · {rows.length}</summary>
       {!rows.length && <p>Подходящих рецептов пока нет.</p>}

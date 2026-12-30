@@ -10,6 +10,7 @@ import {Link} from 'react-router-dom';
 import {playerSourceName,type PlayerRecord} from '../player/catalog';
 import ItemPropertyDetails from './ItemPropertyDetails';
 import {playerText} from '../player/text';
+import {recipeBlockReason,recipeMethodLabel} from '../player/recipeDistinctions';
 import ReferenceTooltip from './ReferenceTooltip';
 import {MaterialRuleNotices} from './MaterialReference';
 import {referenceAmount,referenceRarity} from '../encyclopedia/format';
@@ -19,16 +20,18 @@ export default function RecipeReference({record,records,matchedId,initialVariant
    (makeBase?variants.find(row=>row.status==='supported'&&row.potionWork):undefined)??variants[0];
  const ingredients=variant?.ingredients??record.ingredients??[];
  const facts=variant?.facts??record.facts??[];
- const note=distinctRecipeNote(record.note,ingredients);
- const conditions=[...new Set([...(variant?.conditions??[]),...(note?[note]:[])].map(playerText).filter(Boolean))];
  const blocked=variant?variant.status==='blocked':record.blocked;
+ const note=blocked&&!variant?undefined:distinctRecipeNote(record.note,ingredients);
+ const conditions=[...new Set([...(variant?.conditions??[]),...(note?[note]:[]),...(record.recipeRequirement?[record.recipeRequirement]:[])].map(playerText).filter(Boolean))];
+ const label=recipeMethodLabel(record);
+ const title=label?record.name+' · '+label:record.name;
  const choice=variant?.workshopChoice;
  const suffix=variant?.catalogChoice?'&plan='+encodeURIComponent(variant.catalogChoice):choice?('beads' in choice?'&beads='+choice.beads:
    '&tier='+choice.tier+(choice.time?'&time='+choice.time:'')):'';
  return <article className="recipe-reference">
-  {!standalone&&<header><div><h3>{showItem?<ReferenceTooltip titleButton label={record.name}>{()=>catalogPreview(
+  {!standalone&&<header><div><h3>{showItem?<ReferenceTooltip titleButton label={title}>{()=>catalogPreview(
     variant?{...record,referenceVariants:[variant]}:record,records,size=>size
-   )}</ReferenceTooltip>:record.name}</h3><span className="recipe-source">{playerSourceName(record.source)}</span></div>
+   )}</ReferenceTooltip>:title}</h3><span className="recipe-source">{playerSourceName(record.source)}</span></div>
    {record.rarity&&!variant&&!(showItem&&findItemDescription(record.id,record.aliases,record.related)?.variantIds?.length)&&<span className="rarity">{referenceRarity(record.rarity)}</span>}</header>}
   {showItem&&<ItemPropertyDetails shownSource={standalone?undefined:record.source} key={record.id} id={record.id} englishName={record.aliases} related={record.related} compact/>}
   {variants.length>1&&<label className="reference-variant">Вариант
@@ -43,7 +46,7 @@ export default function RecipeReference({record,records,matchedId,initialVariant
    {ingredients.map((part,index)=>{
     const material=part.id?records.find(row=>row.section==='materials'&&row.id===part.id):undefined;
     const donors=material?records.filter(row=>row.section==='monsters'&&material.related?.includes(row.id)):[];
-    const name=material?.name??(part.name===part.id?'Название компонента не подтверждено':part.name);
+    const name=blocked&&part.name!==part.id?part.name:material?.name??(part.name===part.id?'Название компонента не подтверждено':part.name);
     return <tr key={(part.id??part.name)+':'+index}><td>{material?<Link to={'/materials?entry='+encodeURIComponent(material.id)}>{name}</Link>:name}</td>
      <td data-label="Количество">{referenceAmount(part.quantity,part.unit)}</td><td data-label="Где получить">{donors.length?donors.map((donor,index)=><span key={donor.id}>{index>0?', ':''}<Link to={'/monsters?entry='+encodeURIComponent(donor.id)}>{donor.name}</Link></span>):material?<Link to={'/materials?entry='+encodeURIComponent(material.id)}>{ingredientOrigin(material)}</Link>:'Источник не подтверждён'}{material&&<SupplyDetails material={material} records={records}/>}</td></tr>;
    })}
@@ -53,7 +56,8 @@ export default function RecipeReference({record,records,matchedId,initialVariant
   {!variant&&!!record.enchantmentMethods?.length&&<ul className="reference-conditions">{record.enchantmentMethods.map(method=><li key={method}>{playerText(method)}</li>)}</ul>}
   {!!conditions.length&&<ul className="reference-conditions">{conditions.map((text,index)=><li key={index}>{text}</li>)}</ul>}
   <MaterialRuleNotices ids={ingredients.flatMap(part=>part.id?[part.id]:[])}/>
-  {blocked&&<p className="reference-hold">{playerText(variant?.blockedReason??record.note??'Автоматическое изготовление этого способа пока недоступно.')}</p>}
+  {blocked&&<p className="reference-hold">{playerText(recipeBlockReason(record,variant))}</p>}
+  {blocked&&record.id==='second-chance'&&<Link className="text-link" to="/harvest?helianaTrophy=second-chance#heliana-loose-trophies">Записать найденные часы →</Link>}
   {record.action&&!blocked&&<Link className="text-link" to={record.action+suffix}>Перейти к изготовлению →</Link>}
  </article>;
 }

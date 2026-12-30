@@ -1,10 +1,12 @@
 import {useSyncExternalStore} from 'react';
 import {tools,balance,type Tool} from './trades';
+import {backgrounds,artisanTools} from './backgrounds';
+import {inExample} from './exampleMode';
 export const abilities=['Сила','Ловкость','Телосложение','Интеллект','Мудрость','Харизма'] as const;
 export type Ability=typeof abilities[number];
 export const skills=['Акробатика','Атлетика','Восприятие','Выживание','Выступление','Запугивание','История','Ловкость рук','Магия','Медицина','Обман','Природа','Проницательность','Расследование','Религия','Скрытность','Убеждение','Уход за животными'];
 export const levels=['Базовые знания','Известен','Не изучен','Нужен наставник','Выдаёт мастер'];
-export type Settings={enabled:boolean;known:Tool[];starters?:string[]};
+export type Settings={enabled:boolean;known:Tool[];starters?:string[];backgroundTool?:Tool};
 export type Artisan=Settings&{id:string;name:string;level?:number;pb?:number;mods:Partial<Record<Ability,number>>;skills:string[];expert:string[];held:Tool[];magic:boolean;background:string;notes:string;knowledge:boolean;recipes:Record<string,string>;wishes:string[];planned?:Record<string,string>;xge:boolean};
 export type Directory={version:1;active:string;profiles:Artisan[]};
 const storageKey='m4c9:artisans:1';
@@ -21,11 +23,13 @@ function integer(v:unknown,lo:number,hi:number){
  return v
 }
 function validate(p:Artisan):Artisan{
- if(!p||typeof p.id!=='string'||typeof p.name!=='string'||!p.id||p.id.length>120||p.name.length>100||typeof p.notes!=='string'||typeof p.background!=='string'||!p.mods||!p.recipes||Array.isArray(p.recipes))throw Error('Повреждён профиль');
+ const record=(obj:unknown)=>obj&&typeof obj==='object'&&!Array.isArray(obj);
+ if(!p||typeof p.id!=='string'||typeof p.name!=='string'||!p.id.trim()||p.id.length>120||p.name.length>100||typeof p.notes!=='string'||typeof p.background!=='string'||!record(p.mods)||!record(p.recipes)||(p.planned!==undefined&&!record(p.planned)))throw Error('Повреждён профиль');
  const known=list(p.known).filter(isTool), trained=list(p.skills).filter(x=>skills.includes(x));
+ const backgroundTool=backgrounds.some(b=>b.artisan&&b.name===p.background)&&p.backgroundTool&&artisanTools.includes(p.backgroundTool)?p.backgroundTool:undefined;
  const planned=Object.fromEntries(Object.entries(p.planned??{}).filter(([id,v])=>id.length<=512&&typeof v==='string'&&v.length<=2048));
  const recipes=Object.fromEntries(Object.entries(p.recipes).filter(([id,v])=>id.length<=512&&levels.includes(v)));
- return {id:p.id,name:p.name,level:integer(p.level,1,20),pb:integer(p.pb,1,12),mods:Object.fromEntries(abilities.flatMap(k=>p.mods[k]===undefined?[]:[[k,integer(p.mods[k],-5,10)]])),skills:trained,known,held:list(p.held).filter(isTool),expert:list(p.expert).filter(k=>trained.includes(k)||isTool(k)&&known.includes(k)),magic:p.magic===true,background:p.background,notes:p.notes,enabled:p.enabled===true,xge:p.xge===true,knowledge:p.knowledge===true,recipes,planned,wishes:list(p.wishes),starters:list(p.starters??[]).slice(0,balance.starters)}
+ return {id:p.id,name:p.name,level:integer(p.level,1,20),pb:integer(p.pb,1,12),mods:Object.fromEntries(abilities.flatMap(k=>p.mods[k]===undefined?[]:[[k,integer(p.mods[k],-5,10)]])),skills:trained,known,held:list(p.held).filter(isTool),expert:list(p.expert).filter(k=>trained.includes(k)||isTool(k)&&known.includes(k)),magic:p.magic===true,background:p.background,backgroundTool,notes:p.notes,enabled:p.enabled===true,xge:p.xge===true,knowledge:p.knowledge===true,recipes,planned,wishes:list(p.wishes),starters:list(p.starters??[]).slice(0,balance.starters)}
 }
 export function parseDirectory(text:string):Directory{
  const d=JSON.parse(text);
@@ -35,6 +39,11 @@ export function parseDirectory(text:string):Directory{
  return {version:1,profiles,active:d.active}
 }
 function load():Directory{
+ if(inExample){
+  const known:Tool[]=['alchemist','herbalist','poison','cook'];
+  const p={...blank('example','Пример · ремесленник'),known,held:[...known],enabled:true,level:5,mods:{Интеллект:3,Мудрость:3}};
+  return {version:1,active:p.id,profiles:[p]}
+ }
  const first=blank('quick')
  if(typeof localStorage!=='undefined'){
   const raw=localStorage.getItem(storageKey);
@@ -44,33 +53,41 @@ function load():Directory{
  }
  return {version:1,active:first.id,profiles:[first]}
 }
-let directory:Directory,warning=false,locked=false;
+let directory:Directory,warning=false,locked=false,revision=0;
 try{directory=load()}catch{directory={version:1,active:'quick',profiles:[blank('quick')]};warning=locked=true}
 const listeners=new Set<()=>void>();
 const subscribe=(fn:()=>void)=>{listeners.add(fn);return ()=>{listeners.delete(fn)}};
 const snapshot=()=>directory;
 export const readSettings=()=>directory.profiles.find(p=>p.id===directory.active)!;
 function save(d:Directory){
+ revision++;
  directory=d;
- try{if(!locked)localStorage.setItem(storageKey,JSON.stringify(d));warning=locked}catch{warning=true}
+ try{if(!locked&&!inExample)localStorage.setItem(storageKey,JSON.stringify(d));warning=locked}catch{warning=true}
  listeners.forEach(fn=>fn());
 }
 export function change(next:Settings){
  const p=readSettings();
  if('id' in next&&next.id!==p.id)return;
  const merged={...p,...next};
+ merged.starters=[...new Set(merged.starters??[])].slice(0,balance.starters);
  merged.expert=merged.expert.filter(x=>merged.skills.includes(x)||isTool(x)&&merged.known.includes(x));
  save({...directory,profiles:directory.profiles.map(item=>item.id===p.id?merged:item)})
 }
 export function useTrades(){
  const book=useSyncExternalStore(subscribe,snapshot,snapshot);
- const patch=(part:Partial<Artisan>)=>change({...readSettings(),...part});
- function select(id:string){if(book.profiles.some(p=>p.id===id))save({...book,active:id})}
+ const prefs=book.profiles.find(p=>p.id===book.active)!;
+ const patch=(part:Partial<Artisan>)=>{if(book===directory)change({...prefs,...part})};
+ function select(id:string){if(directory.profiles.some(p=>p.id===id))save({...directory,active:id})}
  function add(profiles:Artisan[]=[blank('','Новый ремесленник')]){
   const copies=profiles.map(p=>({...p,id:crypto.randomUUID()}));
-  if(copies.length)save({...book,active:copies[0].id,profiles:[...book.profiles,...copies]})
+  if(copies.length)save({...directory,active:copies[0].id,profiles:[...directory.profiles,...copies]})
  }
- return {book,prefs:readSettings(),patch,warning,change,select,add}
+ // Workspace commits can wait behind a previous IndexedDB write.
+ function current(){
+  if(book!==directory)throw Error('Профиль изменился. Проверьте условия и подтвердите заново.');
+  return prefs
+ }
+ return {book,prefs,revision,current,patch,warning,change,select,add}
 }
 export const proficiency=(p:Artisan)=>p.pb??(p.level?2+Math.floor((p.level-1)/4):undefined);
 export type Advantage='normal'|'advantage'|'disadvantage';

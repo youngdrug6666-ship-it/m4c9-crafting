@@ -84,7 +84,11 @@ export function recordKibblesHarvest(state: WorkspaceState, campaignId: string, 
   const lines = loot.map(part => ({materialId:part.id,materialName:part.name,unit:'шт',quantity:part.quantity,ruleSetId:'kibbles',sourceBookId:'kibbles-ru'}));
   const next = lines.reduce((current,line) => {
     const held = current.campaigns.find(campaign=>campaign.id===campaignId)?.entries.find(entry=>lineKey(entry)===lineKey(line));
-    return updateLine(current,campaignId,{...line,quantity:line.quantity+(held?.quantity??0)});
+    // A previous batch's shelf life must never transfer to a fresh harvest.
+    const note=held?.note?.includes('Мастер трофеев')
+      ? held.note.split('M4C9 · Мастер трофеев')[0]+'Смешанные партии · сроки консервации прежней добычи см. в истории.'
+      : held?.note;
+    return updateLine(current,campaignId,{...line,quantity:line.quantity+(held?.quantity??0),...(note&&{note})});
   },state);
   return {...next,campaigns:next.campaigns.map(c => c.id !== campaignId ? c : {...c, history:[{
     id, campaignId, kind:'harvest', subjectId, timestamp,

@@ -58,9 +58,12 @@ export function ToolUse({k}:{k:Tool}){
  <small>{tools[k]} · {p.known.includes(k)?'владею':'владение не отмечено'} · {p.held.includes(k)?'при себе':'наличие не отмечено'}. <Link className="text-link" to="/profile">Мои владения</Link></small>
  <p>1к20 + модификатор ({ability}) + мастерство за применимое владение один раз, удвоенное при компетентности. При успехе задача выполнена. Цена неудачи зависит от ситуации.</p>
  <label className="checkbox-label"><input type="checkbox" checked={p.xge} onChange={()=>{patch({xge:!p.xge});allow(false)}}/>Включить сочетания навыков и инструментов Занатара</label>
- {p.xge&&(check.dual?<label className="checkbox-label"><input type="checkbox" checked={approved} onChange={()=>allow(!approved)}/>Мастер разрешил преимущество в этой ситуации</label>:<small>Нужны оба владения и набор. Вместо преимущества мастер может дать дополнительную пользу.</small>)}
+ {p.xge&&(check.dual?<label className="checkbox-label"><input type="checkbox" checked={approved} onChange={()=>{allow(!approved);setRoute(false)}}/>Мастер разрешил преимущество по Занатару</label>:<small>Нужны оба владения и набор. Вместо преимущества мастер может дать дополнительную пользу.</small>)}
  {p.xge&&check.dual&&<small>Вместо преимущества мастер может дать дополнительную информацию или иную пользу при успехе.</small>}
- {navigator&&<label className="checkbox-label"><input type="checkbox" checked={route} onChange={()=>setRoute(!route)}/>Картограф-навигатор · M4C9. Мастер подтвердил проверку маршрута по карте с навигационными инструментами. Преимущество не складывается.</label>}
+ {navigator&&<div className="trade-note"><strong>Ваш персонаж может применить специализацию</strong>
+ <p>Картограф-навигатор · M4C9. Только для маршрута по карте с навигационными инструментами. {hindrance?'Помеха → один к20.':'Один к20 → лучший из двух.'} Преимущество не складывается.</p>
+ <button type="button" className="quiet-button" aria-pressed={route} onClick={()=>{setRoute(!route);allow(false)}}>{route?'Отменить преимущество':'Применить с разрешения мастера'}</button>
+ <Link className="ref-link" to="/trades?trade=13">Проверить маршрут с записью в историю</Link></div>}
  <label className="checkbox-label"><input type="checkbox" checked={hindrance} onChange={()=>impede(!hindrance)}/>Есть помеха</label>
  {valid&&<small>{mode==='normal'?hindrance?'Преимущество и помеха отменяют друг друга · 1к20':'Обычная проверка · 1к20':mode==='advantage'?'Преимущество · лучший из двух к20':'Помеха · худший из двух к20'}</small>}
  {valid&&<div className="action-row"><button type="button" className="action-button" onClick={()=>{const r=rollD20(bonus,mode);tell(stamp+'|'+r.dice.join(' и ')+' → '+r.total+' · '+(r.total>=+dc?'Успех':'Неудача'))}}>Бросить · {chance(+dc,bonus,mode)}%</button>{key===stamp&&<strong>{record}</strong>}</div>}

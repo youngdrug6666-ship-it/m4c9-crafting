@@ -1,7 +1,7 @@
 import {lineKey} from '../features/engine';
 import type {InventoryLine} from '../types/catalog';
 import type {PlayerRecord} from './catalog';
-import {normalizeSearch,prepareSearchText,matchesSearch} from '../encyclopedia/search';
+import {rankText,normalizeSearch,prepareSearchText,matchesSearch} from '../encyclopedia/search';
 export {rulesBySource} from './recipeReadiness';
 import {rankBookIngredients,rulesBySource} from './recipeReadiness';
 import {groupEquivalentItems} from './itemMatches';
@@ -40,8 +40,8 @@ export function materialIndex(records:readonly PlayerRecord[]){
     matches=entries.filter(x=>x.row.name.toLowerCase().split(' ').includes('эссенция'));
    }
   }
-  return matches.map(x=>({row:x.row,exact:x.exact.includes(query.normalized)}))
-   .sort((a,b)=>Number(b.exact)-Number(a.exact)||a.row.name.length-b.row.name.length);
+  return matches.map(x=>({row:x.row,exact:x.exact.includes(query.normalized),rank:rankText(value,x.row.name,[x.row.displayName,x.row.aliases,x.row.searchAliases].join(";"))}))
+   .sort((a,b)=>Number(b.exact)-Number(a.exact)||a.rank-b.rank||a.row.name.length-b.row.name.length);
  };
 }
 export function materialLine(row:PlayerRecord,quantity:number):InventoryLine|undefined{

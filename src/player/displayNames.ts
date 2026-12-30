@@ -1,3 +1,4 @@
+import {distinguishRecipes} from './recipeDistinctions';
 import type {PlayerRecord} from './catalog';
 import {helianaWeaponLabel,helianaCreatureTypeLabel,helianaRarityLabel,helianaItemTypeLabel} from '../data/helianaLabels';
 const norm=(s:string)=>s.toLowerCase().replaceAll('ё','е').trim();
@@ -19,13 +20,14 @@ export function distinguish(records:PlayerRecord[]){
    const parts=[r.creatureType&&helianaCreatureTypeLabel(r.creatureType),donor,
     r.section==='monsters'&&same.length>1&&r.tracker?.book,
     r.section==='monsters'&&same.length>1&&r.challenge&&'ПО '+r.challenge,
-    r.rarity&&helianaRarityLabel(r.rarity),
+    r.rarity&&group.some(o=>o.rarity!==r.rarity)&&'редкость — '+helianaRarityLabel(r.rarity),
     same.length>1&&r.section==='materials'&&!donor&&!r.creatureType&&uses.get(r.id)?.[0]];
    const suffix=[...new Set(parts.filter((v):v is string=>!!v&&!norm(r.name).includes(norm(v))))];
    // Presentation only. Keep exports and stored records unchanged.
    if(suffix.length)Object.defineProperty(r,'displayName',{value:[r.name,...suffix].join(' · '),configurable:true});
   }
  }
+ distinguishRecipes(records);
 }
 export const display=(r:PlayerRecord)=>r.displayName??r.name;
 

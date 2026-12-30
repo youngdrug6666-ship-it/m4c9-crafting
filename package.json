@@ -1,7 +1,7 @@
 {
   "name": "m4c9-crafting",
   "private": true,
-  "version": "3.0.0",
+  "version": "3.2.1",
   "type": "module",
   "scripts": {
     "dev": "vite",

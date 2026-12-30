@@ -14,12 +14,12 @@ import {substitutionIndex} from '../player/finderCompatibility';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {useWorkspace} from '../storage/WorkspaceProvider';
-import {loadUnifiedCatalog,playerSourceName,type PlayerRecord} from '../player/catalog';
+import {loadUnifiedCatalogForView as loadUnifiedCatalog,playerSourceName,type PlayerRecord} from '../player/referenceCatalog';
 import {finderIndex,materialIndex,materialLine,parseLine,quantityOf} from '../player/finder';
 import {lineKey} from '../features/engine';
 import type {InventoryLine} from '../types/catalog';
 import {findMaterialProperties} from '../encyclopedia/materials';
-import {searchTextMatches} from '../encyclopedia/search';
+import {ranked,searchTextMatches} from '../encyclopedia/search';
 import RecipeReference from '../components/RecipeReference';
 import MaterialReference from '../components/MaterialReference';
 
@@ -90,6 +90,8 @@ export default function FinderPage(){
  },[index,lines,compatible,options]);
  const materials=useMemo(()=>new Map(records.filter(r=>r.section==='materials').map(r=>[r.source+'|'+r.id,r])),[records]);
  const held=lines.map(x=>materials.get(x.sourceBookId+'|'+x.materialId));
+ const [expandedStock,expandStock]=useState(false),[stockQuery,filterStock]=useState('');
+ const pasted=useRef<HTMLDetailsElement>(null);
  const stockGroups=new Map<string,number[]>();
  lines.forEach((l,i)=>{
   const key=l.materialId.startsWith('heliana:base:')&&l.instance&&Object.keys(l.instance).every(k=>['id','charges'].includes(k))&&!l.instance.charges&&!l.note?JSON.stringify([l.sourceBookId,l.materialId,l.unit,l.materialName]):lineKey(l);
@@ -99,14 +101,14 @@ export default function FinderPage(){
  const showCraft=['Всё','Предметы','Зелья'].includes(view);
  const p=trades.prefs;
  const knowledge=(r:PlayerRecord)=>knownLevel(p,r);
- for(const hit of matches){
+ for(const hit of ranked(matches,text,x=>[x.recipe.name,[x.recipe.aliases,x.item?.name].join(';')])){
   const r=hit.recipe,k=recipeTool(r),learned=knowledge(r);
   if(p.knowledge&&onlyKnown&&!['Базовые знания','Известен'].includes(learned))continue;
   const x={...hit,status:craftReadiness(p,hit.status,learned,k,!!r.enchantmentStock,!!r.blocked,hit.row?.missing.length)};
   const potion=(x.item?.kind??x.recipe.kind)==='potion'||/^(зелье|эликсир|potion of) /iu.test(x.item?.name??x.recipe.name);
   if(view==='Предметы'&&potion||view==='Зелья'&&!potion)continue;
   if(byTool&&trades.prefs.known.length&&!trades.prefs.known.some(tool=>fitsTool(x.recipe,tool)))continue;
-  if(status&&x.status!==status||book&&x.recipe.source!==book||quality&&x.recipe.rarity!==quality||kind&&(x.item?.kind??x.recipe.kind)!==kind||text&&!searchTextMatches([x.recipe.name,x.recipe.aliases,x.item?.name].join(' '),text))continue;
+  if(status&&x.status!==status||book&&x.recipe.source!==book||quality&&x.recipe.rarity!==quality||kind&&(x.item?.kind??x.recipe.kind)!==kind)continue;
   results.set(x.key,[...results.get(x.key)??[],x]);
  }
  function update(next:InventoryLine[]){setLines(finderBasket.update(next));more(16)}
@@ -121,11 +123,14 @@ export default function FinderPage(){
  }
  function accept(){
   const next=[...lines];
-  setDraft(draft.filter(d=>{
+  const remaining=draft.filter(d=>{
    const added=draftLines(d,bases);
    if(!added.length)return true;
    next.push(...added);return false;
-  }));
+  });
+  setDraft(remaining);
+  if(!remaining.length&&pasted.current)pasted.current.open=false;
+  expandStock(false);filterStock('');
   update(next);write('');
  }
  return <div className="page stack">
@@ -138,10 +143,10 @@ export default function FinderPage(){
  {!!lines.length&&<button className="text-link finder-jump" onClick={()=>jump(resultHeading.current)}>К результатам ↓</button>}
  <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(6rem,22%)",gap:"0.75rem"}}><label className="roll-field">Материал<input type="search" value={query} onChange={e=>search(e.target.value)} placeholder="Поиск · RU / EN"/></label>
  <label className="roll-field">Количество<input value={amount} onChange={e=>count(e.target.value)}/></label></div>
- {query&&[...bases.values()].filter(b=>searchTextMatches(b.name,query)).slice(0,8).map(b=><button className="quiet-button" key={b.id} disabled={!validBaseCount(baseCount)} onClick={()=>addPhysical(b.id,baseCount)}>+ {b.name} · основа</button>)}
+ {query&&ranked([...bases.values()],query,b=>[b.name]).slice(0,8).map(b=><button className="quiet-button" key={b.id} disabled={!validBaseCount(baseCount)} onClick={()=>addPhysical(b.id,baseCount)}>+ {b.name} · основа</button>)}
  {query&&!validBaseCount(baseCount)&&<small>Для готовых основ укажите целое количество от 1 до {instanceBatch} за один ввод.</small>}
  {query&&<div className="stack">{lookup(query).slice(0,12).map(({row})=><button className="quiet-button" key={row.id} disabled={!materialLine(row,quantityOf(amount)??0)} onClick={()=>{update([...lines,materialLine(row,quantityOf(amount)!)!]);search('');count('1')}}>+ {label(row)}</button>)}</div>}
- <details><summary>Вставить список материалов и основ{draft.length?' · на проверке '+draft.length:''}</summary>
+ <details ref={pasted}><summary>Вставить список материалов и основ{draft.length?' · на проверке '+draft.length:''}</summary>
  <small>Одна позиция на строку, например «2 Кираса» или «Грубая эссенция × 3». При совпадении названий выберите нужную книгу или основу.</small>
  <textarea style={{width:'100%'}} rows={5} value={paste} onChange={e=>write(e.target.value)} placeholder="1 глаз аболета"/>
  <button className="quiet-button" disabled={!paste.trim()||!!draft.length} onClick={parse}>Разобрать список</button>
@@ -162,7 +167,9 @@ export default function FinderPage(){
  </details>
  {selected&&<button className="quiet-button" onClick={()=>{setLines(finderBasket.fromCampaign(selected));more(16)}}>Заменить список запасами · {selected.name}</button>}
  {!!lines.length&&<button className="quiet-button" onClick={()=>update([])}>Очистить подбор</button>}
- {[...stockGroups].map(([key,positions])=>{const i=positions[0],line=lines[i];return <div className="stock-row" key={key}>
+  {stockGroups.size>6&&<button type="button" className="quiet-button" aria-expanded={expandedStock} onClick={()=>expandStock(!expandedStock)}>{expandedStock?'Свернуть запасы':'Показать все запасы · '+stockGroups.size}</button>}
+ {stockGroups.size>6&&expandedStock&&<label className="roll-field">Найти в запасах<input type="search" value={stockQuery} onChange={e=>filterStock(e.target.value)}/></label>}
+ {ranked([...stockGroups],stockGroups.size>6&&expandedStock?stockQuery:'',([,p])=>[held[p[0]]?.displayName??held[p[0]]?.name??lines[p[0]].materialName??'',held[p[0]]?.aliases]).slice(0,stockGroups.size>6&&!expandedStock?3:undefined).map(([key,positions])=>{const i=positions[0],line=lines[i];return <div className="stock-row" key={key}>
  <strong>{held[i]?.displayName??held[i]?.name??line.materialName??'Отдельный экземпляр'}</strong><small>{playerSourceName(line.sourceBookId)} · {line.unit}{line.instance&&line.materialId==='hamund-v2-cranium-rat-swarm-mind'&&<> · зарядов {line.instance.charges}</>}{line.instance?.helianaBreathSac&&<><br/>{sacLabel(line)}</>}</small>
  <input aria-label="Количество в подборе" style={{width:'7em'}} key={positions.length+'-'+line.quantity} defaultValue={positions.length>1?positions.length:line.quantity} readOnly={!!line.instance} onBlur={e=>{
  const n=quantityOf(e.target.value);if(!n){e.target.value=String(line.quantity);return}

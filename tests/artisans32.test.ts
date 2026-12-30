@@ -39,7 +39,7 @@ test('Все наборы и короткий отдых повара',()=>{
  expect(cookRest([1,0,3,2,4,0])).toBe(10);expect(()=>cookRest(Array(7).fill(1))).toThrow();
 });
 test('Одна скидка на расходники, книжные ограничения сохраняются',()=>{
- const a={enabled:true,approved:true,known:trades[1].needs};
+ const a={enabled:true,approved:true,known:trades[1].needs,held:trades[1].needs};
  expect(potionPrice(50,'potion',a)).toBe(45);
  expect(potionPrice(50,'potion')).toBe(50);
  expect(potionPrice(.01,'potion',a)).toBe(.01);
@@ -50,7 +50,7 @@ test('Одна скидка на расходники, книжные огран
 test('Заготовка выделена в отдельную партию. Повторное нажатие безопасно',()=>{
  const d=kMeals.find(d=>d.id==='sticks')!;
  const ws=workspace(d.parts.map(p=>line(p.ids[0],p.qty)));
- const a={preserve:{enabled:true,approved:true,known:trades[9].needs},dishId:d.id,sweet:false,chosen:d.parts.map(p=>p.ids[0]),mode:'majority' as const,totals:Array(d.checks).fill(d.dc),heat:true,verified:true};
+ const a={preserve:{enabled:true,approved:true,known:trades[9].needs,held:trades[9].needs},dishId:d.id,sweet:false,chosen:d.parts.map(p=>p.ids[0]),mode:'majority' as const,totals:Array(d.checks).fill(d.dc),heat:true,verified:true};
  const next=confirmMeal(ws,'x','batch',a,'2026-12-01T10:00:00.000Z');
  expect(parseWorkspace(exportWorkspace(next))).toEqual(next);
  expect(next.campaigns[0].entries[0].materialName).toContain('36 ч');
@@ -86,7 +86,7 @@ test.each(jobs)('Проект $name · флаги, расход, успех, п�
 test('У каждого ремесла есть отдельный сценарий с допуском мастера и журналом без начисления',async()=>{
  const {practice,practiceQuote,recordPractice}=await import('../src/player/practice');
  expect(practice).toHaveLength(trades.length);
- const p={...blank('two'),enabled:true,known:Object.keys(tools) as Tool[]};
+ const p={...blank('two'),enabled:true,known:Object.keys(tools) as Tool[],held:Object.keys(tools) as Tool[]};
  const ws=workspace([]);
  for(const [trade,t] of trades.entries()){
   expect([...practice[trade].choices].sort()).toEqual([...t.benefits].sort());

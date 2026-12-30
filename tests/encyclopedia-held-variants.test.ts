@@ -13,7 +13,7 @@ test('Том I — справочный состав виден без камп�
  const {records,errors}=await loadPlayerCatalog();
  expect(errors).toEqual([]);
  const rows=records.filter(r=>r.section==='recipes'&&r.source==='hamund-v1-ru'&&r.referenceVariants?.length);
- expect(rows).toHaveLength(28);
+ expect(rows).toHaveLength(23);
  for(const record of rows){
   expect(record.blocked).toBe(true);
   expect(record.ingredients).toEqual([]);
@@ -26,13 +26,16 @@ test('Том I — справочный состав виден без камп�
    expect(v.status).toBe('blocked');
    expect(v.blockedReason).toBeTruthy();
    expect(v.references[0].bookId).toBe('hamund-v1-ru');
-   expect(v.ingredients.every(i=>i.name&&!i.id)).toBe(true);
+   for(const ingredient of v.ingredients){
+    expect(ingredient.name).toBeTruthy();
+    if(ingredient.id)expect(records.find(r=>r.section==='materials'&&r.id===ingredient.id)?.source).toBe(record.source);
+   }
   }
  }
  const variants=(key:string)=>rows.find(r=>r.id==='hamund-v1-craft-'+key)!.referenceVariants!;
  expect(variants('dragon-fury-held')).toHaveLength(4);
  expect(variants('negative-energy-crystal-held')[0].rarity).toBe('very-rare');
- expect(variants('troll-amulet-held')[0].rarity).toBe('rare');
+ expect(records.find(row=>row.id==='hamund-v1-craft-troll-amulet-held')).toMatchObject({blocked:false,rarity:'rare'});
  expect(variants('angel-robe-held')[0].ingredients[0].quantity).toBeUndefined();
  expect(variants('sahuagin-held')[0].ingredients.map(i=>i.quantity)).toEqual([1,undefined,undefined,undefined]);
  expect(variants('dracolich-censer-held')[0].ingredients[0].name).toBe('Дым демилича');

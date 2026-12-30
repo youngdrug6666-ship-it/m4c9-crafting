@@ -67,6 +67,8 @@ export interface PlayerRecord {
   componentGuide?: ComponentGuide;
   tracker?:{aliasId?:string;uids:string[];book?:string;edition?:string;detail?:string};
   familyId?:string;
+  recipeVariant?:string;
+  recipeRequirement?:string;
   referenceVariants?:RecipeReferenceVariant[];
   referenceUrl?:string; id: string; section: Section; name: string; aliases?: string; source: string; kind?: string;
   rarity?: string; challenge?: string; size?: string; creatureType?: string; blocked?: boolean; note?: string; action?: string;
@@ -104,7 +106,30 @@ export async function loadPlayerCatalog(): Promise<{ records: PlayerRecord[]; er
   const errors: string[] = [];
   let helianaRows:ReturnType<typeof parseHelianaTypeHarvest>=[];
   let helianaRecipes:ReturnType<typeof parseHelianaRecipeCatalog>=[];
-  const add = (r: PlayerRecord) => { const key = `${r.section}:${r.id}`; const old=records.get(key); records.set(key,old?{...old,...r,name:old.section==='items'?old.name:r.name,searchAliases:`${old.searchAliases??old.aliases??''} ${old.name} ${r.searchAliases??''} ${r.aliases??''} ${r.name}`,related:[...new Set([...(old.related??[]),...(r.related??[])])]}:r); };
+  const add = (r: PlayerRecord) => {
+    const key = `${r.section}:${r.id}`;
+    const old = records.get(key);
+    if (!old) { records.set(key,r); return; }
+    const related = [...new Set([...(old.related??[]),...(r.related??[])])];
+    if (r.section === 'items') {
+      // Hamund III has several donor recipes for the same output. Keep only
+      // common properties here. Every method owns its own ingredients and URL.
+      const names = [old.name,r.name].map(name=>name.split(' · ')[0]);
+      const searchAliases = [...new Set([
+        ...(old.searchAliases?.split(' | ')??[]), old.aliases, old.name, r.aliases, r.searchAliases, r.name,
+      ].filter(Boolean))].join(' | ');
+      records.set(key,{
+        id:old.id, section:'items', source:old.source, name:names[0]===names[1]?names[0]:old.name,
+        related, searchAliases, aliases:old.aliases??r.aliases, familyId:old.familyId, kind:old.kind,
+        rarity:old.rarity===r.rarity?old.rarity:undefined, blocked:!!old.blocked&&!!r.blocked,
+        note:old.note===r.note?old.note:undefined,
+        facts:JSON.stringify(old.facts)===JSON.stringify(r.facts)?old.facts:undefined,
+      });
+      return;
+    }
+    const searchAliases = `${old.searchAliases??old.aliases??''} ${old.name} ${r.searchAliases??''} ${r.aliases??''} ${r.name}`;
+    records.set(key,{...old,...r,searchAliases,related});
+  };
   for (const [section, rows] of Object.entries(collections)) for (const r of rows.filter(r=>hasPrivateLibrary()||r.origin!=='demo')) add({
     id:r.id, section:section as Section, name:r.name.ru, aliases:r.name.en, source:r.source.bookId,
     kind:'kind' in r ? r.kind : 'category' in r ? r.category : undefined,
@@ -114,7 +139,7 @@ export async function loadPlayerCatalog(): Promise<{ records: PlayerRecord[]; er
   const read = async <T,>(label: string, fn: () => Promise<T>, apply: (data:T)=>void) => {
     try { apply(await fn()); } catch { errors.push(`Не удалось загрузить ${label}. Повторите открытие раздела.`); }
   };
-  const recipe = (r: {id:string;itemId?:string;familyId?:string;name:string;bookId?:string;rarity?:string;kind?:string;profession?:string;blockedReason?:string;status?:string;priceGp?:number;continuous?:boolean;hours?:number;dc?:number;tool?:string;requirementOriginal?:string;specialConditions?:readonly string[];ingredients:readonly {materialId:string;name?:string;quantity?:number;unit?:string}[]}, system:string, query:string) => {
+  const recipe = (r: {id:string;itemId?:string;variant?:string;itemChoice?:{condition:string};familyId?:string;name:string;bookId?:string;rarity?:string;kind?:string;profession?:string;blockedReason?:string;status?:string;priceGp?:number;continuous?:boolean;hours?:number;dc?:number;tool?:string;requirementOriginal?:string;specialConditions?:readonly string[];ingredients:readonly {materialId:string;name?:string;quantity?:number;unit?:string}[]}, system:string, query:string) => {
     const source=r.bookId ?? 'kibbles-ru';
     const ingredients=r.ingredients.map(i=>({id:i.materialId,name:i.name??i.materialId,quantity:i.quantity,unit:i.unit}));
     const action=`/workshop?${new URLSearchParams({craftSystem:system,[query]:r.id})}`;
@@ -123,7 +148,11 @@ export async function loadPlayerCatalog(): Promise<{ records: PlayerRecord[]; er
     const held=hamundHeldVariants(r);
     const display=held?{...data,referenceVariants:held,rarity:held.map(v=>v.rarity).join('/'),note:undefined,
       facts:held.length===1?held[0].facts:[]}:data;
-    add({...display,id:r.id,section:'recipes'});add({...display,id:(!hasRuleData()?publicItemIdentity(r.id):undefined)??r.itemId??r.id,section:'items',related:[r.id]});
+    add({...display,id:r.id,section:'recipes',recipeVariant:r.variant,recipeRequirement:r.itemChoice?.condition});
+    // The thin reference viewer can use an SRD fallback. A loaded library
+    // always uses its own output ID, including specific family variants.
+    const itemId = r.itemId ?? (!hasRuleData()?publicItemIdentity(r.id):undefined) ?? r.id;
+    add({...display,id:itemId,section:'items',related:[r.id]});
     for (const i of ingredients) if(i.name!==i.id) add({id:i.id,section:'materials',name:i.name,source,unit:i.unit});
   };
   await Promise.all([
@@ -486,7 +515,9 @@ export async function loadUnifiedCatalog(){
  for(const entry of species){
   const {id,uids,name,aliases,book,edition,detail,cr,size,type,match}=entry;
   const previous=match?index.get(match):undefined;
-  const tracker={aliasId:id,uids,book,edition,detail};
+  // A grouped tracker row can have an older independent card URL.
+  const aliasId=!previous&&uids.length===2?'tracker-'+uids[1].split('.').at(-1):id;
+  const tracker={aliasId,uids,book,edition,detail};
   const searchAliases=[previous?.searchAliases,name,...aliases,book,detail].filter(Boolean).join(' ');
   if(previous){
    previous.tracker=tracker;

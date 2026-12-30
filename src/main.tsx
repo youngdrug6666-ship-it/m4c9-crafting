@@ -1,7 +1,9 @@
+import {inExample} from './player/exampleMode';
 import './style.css';
 import {installPublicRuntime,installPrivateRuntime,readPrivateRuntime,validatePrivateRuntime,pendingPrivateImport,finishPrivateImport} from './privateRuntime/tables';
 async function boot(){
  installPublicRuntime();let warning='';
+ if(inExample){await import('./appMain');return}
  try{const stored=await readPrivateRuntime();if(stored)installPrivateRuntime(await validatePrivateRuntime(stored));}
  catch{warning='Личную библиотеку не удалось прочитать. Общедоступный каталог работает; сохранённые данные не удалены. Проверьте резервную копию в личной библиотеке.';}
  try{const pending=await pendingPrivateImport();if(pending){const {parseSession,restoreSession}=await import('./private/sessionBackup');await restoreSession(parseSession(pending));await finishPrivateImport();}}

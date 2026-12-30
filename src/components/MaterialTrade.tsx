@@ -1,3 +1,4 @@
+import {ranked} from '../encyclopedia/search';
 import { Link } from 'react-router-dom';
 import type {ComponentOffer} from './HelianaTrade';
 import {useEffect,useState} from 'react';
@@ -42,8 +43,9 @@ export default function MaterialTrade({offer,materialId,initialQuantity,returnRe
     : catalogMaterial?.facts?.find(fact=>fact.label==='Сложность добычи')?.value.match(/^СЛ (\d+)$/)?.[1];
   const suggested = offer && chosen?.material.sourceBookId === 'heliana-en-v2' && tradeKind === offer.component &&
     (!offer.demand || offer.demand === catalogMaterial?.creatureType) ? offer[direction] : undefined;
-  const visible=candidates.filter(row=>row.key===key || (!!query.trim() && row.label.toLocaleLowerCase('ru').includes(query.trim().toLocaleLowerCase('ru'))));
-  const options=(direction==='sell'&&!query?candidates:visible).slice(0,100);
+  const visible=ranked<typeof candidates[number]>(candidates,query,row=>[row.label]);
+  const options=(direction==='buy'&&!query.trim()?[]:visible).slice(0,100);
+  if(chosen&&!options.some(r=>r.key===key))options.push(chosen);
   const individual = direction==='sell' && !!(chosen?.material && 'instance' in chosen.material && chosen.material.instance);
   const quantity=individual?1:Number(amount), gp=Number(price);
   const valid=chosen && Number.isFinite(quantity)&&quantity>0&&price.trim()&&Number.isFinite(gp)&&gp>=0

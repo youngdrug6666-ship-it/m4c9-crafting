@@ -1,4 +1,4 @@
-const rarityNames:Record<string,string>={'обычная':'Обычный','необычная':'Необычный','редкая':'Редкий','очень редкая':'Очень редкий','легендарная':'Легендарный',common:'Обычный',uncommon:'Необычный',rare:'Редкий','very rare':'Очень редкий',legendary:'Легендарный',artifact:'Артефакт',mundane:'Немагический'};
+const rarityNames:Record<string,string>={'обычная':'Обычный','необычная':'Необычный','редкая':'Редкий','очень редкая':'Очень редкий','легендарная':'Легендарный',common:'Обычный',uncommon:'Необычный',rare:'Редкий','very rare':'Очень редкий',legendary:'Легендарный',artifact:'Артефакт',nonmagical:'Немагический',mundane:'Немагический'};
 export const referenceRarity=(value:string)=>value.split('/').map(part=>rarityNames[part.trim().toLowerCase().replaceAll('-',' ')]??part.trim()).join(' / ');
 export function referenceAmount(quantity:number|undefined,unit?:string):string {
  if(quantity===undefined||!Number.isFinite(quantity)||quantity<=0)return 'Количество не подтверждено';

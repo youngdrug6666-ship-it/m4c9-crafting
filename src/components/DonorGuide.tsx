@@ -7,7 +7,7 @@ import {creatureHarvestOptions,sizeLabels} from '../player/creatureHarvestOption
 import {helianaCreatureTypeLabel} from '../data/helianaLabels';
 import {anatomyEvidence} from '../encyclopedia/anatomy';
 import {anatomyStatus,profiles} from '../encyclopedia/anatomyStatus';
-import {compareChallenge,searchTextMatches} from '../encyclopedia/search';
+import {compareChallenge,ranked} from '../encyclopedia/search';
 import {HelianaGuide} from './FieldGuide';
 import ReferenceTooltip from './ReferenceTooltip';
 
@@ -27,11 +27,11 @@ export default function DonorGuide({entry,candidates,records,tier,initial}:{entr
   }).sort((a,b)=>Number(!!b.evidence)-Number(!!a.evidence)||a.row.name.localeCompare(b.row.name,'ru'));
  },[entry,candidates,records,tier]);
  type Field='type'|'size'|'cr'|'status'|'condition';
- const matching=all.filter(x=>Object.entries(filters).every(([k,v])=>!v||x[k as Field]===v)&&(!query||searchTextMatches(x.row.name+' '+(x.row.aliases??''),query)));
+ const matching=ranked(all.filter(x=>Object.entries(filters).every(([k,v])=>!v||x[k as Field]===v)),query,x=>[x.row.name,x.row.aliases]);
  const [offset,move]=useState(0);
  const start=offset<matching.length?offset:0;
  const options=matching.slice(start,start+24);
- const active=matching.find(x=>x.row.id===chosen)??(matching.length===1?matching[0]:undefined);
+ const active=matching.find(x=>x.row.id===chosen||x.row.tracker?.aliasId===chosen)??(matching.length===1?matching[0]:undefined);
  function menu(k:Field,label:string,format=(v:string)=>v){
   const values=[...new Set(all.map(r=>r[k]).filter(Boolean))].sort((a,b)=>k==='cr'?compareChallenge(String(a),String(b)):String(a).localeCompare(String(b),'ru',{numeric:true}));
   if(values.length<2)return null;
@@ -49,14 +49,15 @@ export default function DonorGuide({entry,candidates,records,tier,initial}:{entr
  }
  return <section className="panel donor-guide"><h2>Как добыть · Хелиана</h2>
  <p>{tier?'Одна эссенция на существо. Подходящий ПО не гарантирует, что тело сохранилось.':'Проверьте наличие и количество пригодных частей. Подтверждение анатомии по Хамунду не разрешает замену сырья.'} Навык зависит от типа, время — от размера.</p>
- {tier&&<div className="rule-note"><strong>Можно извлекать только эссенцию.</strong> Поставьте её первой, чтобы к её СЛ не прибавлялись предыдущие части. Сложите оценку и извлечение. При недоборе до порога эссенция не получена. Выберите донора для точного навыка и времени.</div>}
+ {tier&&component&&<div className="rule-note"><strong>Поставьте эссенцию первой.</strong> Оценка + извлечение должны достичь СЛ {component[1]}.
+ {Number(component[1])===25?' Например, 14 + 13 = 27 — хватает. Если до неё взять часть со СЛ 5, потребуется 30, и эссенция не достанется.':Number(component[1])===30?' Например, 17 + 15 = 32 — хватает. После части со СЛ 5 понадобится уже 35.':' Сложность каждой предыдущей части прибавляется к порогу.'}</div>}
  <div className="donor-fields"><label className="roll-field">Поиск донора<input type="search" value={query} placeholder="Имя на русском или английском" onChange={e=>{search(e.target.value);select('');move(0)}}/></label>
- {menu('type','Тип',helianaCreatureTypeLabel)}
+
  <label className="roll-field">Существо · {matching.length}<select value={active?.row.id??''} onChange={e=>select(e.target.value)}>
  <option value="">{matching.length?matching.length>24?(start+1)+'–'+(start+options.length)+' · уточните поиск':'Выберите донора':'Нет совпадений'}</option>
  {[...options,...(active&&!options.includes(active)?[active]:[])].map(x=><option key={x.row.id} value={x.row.id}>{x.row.displayName??x.row.name} · ПО {x.cr}</option>)}</select></label></div>
  <details><summary>Фильтры и страницы доноров{Object.values(filters).filter(Boolean).length?' · есть фильтры':''}</summary><div className="donor-fields">
- {menu('size','Размер',v=>sizeLabels[v]??v)}{menu('cr','ПО')}{menu('status','Применимость')}{menu('condition','Особые условия')}
+ {menu('type','Тип',helianaCreatureTypeLabel)}{menu('size','Размер',v=>sizeLabels[v]??v)}{menu('cr','ПО')}{menu('status','Применимость')}{menu('condition','Особые условия')}
  {matching.length>24&&<div className="action-row"><button type="button" className="quiet-button" disabled={!start} onClick={()=>{move(start-24);select('')}}>Назад</button><button type="button" className="quiet-button" disabled={start+24>=matching.length} onClick={()=>{move(start+24);select('')}}>Далее</button></div>}
  <button className="quiet-button" onClick={()=>{set({});search('');select('');move(0)}}>Сбросить фильтры</button></div></details>
  {active&&<p><Link className="text-link" to={'/monsters?entry='+encodeURIComponent(active.row.id)}>{active.row.name}</Link> · {active.type&&helianaCreatureTypeLabel(active.type)} · {active.size&&sizeLabels[active.size]} · {active.status} · {active.condition}

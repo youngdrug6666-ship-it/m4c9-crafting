@@ -928,8 +928,7 @@
     "page": 209,
     "additionalPages": [],
     "aliases": [
-      "arrow-catching-shield",
-      "kibbles-enchanting-e3a4a1205057"
+      "arrow-catching-shield"
     ],
     "verificationStatus": "confirmed",
     "publicationStatus": "public",
@@ -4390,7 +4389,11 @@
       230
     ],
     "aliases": [
-      "manual-of-golems"
+      "manual-of-golems",
+      "manual-of-golems-clay",
+      "manual-of-golems-flesh",
+      "manual-of-golems-iron",
+      "manual-of-golems-stone"
     ],
     "verificationStatus": "confirmed",
     "publicationStatus": "public",
@@ -23491,7 +23494,8 @@
     "page": 242,
     "additionalPages": [],
     "aliases": [
-      "shield-of-missile-attraction"
+      "shield-of-missile-attraction",
+      "kibbles-enchanting-e3a4a1205057"
     ],
     "verificationStatus": "confirmed",
     "publicationStatus": "public",

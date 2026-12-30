@@ -50,31 +50,32 @@ export default function KibblesRemains({preset,records}:{records?:PlayerRecord[]
     <details open={!preset} className="optional-roll"><summary>Рассчитать добычу</summary><fieldset disabled={saved || saving}>
       <legend>{preset?'Броски':'Существо'}</legend>
       {!preset&&<>
-      <label className="roll-field">Способ<select disabled={!!preset} value={mode} onChange={e => { setMode(e.target.value); setRoll(''); setAmount(''); }}>
+      <label className="roll-field">Способ<select disabled={!!preset} value={mode} onChange={e => { setMode(e.target.value); setCheck('');setRoll(''); setAmount(''); }}>
         <option value="remains">Экзотические останки</option><option value="exotic">Экзотическая разделка</option>
       </select></label>
-      {mode === 'exotic' ? <label className="roll-field">Тип<select disabled={!!preset} value={exoticType} onChange={e => {setAmount(''); setExoticType(exoticTypes.find(value=>value===e.target.value) ?? exoticTypes[0]);}}>
+      {mode === 'exotic' ? <label className="roll-field">Тип<select disabled={!!preset} value={exoticType} onChange={e => {setAmount('');setCheck('');setRoll(''); setExoticType(exoticTypes.find(value=>value===e.target.value) ?? exoticTypes[0]);}}>
         {exoticTypes.map(value => <option key={value}>{value}</option>)}
       </select></label> :
-      <label className="roll-field">Тип<select disabled={!!preset} value={type} onChange={e => setType(e.target.value as typeof type)}>
+      <label className="roll-field">Тип<select disabled={!!preset} value={type} onChange={e => {setRoll("");setType(e.target.value as typeof type)}}>
         {remainsTypes.map(value => <option key={value}>{value}</option>)}
       </select></label>}
-      <label className="roll-field">Показатель опасности<select disabled={!!preset} value={band} onChange={e => setBand(parseRemainsBand(e.target.value))}>
+      <label className="roll-field">Показатель опасности<select disabled={!!preset} value={band} onChange={e => {setCheck("");setRoll("");setAmount("");setBand(parseRemainsBand(e.target.value))}}>
         {Object.entries(remainsBandLabels).map(([value,label]) => <option key={value} value={value}>{label}</option>)}
       </select></label>
       </>}
-      {mode === 'exotic' && <label className="roll-field">Итог проверки · СЛ {exotic.dc}<input type="number" value={check} onChange={e => setCheck(e.target.value)}/></label>}
-      {mode==='exotic'&&<CheckRoll dc={exotic.dc} ability={exoticType==='Аберрация'||exoticType==='Дракон / Великан / Монстр'&&(!preset||params.get('donorType')==='giant')?undefined:exoticType==='Дракон / Великан / Монстр'?'Мудрость':'Интеллект'} skill={exoticType==='Дракон / Великан / Монстр'?'Медицина':exoticType==='Растение'?'Природа':'Магия'} onRoll={setCheck} onSequence={score=>{
+      {mode === 'exotic' && <label className="roll-field">Итог проверки · СЛ {exotic.dc}<input type="number" value={check} onChange={e => {setCheck(e.target.value); setRoll("");setAmount("")}}/></label>}
+      {mode==='exotic'&&<CheckRoll dc={exotic.dc} ability={exoticType==='Аберрация'||exoticType==='Дракон / Великан / Монстр'&&(!preset||params.get('donorType')==='giant')?undefined:exoticType==='Дракон / Великан / Монстр'?'Мудрость':'Интеллект'} skill={exoticType==='Дракон / Великан / Монстр'?'Медицина':exoticType==='Растение'?'Природа':'Магия'} onRoll={v=>{setCheck(v);setRoll('');setAmount('')}} onSequence={score=>{
         setCheck(score);
         const r=+score>=exotic.dc?1+Math.floor(Math.random()*100):0;
         setRoll(r?String(r):'');
         const sides=r?kibblesExotic(exoticType,band,+score,r).drop?.die:undefined;
         setAmount(sides?String(1+Math.floor(Math.random()*sides)):'');
       }}/>}
-      {!((mode === 'exotic') && failed) && <><label className="roll-field">Результат к100<input type="number" min="1" max="100" step="1" value={roll} onChange={e => setRoll(e.target.value)}/></label>
-      <button className="quiet-button" onClick={() => setRoll(String(1+Math.floor(Math.random()*100)))}>Бросить к100</button></>}
+      {!((mode === 'exotic') && failed) && <><label className="roll-field">Результат к100 · строка добычи<input type="number" min="1" max="100" step="1" value={roll} onChange={e => {setRoll(e.target.value);setAmount("")}}/></label>
+      <button className="quiet-button" onClick={() => {setRoll(String(1+Math.floor(Math.random()*100)));setAmount("")}}>Бросить к100</button></>}
       {die && <label className="roll-field">{loot?.name} · количество (1к{die})<input type="number" min="1" max={die} value={amount} onChange={e => setAmount(e.target.value)}/><button className="quiet-button" onClick={() => setAmount(String(1+Math.floor(Math.random()*die)))}>Бросить к{die}</button></label>}
     </fieldset>
+    {valid&&mode==="exotic"&&<small>Проверка {check} против СЛ {exotic.dc} · {failed?"провал, добычи нет":"успех · к100 → "+total+(die?" · к"+die+" → "+count:"")}</small>}
     {valid && <p role="status">{loot ? <Link className="text-link" to={'/materials?entry='+loot.id}>{loot.name} · {count} шт.</Link> : 'Добычи нет.'}</p>}
     {!selected && <p>Выберите кампанию для сохранения результата.</p>}
     <div className="action-row">

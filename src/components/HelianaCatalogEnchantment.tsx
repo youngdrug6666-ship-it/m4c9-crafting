@@ -1,5 +1,7 @@
+import {example} from '../player/exampleMode';
 import {useTrades} from '../player/artisans';
-import {potionPrice,eligible} from '../player/perks';
+import {approval,potionPrice,potionTool,eligible,takeDiscount} from '../player/perks';
+import {benefitSummary} from '../player/trades';
 import {workshopSelection} from '../player/helianaChoice';
 import {helianaDisplayName} from '../data/dndsu2014';
 import {availableHelianaWeaponText as loadHelianaWeaponText} from '../publicData/library';
@@ -10,7 +12,7 @@ import { parseHelianaWeaponTable, type HelianaWeaponRow, helianaToolAbilities } 
 import { confirmHelianaItemUpgrade } from '../rulesets/helianaItemUpgrade';
 import { useEffect, useState, useRef, type FormEvent } from 'react';
 import { dndsu2014Spell } from '../data/dndsu2014';
-import { Link } from 'react-router-dom';
+import { Link,useLocation } from 'react-router-dom';
 import { updateLine } from '../features/engine';
 import { helianaScrollSchools, helianaSlayingArrowSources, type HelianaRecipeRecord } from '../private/helianaRecipeCatalog';
 import { helianaCatalogBaseIds, helianaCatalogCustomForgeBase, helianaCatalogFixedForgingBases, helianaCatalogForgingBase, helianaManufacturedBaseMatcher, confirmHelianaCatalogEnchantment, helianaCandleAlignments } from '../rulesets/helianaCatalogInventory';
@@ -81,9 +83,16 @@ export default function HelianaCatalogEnchantment({ recipe, materials, initialSc
   const isCandle = recipe.id === 'candle-of-invocation';
   const scroll = school ? { school, materialId } : undefined;
   const [higherEssence, setHigherEssence] = useState<Parameters<typeof planHelianaCatalogEnchantment>[7]>();
-  const {prefs:artisan}=useTrades();
+  const {prefs:artisan,revision,current}=useTrades();
+  const request=useLocation().state?.potionDiscount;
+  const sending=useRef(false);
   const [approved,discount]=useState(''),[price,quote]=useState('');
   const [forgePotion, setForgePotion] = useState(!!linked?.forge);
+  const scope=JSON.stringify([revision,recipe.id,variantIndex,higherEssence,selected?.id]);
+  useEffect(()=>{
+    if(!loading&&linked?.forge&&takeDiscount(request,artisan,recipe.id,revision,initialPlan))discount(scope);
+    else discount(previous=>previous===scope?previous:'');
+  },[loading,linked,request,artisan,recipe.id,revision,initialPlan,scope]);
   const [confirmOptionalMetatag, setConfirmOptionalMetatag] = useState(false);
   const basePlan = planHelianaCatalogEnchantment(recipe, variantIndex, materials, target, optionalTime, scroll, donorType);
   const higherOptions = !prayer && basePlan ? helianaHigherEssences(basePlan.essence) : [];
@@ -160,12 +169,14 @@ export default function HelianaCatalogEnchantment({ recipe, materials, initialSc
   const customForgeBase = helianaCatalogCustomForgeBase(recipe, forgeBaseId || undefined, forgeWeapons);
   const forgingAmmunition = customForgeBase && 'batchQuantity' in customForgeBase && customForgeBase.batchQuantity === 20;
   const forgingBase = helianaCatalogForgingBase(recipe, selectedForgeBase?.materialId ?? customForgeBase?.materialId, forgeCost === '' ? undefined : Number(forgeCost), forgeWeapons);
-  const permission={approved:true,known:artisan.known,enabled:artisan.enabled};
-  const canSave=recipe.itemType==='potion'&&forgePotion&&eligible(permission,1);
-  const scope=JSON.stringify([artisan.id,recipe.id,selected?.id]);
+  const permission=approval(artisan);
+  const trained=recipe.itemType==='potion'&&forgePotion&&eligible(permission,1);
+  const carried=trained?forgingBase?.tools.find(tool=>eligible(permission,1,potionTool(tool))):undefined;
+  const chosenForgeTool=forgingBase?.tools.find(tool => tool === forgeTool)??carried??forgingBase?.tools[0];
+  const kit=potionTool(chosenForgeTool??'');
+  const canSave=trained&&!!kit&&artisan.held.includes(kit);
   const applying=canSave&&approved===scope;
-  const gp=forgingBase?potionPrice(forgingBase.materialsGp,recipe.itemType,applying?permission:undefined):undefined;
-  const chosenForgeTool = forgingBase?.tools.find(tool => tool === forgeTool) ?? forgingBase?.tools[0];
+  const gp=forgingBase?potionPrice(forgingBase.materialsGp,recipe.itemType,applying?permission:undefined,chosenForgeTool):undefined;
   const rawStock = forgePotion ? stock.filter(line => !line.instance && line.quantity > 0 &&
     /^heliana:refined:[a-z-]+-(cloth|ingots|timber)$/.test(line.materialId) && !/^heliana:refined:(mithral|adamantine)-/.test(line.materialId)) : [];
   const ready = (forgePotion ? !!forgingBase && rawStock.length > 0 : bases.length >= (isPair ? 2 : 1)) && ingredients.every(ingredient => ingredient.available >= ingredient.quantity) &&
@@ -207,7 +218,8 @@ export default function HelianaCatalogEnchantment({ recipe, materials, initialSc
 
   async function submit(event: FormEvent<HTMLFormElement>, registerBase: boolean) {
     event.preventDefault();
-    if (disabled || !selected) return;
+    if (disabled || !selected || sending.current) return;
+    sending.current=true;
     const form = event.currentTarget;
     const data = new FormData(form);
     const operation = crypto.randomUUID();
@@ -234,7 +246,7 @@ export default function HelianaCatalogEnchantment({ recipe, materials, initialSc
           confirmManufacturedBase: data.has('confirmManufacturedBase'),
           variantIndex, target, optionalAttunementTime: optionalTime, higherEssence: higherTier?.essence,
           baseInstanceId: chosen[0] ?? '', hoursWorked: Number(data.get('hours')),
-          ...(forgePotion && potionTool ? { consumableForging: { artisan:applying?permission:undefined,tool: potionTool, manufacturingTotal: Number(data.get('manufacturingTotal')),
+          ...(forgePotion && potionTool ? { consumableForging: { artisan:applying?approval(current()):undefined,tool: potionTool, manufacturingTotal: Number(data.get('manufacturingTotal')),
             materialId: String(data.get('potionStock')), cpPerUnit: Number(data.get('stockPrice')), units: Number(data.get('stockUnits')),
             knowsSpell: data.has('forgeKnownSpell'),
             ...(forgingAmmunition ? { ammunitionName: String(data.get('ammunitionName') ?? ''), ammunitionQuantity: isBatch ? Number(data.get('ammunitionQuantity')) : 1 } : {}), useDifficultMaterialsRule: difficultMaterial, baseMaterialId: selectedForgeBase?.materialId ?? customForgeBase?.materialId, baseCostGp: customForgeBase ? Number(forgeCost) : undefined, gmApprovedBase: data.has('gmForgeBase'), hasForgeAndAnvil: data.has('forgeAndAnvil') } } : {}),
@@ -257,13 +269,13 @@ export default function HelianaCatalogEnchantment({ recipe, materials, initialSc
         }, new Date().toISOString(), forgeWeapons));
       if (saved) {
         form.reset();
-        if (!registerBase) setConfirmOptionalMetatag(false);
+        if (!registerBase) {setConfirmOptionalMetatag(false);discount('');quote('')}
         setMessage(registerBase ? 'Основа записана в запасах.' : 'Результат записан в историю.');
       }
-    } finally { setBusy(false); }
+    } finally { sending.current=false;setBusy(false); }
   }
 
-  return <details ref={panel} style={{scrollMarginTop:'5rem'}} open={initialPlan||initialBeads&&prayerRecipes?true:undefined}>
+  return <details ref={panel} style={{scrollMarginTop:'5rem'}} open={initialPlan||initialBeads&&prayerRecipes||example==='potion'&&recipe.id==='potion-of-healing'?true:undefined}>
     <summary>{forgePotion?'Изготовление основы и зачарование':'Зачаровать имеющуюся основу'}</summary>
     {(plan.huntPdfPage || plan.baseHint || plan.baseSource2014) && <p>
       {plan.huntPdfPage && `Особый компонент охоты. `}
@@ -319,7 +331,7 @@ export default function HelianaCatalogEnchantment({ recipe, materials, initialSc
       <label><input type="checkbox" name="approved" required/> Мастер подтвердил основу для этого рецепта</label>
       <button disabled={disabled}>Записать основу</button>
     </form></details>}
-    <form onSubmit={event => void submit(event, false)}>
+    <form key={scope} onSubmit={event => void submit(event, false)}>
       {(forgingBase || customForgeBase) && <label><input type="checkbox" checked={forgePotion} onChange={event => {discount('');setForgePotion(event.target.checked)}}/> Изготовить и зачаровать одновременно</label>}
       {recipe.id === 'jaw-breakers' && <p>{privateTable<string>("src/components/HelianaCatalogEnchantment.tsx#text@85dcbf5ebccab0c3")}</p>}
       {forgePotion && recipe.itemType === 'weapon (any polearm)' && <p>{privateTable<string>("src/components/HelianaCatalogEnchantment.tsx#text@4eb78b20198c1aa2")}</p>}
@@ -351,17 +363,19 @@ export default function HelianaCatalogEnchantment({ recipe, materials, initialSc
           </select></label>
           {chosenForgeTool === 'smith' && <label><input type="checkbox" name="forgeAndAnvil" required/> Есть кузница и наковальня</label>}
         </>}
-        <label className="roll-field">Инструмент<select name="potionTool" required value={chosenForgeTool} onChange={event => setForgeTool(event.target.value)}>
+        <label className="roll-field">Инструмент<select name="potionTool" required value={chosenForgeTool} onChange={event => {discount('');setForgeTool(event.target.value)}}>
           {forgingBase.tools.map(tool => <option key={tool} value={tool}>{helianaToolLabel(tool)} · {helianaToolAbilities[tool].map(helianaAbilityLabel).join(', ')}</option>)}
         </select></label>
-        <label className="roll-field">Сырьё основы<select name="potionStock" required>
+        <label className="roll-field">Сырьё основы<select name="potionStock" required onChange={()=>quote('')}>
           {rawStock.map(line => <option key={line.materialId} value={line.materialId}>{helianaRawMaterialLabel(line.materialId, line.materialName)} · {line.quantity} шт.</option>)}
         </select></label>
         <label className="roll-field">Цена единицы (мм)<input name="stockPrice" type="number" min="1" required value={price} onChange={e=>quote(e.target.value)}/></label>
-        {canSave&&<div className="trade-note"><strong>Мастер зельеварения · M4C9</strong><p>Алхимик, травник и отравитель. Только обычное сырьё основы · {forgingBase.materialsGp} → {potionPrice(forgingBase.materialsGp,'potion',permission)} зм. Проверки, время и магические компоненты без изменений.</p>
-         <label className="checkbox-label"><input type="checkbox" checked={applying} onChange={e=>discount(e.target.checked?scope:'')}/>Мастер одобрил экономию 10%</label></div>}
+        {trained&&!canSave&&<Link className="text-link" to="/profile">Для скидки отметьте выбранный инструмент при себе</Link>}
+        {canSave&&<div className="trade-note"><strong>Ваш персонаж может применить специализацию</strong>
+         <p>Мастер зельеварения · M4C9. Обычное сырьё основы · {benefitSummary(forgingBase.materialsGp,potionPrice(forgingBase.materialsGp,'potion',permission,chosenForgeTool),'зм')}. Проверки, время и особые компоненты без изменений.</p>
+         <button type="button" className="quiet-button" aria-pressed={applying} disabled={saving||busy} onClick={()=>discount(applying?'':scope)}>{applying?'Отменить скидку':'Применить скидку'}</button></div>}
         <label className="roll-field">Количество сырья<input name="stockUnits" key={price+':'+gp} defaultValue={+price>0&&gp?Math.round(gp*100)/+price:''} type="number" min="0" step="any" required/></label>
-        <label><input type="checkbox" name="approvedPotionStock" key={gp} required/> Есть инструмент. Мастер подтвердил сырьё на {gp} зм</label>
+        <label><input type="checkbox" name="approvedPotionStock" key={String(gp)+':'+price+':'+chosenForgeTool} required/> Есть инструмент. Мастер подтвердил {applying?'скидку и ':''}сырьё на {gp?.toLocaleString('ru-RU')} зм</label>
         <label><input type="checkbox" checked={difficultMaterial} onChange={event => setDifficultMaterial(event.target.checked)}/> Мастер применяет необязательное правило сложных материалов: СЛ изготовления +5</label>
         <label className="roll-field">Итог изготовления основы · СЛ {forgingBase.dc + (difficultMaterial ? 5 : 0)}<input name="manufacturingTotal" type="number" required/></label>
       </> : <label className="roll-field">{isBatch ? 'Основы для партии' : isPair ? 'Первый экземпляр оружия' : 'Экземпляр основы'}

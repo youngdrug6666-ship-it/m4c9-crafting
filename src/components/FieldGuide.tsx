@@ -1,3 +1,4 @@
+import {inExample} from '../player/exampleMode';
 import {abilities,useTrades,checkBonus,type Ability} from '../player/artisans';
 import RuleHint from '../components/RuleHint';
 import ReferenceTooltip from './ReferenceTooltip';
@@ -16,7 +17,7 @@ export function Channel({name,children}:{name:string;children:ReactNode}){
  return <section data-single={active.length===1} className="book-channel" hidden={!active.includes(name)}>{children}</section>
 }
 export function Recommend({id,individual,hunt,heliana,essence,kibbles,children,hasTable}:{hasTable:boolean;children:ReactNode;id:string;individual:boolean;hunt:boolean;heliana:boolean;essence:boolean;kibbles:boolean}){
- const [priority,set]=useState(()=>{try{return Number(localStorage.getItem('m4c9:priority'))||0}catch{return 0}});
+ const [priority,set]=useState(()=>{try{return inExample?0:Number(localStorage.getItem('m4c9:priority'))||0}catch{return 0}});
  const body=profiles[id];
  const likely=Object.values(body?.parts??{}).some(([s])=>s==='confirmed'||s==='plausible');
  const reasons=[individual?'индивидуальная таблица':null,hunt?'особая охота':heliana&&!['incorporeal','disperses','volatile'].includes(body?.body)&&(likely||essence)?likely?'есть основания для добычи частей':'проверьте условия сбора эссенции':null,kibbles&&body?.body!=='volatile'?body?.type==='humanoid'?'обыск снаряжения':body?.type==='plant'?'сбор с растения по разрешению мастера':'таблица для этого существа':null];
@@ -43,7 +44,7 @@ export function Recommend({id,individual,hunt,heliana,essence,kibbles,children,h
  <details className="recommend"><summary>{pick?'Почему рекомендован способ «'+pick+'»':'Нет уверенного способа добычи · проверьте наличие тела и параметры'}</summary>
  <p>{!hasTable&&'Отдельной таблицы Хамунда в карточке нет. '}{pick&&pick+' — '+reasons[order.indexOf(pick)]+'. '}Порядок подсказок M4C9 можно менять. Это не правило книг и не разрешение на повторный сбор. Сначала подтвердите сохранность останков.</p>
  <p>Хамунд — трофеи конкретного существа. Хелиана — органы, блюда и эссенции для зачарования. Кибблз — сырьё и реагенты для ремесла. Для одного тела выберите один способ, чтобы не удвоить добычу. В одной кампании можно хранить запасы разных книг. Смотрите источник ингредиента в рецепте. Даже одноимённые эссенции несовместимы без отдельного решения мастера.</p>
- <select aria-label="Приоритет систем"  value={priority} onChange={e=>{set(+e.target.value);choose('');try{localStorage.setItem('m4c9:priority',e.target.value)}catch{}}}>{orders.map((o,i)=><option value={i} key={i}>{o.join(' → ')}</option>)}</select></details><Active.Provider value={compare?available:[current]}>{children}</Active.Provider></>
+ <select aria-label="Приоритет систем"  value={priority} onChange={e=>{set(+e.target.value);choose('');try{if(!inExample)localStorage.setItem('m4c9:priority',e.target.value)}catch{}}}>{orders.map((o,i)=><option value={i} key={i}>{o.join(' → ')}</option>)}</select></details><Active.Provider value={compare?available:[current]}>{children}</Active.Provider></>
 }
 export function CheckHelp({ability,skill}:{ability:string;skill:string}){
  const {prefs}=useTrades();
@@ -57,11 +58,12 @@ export function HelianaGuide({type,size,dc}:{type?:Parameters<typeof helianaHarv
  const [previous,setPrevious]=useState('');
  const prior=Number(previous);
  const high=dc!==undefined&&dc>=35;
- const total=high?50:27;
- return <><p className="check-formula">Две проверки на весь список. Каждая · к20 + модификатор характеристики + бонус мастерства при владении навыком.</p>
+ const medium=dc!==undefined&&dc>=30;
+ const total=high?50:medium?32:27;
+ return <><p className="check-formula">Оценщик и добытчик бросают по к20 один раз на весь список. К каждому броску прибавьте модификатор характеристики. При владении навыком добавьте бонус мастерства, при компетентности — удвоенный.</p>
  <div className="steps"><div>① Оценить<RuleHint term="Оценка"/><CheckHelp ability="Интеллект" skill={skill}/></div>
  <div>② Извлечь<RuleHint term="Извлечение"/><CheckHelp ability="Ловкость" skill={skill}/>{type&&helianaAllowsSpellcastingHarvest(type)&&<small>Можно заменить Ловкость заклинательной характеристикой.</small>}</div>
- <div>③ Сложить итоги<strong>Пример · {high?'25 + 25 = 50':'14 + 13 = 27'}</strong></div></div>
+ <div>③ Сложить итоги<strong>Пример · {high?'25 + 25 = 50':medium?'17 + 15 = 32':'14 + 13 = 27'}</strong></div></div>
  {high&&<p>Пример для двух специалистов. Каждый выбросил 16, прибавил 4 за характеристику и 5 за владение. Это два результата по 25, ещё до помощи.</p>}
  {dc!==undefined&&<div className="action-row threshold"><label className="roll-field">Сумма СЛ предыдущих частей<input type="number" min="0" placeholder="0" value={previous} onChange={e=>setPrevious(e.target.value)}/></label>
  <span><ReferenceTooltip titleButton label="Накопительная СЛ">Каждая единица повышает порог на свою сложность. При СЛ 5 и 25 нужны итоги 5 и 30 соответственно. Поставьте самый важный компонент первым.</ReferenceTooltip>

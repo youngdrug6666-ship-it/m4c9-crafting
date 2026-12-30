@@ -1,4 +1,6 @@
 import {potionPrice,type Approval} from '../player/perks';
+import {benefitSummary} from '../player/trades';
+import {isSystemEnabled} from '../features/gameSystems';
 import { privateTable } from "../privateRuntime/tables";
 import { helianaArmourName, helianaOrdinaryArmour, helianaSmithArmour, helianaSmithStockDebit } from './helianaManufacturingInventory';
 import { helianaWeaponAvailable, type HelianaWeaponRow, helianaManufacturingCategories, helianaToolAbilities, helianaArmourManufacturing, helianaConsumableBases, type HelianaManufacturingTool } from './helianaManufacturing';
@@ -235,7 +237,8 @@ export function confirmHelianaCatalogEnchantment(
     throw new Error('Подтвердите допущение о расходе одного мешочка зубов на бусину');
   }
   const campaign = state.campaigns.find(candidate => candidate.id === campaignId);
-  if (!campaign) throw new Error('Кампания не найдена');
+  if (!campaign||campaign.archived||state.selectedCampaignId!==campaignId||!isSystemEnabled(campaign,'heliana'))
+    throw new Error('Проверьте выбранную кампанию и доступность Хелианы.');
   if (prayer && attempt.higherEssence) throw new Error('Для набора молитвенных бусин действует отдельное правило эссенции');
   const chosenRarity = prayer?.rarity ?? recipe.variants[attempt.variantIndex]?.rarity;
   const higherTier = attempt.higherEssence && helianaHigherEssences('none').find(row => row.essence === attempt.higherEssence);
@@ -308,7 +311,7 @@ export function confirmHelianaCatalogEnchantment(
   } else if (attempt.ammunition) throw new Error('Этот рецепт не зачаровывается партией');
   const eligibleBaseIds = helianaCatalogBaseIds(recipe);
   const matchesManufactured = helianaManufacturedBaseMatcher(recipe, campaign.history);
-  const basePrice = consumableBase && potionPrice(consumableBase.materialsGp,recipe.itemType,forging?.artisan);
+  const basePrice = consumableBase && potionPrice(consumableBase.materialsGp,recipe.itemType,forging?.artisan,forging?.tool);
   const raw = forging && stock.find(line => line.materialId === forging.materialId && !line.instance && line.quantity >= forging.units);
   if (forging && (!consumableBase || !consumableBase.tools.some(tool => tool === forging.tool) ||
       !raw || !/^heliana:refined:[a-z-]+-(cloth|ingots|timber)$/.test(raw.materialId) ||
@@ -345,9 +348,17 @@ export function confirmHelianaCatalogEnchantment(
   if (bases.some(base => !base) || parts.some(part => !part.line) || (plan.essence !== 'none' && !essence)) {
     throw new Error('Не хватает основы, проверенного компонента или эссенции');
   }
-  const spent = new Map([...(!forging ? bases.map(base => [base!, 1] as const) : []), ...parts.map(part => [part.line!, part.quantity] as const)]);
-  if (raw && forging) spent.set(raw, (spent.get(raw) ?? 0) + forging.units);
-  if (essence) spent.set(essence, 1);
+  const spent = new Map<InventoryLine,number>();
+  const debit=(line:InventoryLine,amount:number)=>{
+    const total=(spent.get(line)??0)+amount;
+    if(!Number.isFinite(amount)||amount<=0||!Number.isFinite(line.quantity)||line.quantity<total)
+      throw new Error('Недостаточно материала на весь состав. Проверьте повторяющиеся компоненты.');
+    spent.set(line,total);
+  };
+  if(!forging)for(const base of bases)debit(base!,1);
+  for(const part of parts)debit(part.line!,part.quantity);
+  if(raw&&forging)debit(raw,forging.units);
+  if(essence)debit(essence,1);
   const prayerNote = prayer && attempt.prayerBeads
     ? ` · ${attempt.prayerBeads.map(({ recipe: bead, quantity }) => `${bead.name} × ${quantity}`).join(', ')} · розничная цена ${prayer.retailGp} зм · мастер подтвердил один мешочек зубов на бусину`
     : '';
@@ -412,7 +423,7 @@ export function confirmHelianaCatalogEnchantment(
       (confirmedMetatag ? ` · мастер подтвердил происхождение: ${confirmedMetatag}` : '') +
       (charges !== undefined ? ` · начальные заряды: ${charges}` : '') +
       (higherTier ? ` · ${rarityNote}` : '') +
-      (forging?.artisan ? ` · M4C9 · Мастер зельеварения, одобрено мастером · сырьё основы ${consumableBase!.materialsGp} → ${basePrice} зм` : '') +
+      (forging?.artisan ? ' · M4C9 · Мастер зельеварения, одобрено мастером · сырьё основы '+benefitSummary(consumableBase!.materialsGp,basePrice!,'зм') : '') +
       (customBase && forging ? ` · стоимость основы ${forging.baseCostGp} зм, инструмент и оборудование по решению мастера · PDF 107–109` : '') +
       (forging?.useDifficultMaterialsRule ? ' · необязательное правило сложных материалов: СЛ изготовления +5 · PDF 107' : '') +
       (ammunitionBatch ? ` · изготовление: партия 20; выбрано для зачарования ${enchantedCount}; обычный остаток ${forged?.status === 'created' ? 20 - enchantedCount! : 0} · PDF 109, 127` : '') +

@@ -14,7 +14,7 @@ import {helianaComponentLabel,helianaCreatureTypeLabel} from '../data/helianaLab
 import {availableHelianaHarvestText} from '../publicData/library';
 import {parseHelianaTypeHarvest} from '../private/helianaHarvestCatalog';
 import {loadPlayerCatalog,type PlayerRecord} from '../player/catalog';
-import {searchTextMatches} from '../encyclopedia/search';
+import {ranked} from '../encyclopedia/search';
 import ReferenceTooltip from '../components/ReferenceTooltip';
 import {referenceEffectText} from '../encyclopedia/referenceText';
 
@@ -96,8 +96,8 @@ export default function CookingReferencePage(){
   }
   return new Map(helianaDishes.map(d=>[d,[...new Set(d.slots.flatMap((s,i)=>d.boss&&i===0?helianaCookingTiers.map(t=>referenceEffectText(helianaBossMealEffect(d,t)??'')):[...bySlot].filter(([key])=>key.startsWith(s+'/')).map(x=>x[1])))].join(' ')]));
  },[materials]);
- const matching=useMemo(()=>helianaDishes.filter(row=>(!category||(category==='hunt')===!!row.boss)&&
-  searchTextMatches([row.name,dishLabels[row.name],...row.slots.map(slot=>ingredientLabels[slot])].join(' '),query)||(!category||(category==='hunt')===!!row.boss)&&query.length>=4&&searchTextMatches(effects.get(row)??'',query)),[query,category,effects]);
+ const matching=useMemo(()=>ranked(helianaDishes.filter(row=>!category||(category==='hunt')===!!row.boss),query,
+  row=>[dishLabels[row.name]??row.name,row.name,[...row.slots.map(slot=>ingredientLabels[slot]),query.length>=4?effects.get(row):''].join(' ')]),[query,category,effects]);
  const reduced=book==='all'&&!category&&!query.trim()
  const toggleList=(id:string)=>expand(prev=>prev.includes(id)?prev.replace(id,''):prev+id);
  const shortH=reduced&&!expanded.includes('h');

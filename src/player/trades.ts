@@ -1,9 +1,19 @@
 import type {PlayerRecord} from './catalog';
+import {kMeals} from './kibblesMeals';
 export const tools={
  alchemist:'Инструменты алхимика', herbalist:'Набор травника', poison:'Инструменты отравителя', brewer:'Инструменты пивовара',
  leather:'Инструменты кожевника',cook:'Инструменты повара',mason:'Инструменты каменщика',smith:'Инструменты кузнеца',carpenter:'Инструменты плотника',potter:'Инструменты гончара',glass:'Инструменты стеклодува',jeweler:'Инструменты ювелира',weaver:'Инструменты ткача',wood:'Инструменты резчика по дереву',shoe:'Инструменты сапожника',tinker:'Инструменты ремонтника',land:'Наземный транспорт',water:'Водный транспорт',map:'Инструменты картографа',navigator:'Инструменты навигатора',calligrapher:'Инструменты каллиграфа',painter:'Инструменты художника',disguise:'Набор для грима',forgery:'Набор для фальсификации',thief:'Воровские инструменты',music:'Музыкальный инструмент',game:'Игровой набор'
 };
 export type Tool=keyof typeof tools;
+export const englishTools:Record<Tool,string>={
+ alchemist:"Alchemist's supplies",herbalist:'Herbalism kit',poison:"Poisoner's kit",brewer:"Brewer's supplies",
+ leather:"Leatherworker's tools",cook:"Cook's utensils",mason:"Mason's tools",smith:"Smith's tools",
+ carpenter:"Carpenter's tools",potter:"Potter's tools",glass:"Glassblower's tools",jeweler:"Jeweler's tools",
+ weaver:"Weaver's tools",wood:"Woodcarver's tools",shoe:"Cobbler's tools",tinker:"Tinker's tools",
+ land:'Vehicles (land)',water:'Vehicles (water)',map:"Cartographer's tools",navigator:"Navigator's tools",
+ calligrapher:"Calligrapher's supplies",painter:"Painter's supplies",disguise:'Disguise kit',forgery:'Forgery kit',
+ thief:"Thieves' tools",music:'Musical instrument',game:'Gaming set'
+};
 export const purpose:Record<Tool,string>={
  alchemist:'Распознать реагент, приготовить состав', herbalist:'Опознать растение, приготовить травяной сбор',poison:'Выделить яд и безопасно обработать образец',brewer:'Оценить брожение, приготовить напиток',leather:'Выделать шкуру, сшить кожаное изделие',cook:'Разделить продукты и приготовить блюдо',mason:'Укрепить кладку',smith:'Выковать или починить металлическую деталь',carpenter:'Собрать деревянную конструкцию',potter:'Сформовать и обжечь сосуд',glass:'Выдуть флакон или изготовить линзу',jeweler:'Оценить камень, изготовить оправу',weaver:'Соткать полотно, сшить одежду',wood:'Вырезать деревянную деталь',shoe:'Сшить и починить обувь',tinker:'Починить механизм или утварь',land:'Управлять повозкой',water:'Управлять судном',map:'Составить и прочитать карту',navigator:'Определить курс и положение',calligrapher:'Оформить рукопись',painter:'Подобрать пигмент и написать картину',disguise:'Изменить внешность с помощью грима',forgery:'Воспроизвести письмо или печать',thief:'Открыть замок или обезвредить ловушку',music:'Сыграть на конкретном освоенном инструменте',game:'Сыграть в конкретную освоенную игру'};
 export const balance={time:20,cost:10,life:50,starters:3};
@@ -32,7 +42,18 @@ export function missing(t:Trade,known:Tool[]){
 }
 export function adjust(value:number,b:Exclude<Benefit,'advantage'>,minimum=0){
  if(!Number.isFinite(value)||value<=0||!Number.isFinite(minimum)||minimum<0||minimum>value)return;
- return Math.max(minimum,value*(100+(b==='life'?1:-1)*balance[b])/100);
+ if(b==='cost'){
+  const cp=Math.round(value*100);
+  if(!Number.isSafeInteger(cp)||cp/100!==value)return;
+  return Math.max(minimum,(cp-Math.floor(cp/10))/100);
+ }
+ const result=Math.max(minimum,value*(100+(b==='life'?1:-1)*balance[b])/100);
+ if(Number.isFinite(result)&&result>0)return result;
+}
+export function benefitSummary(original:number,final:number,unit:string){
+ const pretty=(n:number)=>n.toLocaleString('ru-RU',{maximumFractionDigits:5});
+ const delta=Number(Math.abs(original-final).toPrecision(12));
+ return pretty(original)+' → '+pretty(final)+' '+unit+' · '+(delta===0?'без изменения':final>original?'дополнительно '+pretty(delta)+' '+unit:'экономия '+pretty(delta)+' '+unit)
 }
 export function recipeTool(r:PlayerRecord):Tool|undefined{
  if(r.kind==='Блюдо'&&r.id.startsWith('dish:'))return 'cook';
@@ -59,9 +80,8 @@ export function recipeTime(r:PlayerRecord){
   const duration=count&&kibblesCheckTime(Number(count[1]));
   return duration&&time[2]==='ч'&&duration.original===original?duration:undefined;
  }
- const total=adjust(original,'time');
- if(!total||total===original)return;
- return {original,total,unit:time[2],checks:undefined};
+ // The Hamund price and duration cover the entire job. No separable preparation is specified.
+ return;
 }
 
 const alchemyStarts=new Set(['f4cbd73a43b8','0eb5f8f8c42c','fbb0c7f6b7f5'].map(id=>'kibbles-alchemy-'+id));
@@ -80,8 +100,8 @@ export function baseSpecialty(name:string){
  if(['Мантия','Плащ'].includes(name))return trades[8];
 }
 export function recipeSpecialties(r:PlayerRecord){
- if(r.blocked)return [];
- if(r.kind==='Блюдо'&&r.id.startsWith('dish:'))return [trades[9]];
+ if(r.blocked||r.section!=='recipes'&&!r.baseFormulas?.length)return [];
+ if(r.kind==='Блюдо')return r.source==='kibbles-ru'&&kMeals.some(d=>d.output>0&&r.id==='dish:'+d.id)?[trades[9]]:[];
  if(r.baseFormulas)return trades.filter(t=>r.baseFormulas?.some(f=>baseSpecialty(f.name)===t));
  if(recipeTool(r)!=='alchemist')return [];
  const list:Trade[]=[];
@@ -105,7 +125,7 @@ export function combinedPotionEstimate(r:PlayerRecord,choice:Choice,known:Tool[]
 }
 
 export function hasPotionWork(r:PlayerRecord){
- return r.source==='heliana-en-v2'&&!r.blocked&&!!r.referenceVariants?.some(v=>v.status==='supported'&&v.potionWork);
+ return r.section==='recipes'&&r.source==='heliana-en-v2'&&!r.blocked&&!!r.referenceVariants?.some(v=>v.status==='supported'&&v.potionWork);
 }
 export function fitsTool(r:PlayerRecord,tool:Tool){
  if(recipeTool(r)===tool)return true;

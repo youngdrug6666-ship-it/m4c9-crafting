@@ -1,3 +1,5 @@
+import {inExample,example} from '../player/exampleMode';
+import {createCampaign,updateLine} from '../features/engine';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { CampaignInventory, WorkspaceState } from '../types/catalog';
@@ -5,6 +7,13 @@ import { emptyWorkspace } from '../features/engine';
 import { loadWorkspace, saveWorkspace } from './workspace';
 import {saveDiskBackup} from '../private/sessionBackup';
 
+export function practiceWorkspace(potion:boolean){
+  let state=createCampaign(emptyWorkspace(),'example','Тренировка');
+  if(potion)for(const [materialId,materialName] of [['heliana:base:mundane-potion-base','Немагическая основа зелья'],['heliana:beast:fat','Жир зверя']]){
+    state=updateLine(state,'example',{materialId,materialName,sourceBookId:'heliana-en-v2',ruleSetId:'heliana',unit:'шт.',quantity:1,instance:materialId.startsWith('heliana:base:')?{id:crypto.randomUUID(),charges:0}:undefined});
+  }
+  return state;
+}
 interface WorkspaceContextValue {
   previewOnly?: boolean;
   state: WorkspaceState;
@@ -26,7 +35,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string>();
   useEffect(() => {
     let active = true;
-    loadWorkspace().then(value => { if (active) { current.current = value; setState(value); } }).catch(reason => { if (active) setError(reason instanceof Error ? reason.message : 'Ошибка загрузки данных'); }).finally(() => { if (active) setLoading(false); });
+    (inExample?Promise.resolve(practiceWorkspace(example==='potion')):loadWorkspace()).then(value => { if (active) { current.current = value; setState(value); } }).catch(reason => { if (active) setError(reason instanceof Error ? reason.message : 'Ошибка загрузки данных'); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
   const commit = (update: (current: WorkspaceState) => WorkspaceState): Promise<boolean> => {
@@ -36,11 +45,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       try {
         const next = update(current.current);
         if (next === current.current) return true;
-        await saveWorkspace(next);
+        if(!inExample)await saveWorkspace(next);
         current.current = next;
         setState(next);
         setError(undefined);
-        try { await saveDiskBackup(); } catch(reason) { setError(`Изменения сохранены в браузере. ${String(reason)}`); }
+        try { if(!inExample)await saveDiskBackup(); } catch(reason) { setError(`Изменения сохранены в браузере. ${String(reason)}`); }
         return true;
       } catch (reason) {
         setError(reason instanceof Error ? reason.message : 'Не удалось сохранить изменения');

@@ -1,3 +1,4 @@
+import {ranked} from '../encyclopedia/search';
 import {availableV3HarvestRows as loadV3HarvestRows,availableV3Recipes as loadV3Recipes} from '../publicData/library';
 import { privateTable } from "../privateRuntime/tables";
 import { linkedRecipeDisplayName } from '../data/dndsu2014';
@@ -23,6 +24,7 @@ export default function HamundV3Craft({manageSources = false}: {manageSources?: 
   const [recipes, setRecipes] = useState<VerifiedV3Recipe[]>([]);
   const [harvest, setHarvest] = useState<VerifiedV3Row[]>([]);
   const requestedRecipeId = params.get('hamundV3Recipe');
+  const [query,filter]=useState('');
   const [recipeId, setRecipeId] = useState(requestedRecipeId ?? '');
   useEffect(() => {
     if (requestedRecipeId) setRecipeId(requestedRecipeId);
@@ -54,6 +56,9 @@ export default function HamundV3Craft({manageSources = false}: {manageSources?: 
   }
 
   const recipe = recipes.find(row => row.id === recipeId);
+  const names=new Map(harvest.map(x=>[x.id,x.name]));
+  const matches=ranked(recipes,query,r=>[linkedRecipeDisplayName(r.id,r.name),r.name,r.ingredients.map(i=>names.get(i.materialId)).join(' ')]);
+  if(recipe&&!matches.includes(recipe))matches.push(recipe);
   if (manageSources) return <><section className="panel stack">
     <h2>Импорт таблиц</h2>
 <details className="panel"><summary>Свои данные · необязательно</summary><label className="roll-field">Проверенный пакет рецептов тома III
@@ -75,6 +80,7 @@ export default function HamundV3Craft({manageSources = false}: {manageSources?: 
       }}/>
     </label></details>}
     {error && <p role="alert">{error}</p>}
+    <label className="roll-field">Поиск рецептов тома III<input type="search" value={query} onChange={e=>filter(e.target.value)}/></label>
     <label className="roll-field">Рецепт тома III
       <select value={recipeId} disabled={busy || saving} onChange={event => {
       const next = event.target.value;
@@ -90,7 +96,7 @@ export default function HamundV3Craft({manageSources = false}: {manageSources?: 
       }
     }}>
         <option value="">Выберите рецепт</option>
-        {recipes.map(row => <option key={row.id} value={row.id}>{linkedRecipeDisplayName(row.id, row.name)}</option>)}
+        {matches.map(row => <option key={row.id} value={row.id}>{row.itemId==='hamund-v3-item-greater-healing'?row.name:linkedRecipeDisplayName(row.id, row.name)}</option>)}
       </select>
     </label>
     {recipe && <CraftAttempt key={recipe.id + '/' + selected?.id} recipe={recipe} harvest={harvest}/>}
@@ -193,7 +199,7 @@ function CraftAttempt({ recipe, harvest }: { recipe: VerifiedV3Recipe; harvest: 
   }
 
   return <>
-    <h3>{linkedRecipeDisplayName(recipe.id, recipe.name)}</h3><LinkToHelianaRecipe system="hamund3" recipeId={recipe.id}/>
+    <h3>{recipe.itemId==='hamund-v3-item-greater-healing'?recipe.name:linkedRecipeDisplayName(recipe.id, recipe.name)}</h3><LinkToHelianaRecipe system="hamund3" recipeId={recipe.id}/>
     <p>{recipe.rarity === 'artifact' ? 'Артефакт' : recipe.rarity === 'nonmagical' ? 'Немагический доспех' : hamundRarityNames[recipe.rarity]}{recipe.profession && ' · ' + hamundProfessionNames[recipe.profession]} · {recipe.sourceEdition === 'en' ? 'EN PDF' : 'PDF'} {recipe.pdfPage}</p>
     <ul>{ingredients.map(row => <li key={row.materialId}>
       {row.source ? <Link to={`/materials/${encodeURIComponent(row.materialId)}`}>{row.source.name}</Link> : row.materialId}
