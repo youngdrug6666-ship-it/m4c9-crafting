@@ -24,7 +24,9 @@ function Start(){
     <button onClick={()=>location.reload()}>Повторить</button></main>;
   const ready=warning!==undefined;
   return <HashRouter>
-    {warning&&<p className="error-banner" role="alert">{warning}</p>}
+    {/* Keep this slot stable when initialization returns an empty warning.
+        The text formatter drops empty strings, which would remount the active search. */}
+    {warning?<p className="error-banner" role="alert">{warning}</p>:null}
     <WorkspaceProvider ready={ready}><App ready={ready}/></WorkspaceProvider>
   </HashRouter>;
 }
