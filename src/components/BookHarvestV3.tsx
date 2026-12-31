@@ -374,7 +374,7 @@ function V3Attempt({campaignId,monster,rows,saving,commit,paperStock,vialStock,k
     onTotal={value=>setTotal(String(value))} />}
    {!saved&&!butcher&&!darkDeconstruction&&!appraisalAdvantage&&!guidedHands&&<HarvestDie monster={monster} book="hamund-v3-ru"
     dcs={selected.filter(r=>r.container!=='spirit-paper').map(r=>v3HarvestDifficulty(r,feyCatcherWeaponKill,skinWalker&&skinRows.includes(r.id),!!harvestGiftsSize,corpseCondition))} apply={n=>setTotal(String(n))}/>}
-   <label className="roll-field">Итог разделки<input type="number" value={total} disabled={saved} onChange={e=>setTotal(e.target.value)}/></label>
+   <label className="roll-field">Итог разделки<input ref={onHarvestTotalMount} data-harvest-total="" type="number" value={total} disabled={saved} onChange={e=>setTotal(e.target.value)}/></label>
    {corpseId.trim()&&failedOrdinary.length>0&&<details>
     <summary>Падальщик 3-го уровня: немедленный повтор · PDF143</summary>
     <label className="roll-field">Проваленная часть для повтора
@@ -496,3 +496,4 @@ function V3Attempt({campaignId,monster,rows,saving,commit,paperStock,vialStock,k
   }}>Другая туша</button></>}
  </fieldset>;
 }
+import {onHarvestTotalMount} from './harvestFocus';

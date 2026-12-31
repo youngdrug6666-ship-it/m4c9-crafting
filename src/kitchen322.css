@@ -1,0 +1,33 @@
+.kitchen-page .meal-filters {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+.shell .page .meal-filters .roll-field {
+  flex: 1 1 13rem;
+  margin: 0;
+  max-width: none;
+}
+.shell .page .meal-filters .meal-search { flex: 3 1 19rem }
+.kitchen-page .meal-filters :is(input, select) { width: 100% }
+.kitchen-page .meal-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.2rem;
+  font-size: .92rem;
+  margin-block: -.35rem;
+}
+.kitchen-page .meal-tools details[open] { flex-basis: 100% }
+.kitchen-page .meal-tools summary { width: fit-content; color: var(--brass); cursor: pointer }
+.kitchen-page .meal-tools .check-card { max-width: 46rem }
+.shell .page.kitchen-page .k-menu h2 { margin-block: 0 }
+.kitchen-page .meal-summary { color: #d3e9e2; line-height: 1.45 }
+.shell .page.kitchen-page .dish-grid > a { gap: .45rem }
+.shell .page.kitchen-page .dish-grid + .quiet-button { justify-self: start }
+@media (max-width: 540px) {
+  .shell .page.kitchen-page .book-choice button { padding-inline: .55rem }
+  .kitchen-page .meal-tools { column-gap: .85rem }
+  .shell .page.kitchen-page .dish-grid > a { padding: .8rem }
+}

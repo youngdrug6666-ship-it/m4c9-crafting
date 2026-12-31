@@ -1,4 +1,6 @@
 import {KKitchen} from '../components/KibblesMeals';
+import HelianaCooking from '../components/HelianaCooking';
+import {isSystemEnabled} from '../features/gameSystems';
 import MaterialTrade from '../components/MaterialTrade';
 import SystemAccess from '../components/SystemAccess';
 import {hasRuleData} from '../privateRuntime/tables';
@@ -18,6 +20,25 @@ import { materials, recipes } from '../data/demo';
 import { byId, harvestForMaterial, sourceName } from '../data/catalog';
 import { applyCraft, availability, craftingRules, type CraftInput, type CraftResult } from '../features/engine';
 import { useWorkspace } from '../storage/WorkspaceProvider';
+
+function Kitchen({dedicated,params}:{dedicated:boolean;params:URLSearchParams}){
+  const {selected}=useWorkspace();
+  const kibbles=isSystemEnabled(selected,'kibbles');
+  const heliana=isSystemEnabled(selected,'heliana');
+  const meal=params.get('kmeal') || undefined;
+  const dish=params.get('dish') || undefined;
+  const unavailable=!kibbles&&!heliana?'Обе системы кулинарии отключены'
+    :meal&&!kibbles?'Кулинария Кибблза отключена'
+    :dish&&!heliana?'Кулинария Хелианы отключена':undefined;
+  return <>
+    {unavailable&&<section className="panel stack">
+      <p>{unavailable} для кампании «{selected?.name}».</p>
+      <Link className="text-link" to="/systems">Открыть игровые системы</Link>
+    </section>}
+    {kibbles&&<KKitchen key={'k:'+selected?.id+':'+meal} focus={meal} expanded={dedicated&&!heliana}/>}
+    {heliana&&<HelianaCooking key={'h:'+selected?.id+':'+dish} dishId={dish} expanded={!!dish||dedicated&&(!meal||!kibbles)}/>}
+  </>;
+}
 
 export default function WorkshopPage({ dedicatedActivity }: { dedicatedActivity?: 'cooking' | 'trade' } = {}) {
   const { selected, state, commit, saving } = useWorkspace();
@@ -50,12 +71,14 @@ export default function WorkshopPage({ dedicatedActivity }: { dedicatedActivity?
   async function confirm() { if (!recipe || !result || !selected || saved || result.outcome === 'incomplete') return; await commit(current => applyCraft(current, selected.id, sessionId, recipe, result, { materials }, new Date().toISOString())); }
   return <div className="page workshop-surface"><span className="eyebrow gold">{dedicatedActivity ? null : 'Создание и обработка'}</span><h1 className="page-title">{dedicatedActivity === 'cooking' ? 'Кухня' : dedicatedActivity === 'trade' ? 'Торговля' : 'Мастерская'}</h1>{!dedicatedActivity && <p className="lead narrow">Проверьте материалы, условия и броски.</p>}
     {!dedicatedActivity && <label className="roll-field">Занятие<select value={activity} onChange={event=>setParams({activity:event.target.value})}><option value="books">Изготовление · Хамунд и Кибблз</option><option value="heliana">Изготовление и зачарование · Heliana</option><option value="processing">Материалы, обработка и разбор</option><option value="cooking">Кулинария</option><option value="trade">Торговля</option></select></label>}
-    {!hasRuleData()&&activity!=='books'&&<PrivateSourceNotice/>}{activity==='books'&&<BookWorkshop/>}<SystemAccess system={activity==='books'?undefined:'heliana'}>{hasRuleData()&&activity==='heliana'&&<>
+    {!hasRuleData()&&activity!=='books'&&<PrivateSourceNotice/>}{activity==='books'&&<BookWorkshop/>}
+    {hasRuleData()&&activity==='cooking'&&<Kitchen params={params} dedicated={dedicatedActivity==='cooking'}/>}
+    {activity!=='books'&&activity!=='cooking'&&<SystemAccess system="heliana">{hasRuleData()&&activity==='heliana'&&<>
       {broodRecipe&&<HelianaBroodmotherWorkshop key={params.toString()} initialRecipe={broodRecipe} tier={params.get('tier')} time={params.get('time')}/>}
       <HelianaRecipeCatalog/>
       {!broodRecipe&&<details className="panel"><summary>Особые предметы Праматери</summary><HelianaBroodmotherWorkshop/></details>}
       <details className="panel"><summary>Совместная работа</summary><HelianaLabor/></details></>}
-    {hasRuleData()&&activity==='processing'&&<><HelianaWorkshop/><details className="panel"><summary>Установка вставок</summary><HelianaSocketing/></details><details className="panel"><summary>Разбор и извлечение эссенций</summary><HelianaEssenceSalvage/></details></>}{hasRuleData()&&activity==='cooking'&&<><KKitchen key={params.get('kmeal')??'kibbles'} focus={params.get('kmeal')??undefined}/><HelianaCooking key={params.get('dish') ?? 'kitchen'} dishId={params.get('dish') ?? undefined} expanded={dedicatedActivity==='cooking'&&!params.get('kmeal')}/></>}{hasRuleData()&&activity==='trade'&&<HelianaTrade key={selected?.id} onOffer={setOffer} expanded={dedicatedActivity==='trade'}/>}</SystemAccess>{activity==='trade'&&<MaterialTrade returnRecipe={params.get('recipe')??undefined} key={(selected?.id??'')+':'+(params.get('material')??'')+':'+(params.get('quantity')??'')} initialQuantity={params.get('quantity')??undefined} offer={offer} materialId={params.get('material')??undefined}/>}
+    {hasRuleData()&&activity==='processing'&&<><HelianaWorkshop/><details className="panel"><summary>Установка вставок</summary><HelianaSocketing/></details><details className="panel"><summary>Разбор и извлечение эссенций</summary><HelianaEssenceSalvage/></details></>}{hasRuleData()&&activity==='trade'&&<HelianaTrade key={selected?.id} onOffer={setOffer} expanded={dedicatedActivity==='trade'}/>}</SystemAccess>}{activity==='trade'&&<MaterialTrade returnRecipe={params.get('recipe')??undefined} key={(selected?.id??'')+':'+(params.get('material')??'')+':'+(params.get('quantity')??'')} initialQuantity={params.get('quantity')??undefined} offer={offer} materialId={params.get('material')??undefined}/>}
     {!dedicatedActivity && params.has('recipe') && recipe?.origin === 'demo' && <details className="panel" open><summary>DEMO-мастерская · демонстрационные данные</summary>
     <label className="mobile-recipe-select"><span>РЕЦЕПТ</span><select value={recipeId} onChange={e => choose(e.target.value)}>{recipes.map(x => <option key={x.id} value={x.id}>{x.name.ru}</option>)}</select></label>
     <div className="workshop-layout"><aside className="panel recipe-list"><h2>Выберите рецепт</h2>{recipes.map(x => { const summary = selected ? availability(x, selected, { materials }) : undefined; return <button className={x.id === recipeId ? 'recipe-choice active' : 'recipe-choice'} key={x.id} onClick={() => choose(x.id)}><span><strong>{x.name.ru}</strong><small>{sourceName(x.source.bookId)}</small></span><span className={summary?.materialsReady ? 'status-pill ready' : 'status-pill'}>{summary?.materialsReady ? 'Собрано' : summary?.almostAvailable ? 'Почти' : 'Нужно собрать'}</span></button>; })}</aside>
@@ -67,7 +90,3 @@ export default function WorkshopPage({ dedicatedActivity }: { dedicatedActivity?
     </div></details>}
   </div>;
 }
-
-
-
-import HelianaCooking from '../components/HelianaCooking';

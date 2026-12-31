@@ -1,0 +1,126 @@
+/* Creature cards keep the same reference layout in the catalogue and in narrow panels. */
+.encyclopedia-detail .loot-methods {
+ display:flex; flex-wrap:wrap; align-items:stretch; gap:.3rem clamp(.55rem,2vw,1.4rem);
+ border-bottom:1px solid #494349; margin:.5rem 0 .4rem;
+}
+.encyclopedia-detail .loot-methods button {
+ color:#c8c4cc; cursor:pointer; padding:.45rem 0; min-height:2.5rem;
+ line-height:1.35; font:inherit; font-size:.95rem; background:none; border:0;
+ border-bottom:2px solid transparent; margin-bottom:-1px;
+}
+.encyclopedia-detail .loot-methods button:last-child {margin-inline-start:auto}
+.encyclopedia-detail .loot-methods button:is([aria-pressed=true],:hover) {
+ color:#f4d396; border-color:#c49c64;
+}
+.encyclopedia-detail .creature-loot {container-type:inline-size; min-width:0}
+.creature-loot table {width:100%; table-layout:fixed; border-collapse:collapse; font-variant-numeric:tabular-nums}
+.creature-loot :is(td,th) {
+ border:0; border-bottom:1px solid #39363c; padding:.6rem .45rem;
+ text-align:left; vertical-align:top; line-height:1.45; overflow-wrap:anywhere; font-size:.94rem;
+}
+.creature-loot th {color:#bcb9c2; font-size:.83rem; font-weight:500; vertical-align:bottom}
+.creature-loot th:nth-child(1) {width:23%}
+.creature-loot th:nth-child(2) {width:8%}
+.creature-loot th:nth-child(3) {width:14%}
+.creature-loot th:nth-child(4) {width:29%}
+.creature-loot tr>:first-child {padding-left:0}
+.creature-loot tr>:last-child {padding-right:0}
+.creature-loot .loot-dc {font-weight:650; color:#f3e5cd}
+.creature-loot .loot-condition {color:#ccc8d0; font-size:.9rem}
+.creature-loot .loot-empty {color:#97929d}
+.creature-loot small {display:block}
+.creature-loot .loot-unit {font-size:.82rem; color:#b9b5bf; line-height:1.5; margin:.5rem 0}
+.creature-loot .loot-name .reference-title-help {
+ max-width:100%; padding:0; font:inherit; font-weight:600; overflow-wrap:anywhere; min-height:0;
+}
+.creature-loot .loot-search {display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; font-size:.88rem}
+.creature-loot .loot-search input {width:min(14rem,100%); min-width:0; padding:.25rem .4rem}
+.creature-loot .loot-variant {display:grid; gap:.3rem; margin-bottom:.3rem}
+.creature-loot .loot-variant select {width:100%; min-width:0; padding:.3rem}
+.creature-loot .loot-advisory {color:#e5c596; line-height:1.5; margin:.4rem 0}
+.shell .page .creature-loot .loot-note, .shell .page .creature-loot .loot-note summary {padding:.1rem 0; margin:0}
+.shell .page .creature-loot .loot-note summary {font-size:.85rem; font-weight:500; color:#bfbed2}
+.shell .page .book-channel .optional-roll>summary, .shell .page .harvest-guide .loot-rules>summary,
+.shell .page .book-channel .reference-applications>summary, .shell .page .harvest-controls>details>summary {
+ color:#cecad4; font-weight:500; font-size:.92rem;
+}
+.shell .page .book-channel .optional-roll {border-top:1px solid #3c3940}
+.shell .page .book-channel .optional-roll[open]>summary {color:#b9b4c0}
+.shell .page .harvest-guide .loot-rules {padding:.15rem 0}
+.shell .page .harvest-guide .loot-lead {margin:.3rem 0; line-height:1.5; font-size:.92rem}
+.shell .page .harvest-guide .loot-lead .check-hint button {font-size:inherit}
+.shell .page .harvest-guide .loot-lead .check-hint {white-space:normal}
+.shell .page .book-channel .play-surface {margin:0; padding:0}
+.shell .page .harvest-guide .anatomy-options .part-guide {grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) auto}
+.shell .page .anatomy-options .part-guide .add-part {font:inherit; font-size:.88rem; color:#cbc5d2; background:none; padding:.2rem .4rem; border:1px solid #55515b; border-radius:.35rem; cursor:pointer}
+.shell .page .anatomy-options .part-guide .add-part:hover {border-color:#d7bc84}
+.shell .page .harvest-guide .essence-note {padding:.4rem 0; margin:.35rem 0; line-height:1.45}
+.shell .page .harvest-guide .essence-note .ref-link {padding:.15rem 0; margin:0}
+.shell .page .book-channel .loot-applications {padding:.25rem 0; font-size:.9rem}
+.shell .page .book-channel .loot-applications>summary {color:#c6c1cb; font-weight:500; padding:.25rem 0}
+.shell .page .book-channel .loot-applications>.loot-use {margin-top:.3rem}
+
+@container (max-width: 700px) {
+ .creature-loot table,.creature-loot tbody {display:block}
+ .creature-loot thead {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+ .creature-loot tr {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.38rem .55rem;
+  grid-template-areas:"name name dc" "n price weight" "cond cond cond";
+  border-bottom:1px solid #413d44; padding:.65rem 0;
+ }
+ .creature-loot td {display:block; padding:0; border:0; min-width:0; font-size:.9rem}
+ .creature-loot .loot-part {grid-area:name}
+ .creature-loot .loot-dc {grid-area:dc; text-align:right}
+ .creature-loot .loot-count {grid-area:n}
+ .creature-loot .loot-price {grid-area:price}
+ .creature-loot .loot-weight {grid-area:weight}
+ .creature-loot .loot-condition {grid-area:cond; font-size:.87rem}
+ .creature-loot .loot-condition:has(.loot-empty) {display:none}
+ .creature-loot [data-label]::before {content:attr(data-label); display:block; font-size:.78rem; color:#b5b2bf}
+ .creature-loot .loot-dc::before {display:inline; margin-right:.35rem}
+ .creature-loot .loot-search input {flex:1 1 7rem}
+}
+@media (max-width:800px) {
+ .shell .page .harvest-guide .anatomy-options .part-guide {grid-template-columns:minmax(0,1fr) auto}
+ .shell .page .anatomy-options .part-guide .add-part {grid-column:2; grid-row:1; min-height:2.25rem}
+ .shell .page .harvest-guide .part-guide .loot-applications {grid-column:1/-1}
+}
+@media (max-width:460px) {
+ .encyclopedia-detail .loot-methods {gap:0; justify-content:space-between}
+ .encyclopedia-detail .loot-methods button {font-size:.85rem; min-height:44px; margin-right:.35rem}
+ .encyclopedia-detail .loot-methods button:last-child {margin:0}
+}
+
+.shell .page.monster-entry .loot-methods .book-switch {
+  flex:0 0 auto; border:0; border-radius:0; border-bottom:2px solid transparent; color:#c9c4cd;
+  background:none; padding:.45rem 0; min-height:44px; margin:0; min-width:0; font-weight:550
+}
+.shell .page.monster-entry .loot-methods .book-switch:last-child{margin-left:auto}
+.shell .page.monster-entry .loot-methods .book-switch:is([aria-pressed=true],:hover){border-bottom-color:#dbb46e;color:#ffe0a6}
+.shell .page.monster-entry .loot-methods .book-switch:focus-visible {outline:2px solid #ffdb91;outline-offset:2px}
+.shell .page.monster-entry .loot-methods {column-gap:1.2rem}
+.shell .page.monster-entry .loot-methods .recommended-star {color:#edc588}
+.shell .page.monster-entry .creature-strip {border-top:none;padding-block:.3rem}
+.shell .page.monster-entry .book-channel .concise-harvest {gap:0;display:block;padding:0}
+.shell .page.monster-entry .book-channel .concise-harvest .loot-lead {display:flex;gap:.3rem;flex-wrap:wrap;align-items:center;margin:0}
+.shell .page.monster-entry .book-channel .optional-hamund {border:0;padding:0}
+.shell .page.monster-entry .book-channel .optional-hamund>summary {font-size:.95rem;color:#f1ce95;min-height:2.45rem;padding:.45rem 0}
+.shell .page.monster-entry .book-channel .optional-hamund[open]>summary {color:#bfb9c3}
+.shell .page.monster-entry .harvest-guide .loot-rules>summary {min-height:2.15rem;line-height:1.4;padding:.3rem 0}
+.shell .page.monster-entry .book-channel .reference-loot {padding:0}
+.shell .page.monster-entry .creature-loot .loot-dc {color:#a1e4ce}
+.shell .page.monster-entry .creature-loot .loot-dc::before{content:none}
+.shell .page.monster-entry .creature-loot .loot-name button{font-size:1.02rem;line-height:1.35}
+.shell .page.monster-entry .book-channel input[data-harvest-total]{scroll-margin-block:8rem}
+.shell .page.monster-entry .book-channel .optional-hamund .text-link{display:inline-block;margin:.75rem 0}
+@media(max-width:600px){
+ .shell .page.monster-entry .loot-methods {column-gap:.6rem}
+ .shell .page.monster-entry .loot-methods .book-switch {font-size:clamp(.8rem,3.8vw,.94rem)}
+ .shell .page.monster-entry .loot-methods .book-switch:last-child {margin:0}
+ .shell .page.monster-entry .book-channel .loot-unit{line-height:1.4}
+ .shell .page.monster-entry .book-channel .loot-lead {font-size:.89rem}
+ .shell .page.monster-entry .original-name {margin-bottom:0}
+ .shell .page.monster-entry .creature-strip strong {font-size:1rem}
+}
+.optional-hamund .trophy-short-name{margin-inline-end:.42rem}
+.concise-harvest .loot-lead .part-duration{display:inline-flex;align-items:center;gap:.22rem;max-width:100%;margin-inline-start:.3rem}

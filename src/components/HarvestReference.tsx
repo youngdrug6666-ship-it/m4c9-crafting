@@ -8,9 +8,16 @@ export default function HarvestReference({bookId,creatureType,size}:{bookId:stri
  const rule=findHarvestRule(bookId);if(!rule)return null;
  const duration=size==='huge'?'СЛ мин':size==='gargantuan'?'2 × СЛ мин':size&&['tiny','small','medium','large'].includes(size)?'СЛ ÷ 5 мин':rule.durationSummary??rule.duration;
  const skill=harvestSkill(bookId,creatureType);
- return <section className="harvest-reference">{skill&&<CheckHelp ability="Ловкость" skill={skill}/>}<p>{skill?`к20 + модификатор Ловкости + бонус мастерства при владении. Один бросок на все части. Нужен результат не ниже сложности (СЛ).`:rule.summary}<ReferenceTooltip label="Проверка разделки">{rule.checks[2]+' '+rule.proficiency[0]}</ReferenceTooltip></p>
-  <p>На компонент · {duration}<ReferenceTooltip label="Время, результат и неудача">{rule.duration+' '+rule.outcome+' '+rule.failure}</ReferenceTooltip></p>
-  <details><summary>Оценка, инструменты и дополнительные условия</summary><ul className="reference-conditions">{[...rule.checks.slice(0,2),...rule.proficiency.slice(1),...rule.tools,...rule.restrictions,...rule.supplies].map(text=><li key={text}>{text}</li>)}</ul></details>
+ return <section className="harvest-reference concise-harvest">
+  <div className="loot-lead">{skill?<CheckHelp ability="Ловкость" skill={skill}/>:rule.summary}
+   <span className="part-duration"> · {duration} на часть
+   <ReferenceTooltip label="Время, результат и неудача">{rule.duration+' '+rule.outcome+' '+rule.failure}</ReferenceTooltip></span>
+  </div>
+  <details className="loot-rules"><summary>Как проверить · инструменты и условия</summary>
+   {skill&&<p>к20 + модификатор Ловкости + бонус мастерства при владении. Один итог для всех частей. Сравните его со СЛ каждой части. При равенстве проверка успешна.</p>}
+   <p>{rule.checks[2]+' '+rule.proficiency[0]}</p>
+   <ul className="reference-conditions">{[...rule.checks.slice(0,2),...rule.proficiency.slice(1),...rule.tools,...rule.restrictions,...rule.supplies].map(text=><li key={text}>{text}</li>)}</ul>
+  </details>
  </section>;
 }
 

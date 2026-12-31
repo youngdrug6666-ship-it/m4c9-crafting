@@ -1,0 +1,135 @@
+.shell .page.forest-guide {
+  container-type: inline-size;
+  grid-template-columns: minmax(0, 1fr);
+  font-variant-numeric: tabular-nums;
+}
+.forest-guide .forest-filters,
+.forest-guide .forest-options {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: end;
+}
+.shell .page.forest-guide .roll-field {
+  flex: 1 1 13rem;
+  max-width: 20rem;
+}
+.forest-guide .forest-kinds {
+  display: flex;
+  gap: 6px;
+  flex: 1 0 auto;
+  max-width: 100%;
+}
+.shell .page.forest-guide .book-switch {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-inline: 9px;
+  text-wrap: balance;
+}
+.forest-guide .book-switch span {
+  margin-left: .35em;
+  font-weight: 400;
+}
+.forest-guide :is(.forest-actions,.forest-links,.forest-heading) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+.forest-guide .forest-actions {
+  font-size: .9rem;
+  color: #d1ccd4;
+}
+.forest-guide .forest-actions > div { flex: 1 1 24rem; }
+.forest-guide .forest-actions strong { color: #f2dfbe; }
+.forest-guide .forest-actions button[aria-expanded=true] svg:last-child { transform: rotate(180deg); }
+.shell .page.forest-guide .text-link {
+  font-size: .9rem;
+  line-height: 1.4;
+  padding-block: 5px;
+}
+.forest-guide .text-link:hover { text-decoration: underline; }
+.forest-guide #forest-play:not([hidden]) {
+  display: grid;
+  gap: 8px;
+  background: #1c1c24;
+  border: 1px solid #3c3841;
+  border-radius: 12px;
+  padding: 14px;
+  font-size: .9rem;
+}
+.forest-guide #forest-play [role=status] { color: #a6e2ca; }
+.shell .page.forest-guide .forest-heading h2 { margin: 0 auto 0 0; }
+.shell .page.forest-guide details { margin: 0; padding: 0; }
+.shell .page.forest-guide summary { font-size: .9rem; padding-block: 7px; }
+.forest-guide .forest-heading details[open] { flex-basis: 100%; }
+.forest-guide details p { font-size: .9rem; max-width: 82ch; }
+.forest-guide .forest-list {
+  border-radius: 12px;
+  background: #1b1b22;
+  border: 1px solid #383640;
+  overflow-wrap: anywhere;
+}
+.forest-guide .forest-list:empty { display: none; }
+.forest-guide .forest-list > * { padding: 10px 16px 6px; }
+.forest-guide .forest-list > * + * { border-top: 1px solid #383640; }
+.forest-guide .forest-selected {
+  border-radius: 12px 12px 0 0;
+  background: #302b23;
+  box-shadow: inset 3px 0 #d9b677;
+}
+.shell .page.forest-guide .forest-list > p {
+  padding-block: 12px;
+  margin: 0;
+  font-size: .9rem;
+  color: #c4bbc1;
+}
+.forest-guide .forest-row {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(23rem,.9fr);
+  align-items: center;
+  gap: 0 14px;
+}
+.shell .page.forest-guide .forest-row h3 { margin: 0; }
+.shell .page.forest-guide h3 .text-link { font-size: 1rem; color: #f4dbab; }
+.forest-guide h3 small { display: block; font-size: .8rem; color: #a6e2ca; }
+.forest-guide .forest-row > a { justify-self: start; }
+.forest-guide .forest-yields { font-size: .9rem; line-height: 1.65; }
+.forest-guide .forest-way {
+  display: grid;
+  grid-template-columns: 1fr .7fr 1.45fr;
+  gap: 6px;
+  color: #d4d1da;
+}
+.forest-guide .forest-way strong { color: #a6e2ca; }
+.forest-guide .forest-way b { color: #f3efe7; }
+.shell .page.forest-guide article > details > summary {
+  color: #c7c3d0;
+  font-size: .83rem;
+  font-weight: 500;
+}
+.shell .page.forest-guide article > details > summary:hover { color: #ffdea3; }
+.forest-guide .forest-links { margin-block: 4px; }
+
+@container (max-width: 44rem) {
+  .shell .page.forest-guide .roll-field { max-width: none; }
+  .forest-guide .forest-kinds { flex-basis: 100%; }
+  .forest-guide .forest-row { grid-template-columns: minmax(0,1fr); }
+  .forest-guide .forest-way { max-width: 26rem; }
+  .forest-guide .forest-actions > div { flex-basis: 100%; }
+}
+@container (max-width: 26rem) {
+  .forest-guide .forest-list > * { padding-inline: 10px; }
+  .forest-guide .forest-way {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+    font-size: .84rem;
+  }
+  .forest-guide .forest-way span { white-space: nowrap; }
+  .shell .page.forest-guide .book-switch {
+    padding-inline: 4px;
+    font-size: .83rem;
+  }
+  .forest-guide .book-switch span { display: block; margin: 0; }
+}

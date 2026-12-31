@@ -2,6 +2,9 @@ import {hDishRecord} from '../player/culinaryRecords';
 import {RecipeMark} from '../components/Artisan';
 import {RestMeal} from '../components/ToolUse';
 import {kMeals} from '../player/kibblesMeals';
+import {hMealSummary} from '../player/mealSummaries';
+import {isSystemEnabled} from '../features/gameSystems';
+import {useWorkspace} from '../storage/WorkspaceProvider';
 import {KKitchen} from '../components/KibblesMeals';
 import RuleHint from '../components/RuleHint';
 import {MealBenefit} from '../components/Trades';
@@ -17,6 +20,7 @@ import {loadPlayerCatalog,type PlayerRecord} from '../player/catalog';
 import {ranked} from '../encyclopedia/search';
 import ReferenceTooltip from '../components/ReferenceTooltip';
 import {referenceEffectText} from '../encyclopedia/referenceText';
+import '../kitchen322.css';
 
 // Empty parameters in a finder link mean missing stock. Standalone cards may show an example.
 export function mealPreset(dish:typeof helianaDishes[number]|undefined,from:URLSearchParams,materials:ReturnType<typeof parseHelianaTypeHarvest>){
@@ -33,6 +37,7 @@ export function mealPreset(dish:typeof helianaDishes[number]|undefined,from:URLS
 type View={expanded:string;query:string;category:string;scroll:number;tier:number;choices:Record<number,string>};
 const visits=new Map<string,View>();
 export default function CookingReferencePage(){
+ const {selected}=useWorkspace();
  const location=useLocation(),navigate=useNavigate(),nav=useNavigationType();
  const saved=useMemo(()=>nav==='POP'?visits.get(location.key):undefined,[location.key,nav]);
  const back=location.state?.fromKitchenList?<button type="button" className="back-link" onClick={()=>navigate(-1)}>← К результатам</button>:null;
@@ -97,7 +102,7 @@ export default function CookingReferencePage(){
   return new Map(helianaDishes.map(d=>[d,[...new Set(d.slots.flatMap((s,i)=>d.boss&&i===0?helianaCookingTiers.map(t=>referenceEffectText(helianaBossMealEffect(d,t)??'')):[...bySlot].filter(([key])=>key.startsWith(s+'/')).map(x=>x[1])))].join(' ')]));
  },[materials]);
  const matching=useMemo(()=>ranked(helianaDishes.filter(row=>!category||(category==='hunt')===!!row.boss),query,
-  row=>[dishLabels[row.name]??row.name,row.name,[...row.slots.map(slot=>ingredientLabels[slot]),query.length>=4?effects.get(row):''].join(' ')]),[query,category,effects]);
+  row=>[dishLabels[row.name]??row.name,row.name,[...row.slots.map(slot=>ingredientLabels[slot]),'Эссенция',row.boss?'Трофей охоты':'',hMealSummary(row),query.trim().length>=4?effects.get(row):''].join(' ')]),[query,category,effects]);
  const reduced=book==='all'&&!category&&!query.trim()
  const toggleList=(id:string)=>expand(prev=>prev.includes(id)?prev.replace(id,''):prev+id);
  const shortH=reduced&&!expanded.includes('h');
@@ -109,25 +114,43 @@ export default function CookingReferencePage(){
  {kMeals.some(d=>d.id===focusedMeal)?<KKitchen key={focusedMeal} focus={focusedMeal} catalog={records} query=""/>:<h1>Блюдо не найдено</h1>}
  </div>;
  if(key&&!dish)return <div className="page"><h1>Блюдо не найдено</h1><Link to="/cooking">Вернуться к кулинарии</Link></div>;
- return <div className="page encyclopedia-detail kitchen-page"><p className="eyebrow gold">{dish?'Хелиана':'Кибблз и Хелиана'} · кулинария</p>
+ return <div className="page encyclopedia-detail kitchen-page">
+  {dish&&<p className="eyebrow gold">Хелиана · кулинария</p>}
   <h1 className="page-title">{dish?dishLabels[dish.name]??dish.name:'Блюда и ингредиенты'}</h1>
   {error&&<p role="alert">{error}</p>}
-  {!dish?<><div className="quick-links"><Link to="/finder">Подбор по запасам</Link><Link to="/profile">Мои владения</Link></div>
- <details><summary>Повар на коротком отдыхе · дополнительное лечение</summary><RestMeal/></details>
-   <small>У Хелианы эффект зависит от донора и эссенции. Введите от четырёх букв для поиска возможных эффектов.</small>
-   <div className="book-choice"  role="group" aria-label="Источник рецептов">{([['all','Все блюда'],['k','Кибблз'],['h','Хелиана']] as const).map(([id,name])=><button type="button" key={id} aria-pressed={book===id} onClick={()=>{setCategory('');change(id==='all'?{}:{book:id})}}>{name}</button>)}</div>
-   <div className="catalog-toolbar"><label className="roll-field">Название, ингредиент или эффект<input type="search" value={query} onChange={event=>setQuery(event.target.value)}/></label>
-    {book!=='k'&&<label className="roll-field">Вид блюда<select value={category} onChange={event=>setCategory(event.target.value)}><option value="">Все блюда</option><option value="ordinary">Обычные</option><option value="hunt">Блюда особых охот</option></select></label>}</div>
+  {!dish?<><div className="meal-filters">
+    <div className="roll-field meal-search">
+      <div><label htmlFor="meal-search">Название, ингредиент или эффект</label>{' '}
+        <ReferenceTooltip label="Поиск по эффектам">Введите название на русском или английском, ингредиент или свойство блюда. Для поиска по полным описаниям эффектов Хелианы введите от четырёх букв.</ReferenceTooltip>
+      </div>
+      <input id="meal-search" type="search" placeholder="Например, мясо или сопротивление" value={query} onChange={event=>setQuery(event.target.value)}/>
+    </div>
+    {book!=='k'&&<label className="roll-field">Вид блюда<select value={category} onChange={event=>setCategory(event.target.value)}><option value="">Все блюда</option><option value="ordinary">Обычные</option><option value="hunt">Блюда особых охот</option></select></label>}
+    <div className="book-choice" role="group" aria-label="Источник рецептов">{([['all','Все источники'],['k','Кибблз'],['h','Хелиана']] as const).map(([id,name])=><button type="button" key={id} aria-pressed={book===id} onClick={()=>{setCategory('');change(id==='all'?{}:{book:id})}}>{name}</button>)}</div>
+   </div>
+   <div className="meal-tools">
+     <Link className="text-link" to="/finder">Подбор по запасам</Link>
+     <details>
+       <summary>Повар и кухня</summary>
+       <div className="quick-links"><Link to="/profile">Мои владения</Link><Link to="/kitchen">Открыть кухню</Link></div>
+       <RestMeal/>
+     </details>
+   </div>
     {book!=='h'&&category!=='hunt'&&<KKitchen catalog={records} query={query} list={reduced?{short:!expanded.includes('k'),toggle:()=>toggleList('k')}:undefined}/>}
-    {book!=='k'&&<section><h2>Хелиана · {matching.length}</h2><div className="dish-grid">{matching.slice(0,shortH?6:undefined).map(row=><Link key={row.name} state={{fromKitchenList:true}} to={'/cooking?dish='+encodeURIComponent(helianaDishKey(row))}>
-    <strong>{dishLabels[row.name]??row.name}</strong><span>{row.slots.map((slot,i)=>row.boss&&i===0?'Трофей охоты':ingredientLabels[slot]).join(' · ')} · Эссенция</span><small>СЛ {helianaCookingDc(row)} · 1 час</small></Link>)}</div>{reduced&&matching.length>6&&<button type="button" className="quiet-button" aria-expanded={!shortH} onClick={()=>toggleList('h')}>{shortH?'Все блюда Хелианы · '+matching.length:'Свернуть список Хелианы'}</button>}</section>}
+    {book!=='k'&&<section><h2>Хелиана · {matching.length} <ReferenceTooltip label="Возможные эффекты блюд Хелианы">Эффект зависит от типа существа, у которого добыт ингредиент, и редкости эссенции. Откройте блюдо и выберите состав, чтобы увидеть точные свойства.</ReferenceTooltip></h2>
+    {!matching.length&&<p>Нет подходящих блюд Хелианы.</p>}
+    <div className="dish-grid">{matching.slice(0,shortH?6:undefined).map(row=><Link key={row.name} state={{fromKitchenList:true}} to={'/cooking?dish='+encodeURIComponent(helianaDishKey(row))}>
+    <strong>{dishLabels[row.name]??row.name}</strong>
+    <span className="meal-summary">Возможные эффекты · {hMealSummary(row)}</span>
+    <span>{row.slots.map((slot,i)=>row.boss&&i===0?'Трофей охоты':ingredientLabels[slot]).join(' · ')} · Эссенция</span><small>СЛ {helianaCookingDc(row)} · 1 час</small></Link>)}</div>{reduced&&matching.length>6&&<button type="button" className="quiet-button" aria-expanded={!shortH} onClick={()=>toggleList('h')}>{shortH?'Все блюда Хелианы · '+matching.length:'Свернуть список Хелианы'}</button>}</section>}
   </>:<>{back??<Link className="back-link" to="/cooking?book=h">← Блюда Хелианы</Link>}<p className="original-name">{dish.name}</p>
+   <p className="meal-summary">Возможные эффекты · {hMealSummary(dish)}</p>
    <RecipeMark r={hDishRecord(dish)}/>
    <section className="panel"><dl className="recipe-reference-facts">
     <div><dt>Проверка <ReferenceTooltip label="Как сделать проверку приготовления">Бросьте к20 и прибавьте модификатор Телосложения. Если владеете кухонной утварью, прибавьте бонус мастерства. Сравните итог со сложностью рецепта (СЛ).</ReferenceTooltip></dt><dd>Телосложение (кухонная утварь), СЛ {helianaCookingDc(dish)}</dd></div>
     <div><dt>Приготовление</dt><dd>1 час · 4 порции для Средних и меньших существ. Большому нужно всё блюдо.<MealBenefit/></dd></div>
     <div><dt>Условия <RuleHint term="Владение инструментами"/></dt><dd>Кухонная утварь{dish.cold?' · без обязательного нагревания':' и источник тепла'}</dd></div>
-    <div><dt>Употребление</dt><dd>10 минут; съесть в течение 1 часа. Эффекты на 8 часов.</dd></div>
+    <div><dt>Употребление</dt><dd>На еду нужно 10 минут. Съешьте блюдо в течение часа. Эффекты действуют 8 часов.</dd></div>
    </dl></section>
    <section className="panel"><h2>Состав и эффекты <RuleHint term="Эссенция"/></h2><p>Выберите эссенцию и по одному ингредиенту каждой категории. Это пример без списания запасов.</p><label className="roll-field">Эссенция · 1 шт.<select value={tier} onChange={event=>setTier(Number(event.target.value))}>
     {tier<0&&<option value={-1} disabled>Нет в запасе</option>}
@@ -156,15 +179,15 @@ export default function CookingReferencePage(){
     })}
     {noMagic?<p role="status" className="reference-hold">Все ингредиенты заменены немагическими. Выберите хотя бы один магический компонент помимо эссенции.</p>:<p>Для волшебного блюда нужен хотя бы один магический компонент. Прочие ингредиенты можно заменить немагическими, сохранив состав категорий.</p>}
    </section>
-   <section className="panel"><h2>Результат приготовления <ReferenceTooltip label="Изъяны и преимущества">Число изъянов и преимуществ определяет разница между итогом проверки и СЛ. Редкость эссенции ограничивает число преимуществ. Броски по таблицам выполняет мастер.</ReferenceTooltip></h2>
-    {incomplete&&<p role="status" className="reference-hold">В подборе неполный состав. Варианты для примера не добавляют продукты в запас.</p>}
-    {!incomplete&&!noMagic&&<><p>Даже при провале блюдо готово, но у него появляются изъяны.</p>
+   {incomplete&&<p role="status" className="reference-hold">В подборе неполный состав. Варианты для примера не добавляют продукты в запас.</p>}
+   <details className="panel"><summary>Результат приготовления и помощь повара</summary>
+    {!incomplete&&!noMagic&&<><p>Даже при провале блюдо готово, но у него появляются изъяны. <ReferenceTooltip label="Изъяны и преимущества">Число изъянов и преимуществ определяет разница между итогом проверки и СЛ. Редкость эссенции ограничивает число преимуществ. Броски по таблицам выполняет мастер.</ReferenceTooltip></p>
     <MealOutcomes dc={helianaCookingDc(dish)} tier={tier}/></>}
     <details><summary>Как помогает второй повар</summary>
       <p>Один помощник может участвовать весь час. Вместо преимущества прибавьте к проверке повара бонус мастерства помощника, если тот владеет кухонной утварью. Иначе прибавьте половину этого бонуса с округлением вниз.</p>
     </details>
-    <Link className="text-link" to={'/kitchen?dish='+encodeURIComponent(helianaDishKey(dish))}>Приготовить в кухне →</Link>
-   </section>
+   </details>
+   {isSystemEnabled(selected,'heliana')?<Link className="text-link" to={'/kitchen?dish='+encodeURIComponent(helianaDishKey(dish))}>Приготовить в кухне →</Link>:<Link className="text-link" to="/systems">Включить Хелиану для готовки в кампании</Link>}
   </>}
  </div>;
 }

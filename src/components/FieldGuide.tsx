@@ -10,7 +10,6 @@ import {profiles} from '../encyclopedia/anatomyStatus';
 const order=['Хамунд','Хелиана','Кибблз'];
 const orders=order.flatMap(first=>{const rest=order.filter(x=>x!==first);return [[first,...rest],[first,...rest.reverse()]]});
 const guideViews=new Map<string,{choice:string;compare:boolean;scroll:number}>();
-const channelDescriptions:Record<string,string>={'Хамунд':'Трофеи существа','Хелиана':'Части и эссенции','Кибблз':'Сырьё и добыча'};
 const Active=createContext<string[]>([]);
 export function Channel({name,children}:{name:string;children:ReactNode}){
  const active=useContext(Active);
@@ -38,13 +37,14 @@ export function Recommend({id,individual,hunt,heliana,essence,kibbles,children,h
  },[viewKey,last]);
  const available=order.filter((_,i)=>[hasTable,hunt||heliana,kibbles][i]);
  const current=available.includes(choice)?choice:pick??available[0];
- return <><div className="book-nav" role="group" aria-label="Способ добычи">
- {available.map(name=><button type="button" className="book-switch" aria-pressed={!compare&&name===current} key={name} onClick={()=>{choose(name);toggle(false)}}><span>{name}{name===pick?' ★':''}</span><small>{channelDescriptions[name]}</small></button>)}
- {available.length>1&&<button type="button" className="book-switch" aria-pressed={compare} onClick={()=>toggle(!compare)}><span>Сравнить</span><small>{compare?'Вернуться к выбору':'Все способы'}</small></button>}</div>
+ return <>{available.length>1&&<div className="loot-methods" role="group" aria-label="Способ добычи">
+ {available.map(name=><button className="book-switch" type="button" aria-pressed={!compare&&name===current} key={name} onClick={()=>{choose(name);toggle(false)}}>{name}{name===pick&&<span className="recommended-star" aria-label="Рекомендуется"> ★</span>}</button>)}
+ <button className="book-switch" type="button" aria-pressed={compare} onClick={()=>toggle(!compare)}>Сравнить</button></div>}
+ <Active.Provider value={compare?available:[current]}>{children}</Active.Provider>
  <details className="recommend"><summary>{pick?'Почему рекомендован способ «'+pick+'»':'Нет уверенного способа добычи · проверьте наличие тела и параметры'}</summary>
  <p>{!hasTable&&'Отдельной таблицы Хамунда в карточке нет. '}{pick&&pick+' — '+reasons[order.indexOf(pick)]+'. '}Порядок подсказок M4C9 можно менять. Это не правило книг и не разрешение на повторный сбор. Сначала подтвердите сохранность останков.</p>
  <p>Хамунд — трофеи конкретного существа. Хелиана — органы, блюда и эссенции для зачарования. Кибблз — сырьё и реагенты для ремесла. Для одного тела выберите один способ, чтобы не удвоить добычу. В одной кампании можно хранить запасы разных книг. Смотрите источник ингредиента в рецепте. Даже одноимённые эссенции несовместимы без отдельного решения мастера.</p>
- <select aria-label="Приоритет систем"  value={priority} onChange={e=>{set(+e.target.value);choose('');try{if(!inExample)localStorage.setItem('m4c9:priority',e.target.value)}catch{}}}>{orders.map((o,i)=><option value={i} key={i}>{o.join(' → ')}</option>)}</select></details><Active.Provider value={compare?available:[current]}>{children}</Active.Provider></>
+ <select aria-label="Приоритет систем"  value={priority} onChange={e=>{set(+e.target.value);choose('');try{if(!inExample)localStorage.setItem('m4c9:priority',e.target.value)}catch{}}}>{orders.map((o,i)=><option value={i} key={i}>{o.join(' → ')}</option>)}</select></details></>
 }
 export function CheckHelp({ability,skill}:{ability:string;skill:string}){
  const {prefs}=useTrades();

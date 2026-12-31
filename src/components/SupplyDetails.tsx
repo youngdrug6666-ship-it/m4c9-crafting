@@ -33,7 +33,7 @@ export default function SupplyDetails({material:m,records}:{material:PlayerRecor
  {m.componentGuide?.summary&&<p>{m.componentGuide.summary}</p>}
  {activities.map(k=>{
  const local=ways.filter(w=>w.kind===k);
- return local.length?<div key={k}><p>{expeditionChecks[k]}</p><div className="quick-links">{local.map(({b,dc})=><Link key={b} to={'/foraging?'+new URLSearchParams({biome:b,kind:k})}>{b} · СЛ {dc}</Link>)}</div></div>:null})}
+ return local.length?<div key={k}><p>{expeditionChecks[k]}</p><div className="quick-links">{local.map(({b,dc})=><Link key={b} to={'/foraging?'+new URLSearchParams({biome:b,kind:k,material:m.id})}>{b} · СЛ {dc}</Link>)}</div></div>:null})}
  {m.source==='kibbles-ru'&&ubiquitousMaterials.some(x=>x.id===m.id)&&<Link className="text-link" to={'/harvest?source=kibbles&method=gather&mode=ubiquitous&material='+encodeURIComponent(m.id)}>Повсеместный сбор · СЛ 8</Link>}
  <p>{market?'Покупка · '+market.price+(market.sufficient?'':' · сверить требования'):referenceMaterialPrice(m.id)?'Оценка · '+referenceMaterialPrice(m.id)+'. Доступность у продавца уточните у мастера.':'Продажу уточните у мастера.'}</p>
  {!!m.baseFormulas?.length&&<Link className="text-link" to={'/materials?method=manufacture&entry='+encodeURIComponent(m.id)}>Изготовить основу</Link>}

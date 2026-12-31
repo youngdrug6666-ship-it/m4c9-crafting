@@ -39,6 +39,7 @@ export default function RecipeReference({record,records,matchedId,initialVariant
   {variants.length===1&&<p className="recipe-variant-name">{variant.label}</p>}
   {matchedId&&variant&&variant.id!==matchedId&&<p className="reference-hold">Это другой способ. Запасы выше рассчитаны для подобранного варианта. <button className="text-link" onClick={()=>setSelection('')}>Вернуть подбор</button></p>}
   {variant?.potionWork&&<PotionWorkNote key={variant.id} recipe={record} variant={variant} prefs={prefs}/>}
+  {standalone&&<h2 className="current-recipe">Рецепт · {playerSourceName(record.source)}</h2>}
   <RecipeMark r={record} variant={variant?.id}/>
   {(prefs.enabled||prefs.known.length>0)&&<TradeNote recipe={variant?{...record,ingredients:ingredients.flatMap(i=>i.id?[{...i,id:i.id}]:[]),facts,blocked:!!blocked}:record} prefs={prefs}/>}
   {variant?.base&&<p className="recipe-base"><strong>Основа:</strong> {variant.base}</p>}

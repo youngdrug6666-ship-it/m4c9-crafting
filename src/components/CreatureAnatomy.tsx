@@ -13,8 +13,8 @@ function Part({donor,part,records,onChoose}:{donor:PlayerRecord;part:PlayerRecor
  <div><LootUse donor={donor.id} m={part} rows={records} only="label" anatomy={info}/> <strong className="part-dc">{part.facts?.[0]?.value}</strong>
  {price&&<span className="guide-price"> · {price.ordinary.sell} / {price.supplied.sell} зм</span>}
  {part.componentGuide?.hazard&&<strong className="hazard-label"> · Опасно</strong>}</div>
- <LootUse donor={donor.id} m={part} rows={records} only="uses"/>
- <button type="button" className="quiet-button" onClick={()=>onChoose(part.id)}>К сбору · +1</button>
+ <details className="loot-applications"><summary>Применение</summary><LootUse donor={donor.id} m={part} rows={records} only="uses"/></details>
+ <button type="button" className="add-part" aria-label={'К сбору · '+part.name} onClick={()=>onChoose(part.id)}>К сбору</button>
  </div>;
 }
 export default function CreatureAnatomy({donor,records,onChoose}:{donor:PlayerRecord;records:PlayerRecord[];onChoose:(id:string)=>void}){

@@ -772,3 +772,34 @@ body:has(dialog[open]){overflow:hidden}
  .page.home-masters .encyclopedia-intro .eyebrow{display:none}
  .shell .page.home-masters .encyclopedia-intro h1{font-size:clamp(1.43rem,6.6vw,1.9rem);line-height:1.1;text-wrap:balance}
 }
+
+/* Compact reference layout. Keep related uses directly next to a search hit. */
+.shell .page.home-masters {gap:1rem}
+.home-lookup > .stack {margin-top:1.05rem;gap:.45rem}
+.home-lookup > .stack > h2 {margin:0 0 .1rem;color:#c5bcb1;font:600 .86rem/1.35 system-ui}
+.shell .home-lookup .ref-link {padding:.6rem .8rem;margin:0;min-height:44px}
+.home-lookup .lookup-row {position:relative;display:flex;align-items:center;justify-content:space-between;gap:.35rem .7rem;flex-wrap:wrap;
+  padding:.62rem .8rem;min-height:44px;border:1px solid #393740;background:#222128;border-radius:.6rem}
+.shell .page .home-lookup .lookup-row .ref-link {padding:0;min-height:0;min-width:0;display:block;overflow-wrap:anywhere;border:0;border-radius:0;background:transparent;color:#faf6ed}
+.lookup-row .ref-link::after {position:absolute;inset:0;content:""}
+.lookup-row:is(:hover,:focus-within) {border-color:#d6b073;background:#302a23}
+.lookup-row .lookup-hint,.lookup-row .spell-match {font-size:.875rem;line-height:1.42;color:#a6e2ca;overflow-wrap:anywhere}
+.lookup-status,.lookup-placeholder {margin:.75rem auto;color:#c5c0ca;max-width:76rem;line-height:1.5}
+.lookup-placeholder {padding:1.8rem 1rem}
+.lookup-placeholder p {color:#b4ebd2;padding:.7rem 0}
+.lookup-placeholder h1 {font-size:clamp(1.35rem,4vw,2rem)}
+.home-lookup .lookup-status {font-size:.875rem;margin:.75rem 0 0}
+.shell .page .home-examples summary {padding:.3rem .1rem;font-weight:500;min-height:2.25rem}
+.shell .page .home-examples {margin:-.45rem 0}
+.sidebar .navigation-tools summary small {display:block;margin:.3rem 0 0 .85rem;color:#b9b7c4;text-transform:none;letter-spacing:normal;line-height:1.4;font-weight:400}
+.shell .page .current-recipe {color:#efd095;font-size:1.12rem;margin:.1rem 0 .5rem}
+@media(max-width:600px){
+ .shell .page.home-masters{gap:.75rem}
+ .shell .page.home-masters .encyclopedia-intro>p:not(.eyebrow){line-height:1.4;margin-top:.35rem}
+ .shell .page.home-masters .guide-hubs a{padding:.52rem .68rem}
+ .shell .page.home-masters .home-lookup{padding:.65rem}
+ .shell .page .home-lookup .lookup-row{align-items:flex-start;flex-direction:column;justify-content:center}
+ .shell .page .home-lookup .lookup-row .ref-link{font-weight:550}
+ .shell .page .home-examples summary {padding:.46rem .1rem;min-height:2.5rem}
+ .shell .page.home-masters .quick-links a {min-height:42px}
+}

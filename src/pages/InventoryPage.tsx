@@ -174,7 +174,7 @@ export default function InventoryPage() {
     const line: InventoryLine={materialId,materialName:privateMaterial?.name??material!.name.ru,ruleSetId,sourceBookId:source,unit,quantity:(selected.entries.find(x=>x.materialId===materialId&&x.ruleSetId===ruleSetId&&x.sourceBookId===source&&x.unit===unit)?.quantity??0)+amount,note};
     if (await commit(current => adjustManualStock(current, selected.id, line, crypto.randomUUID(), new Date().toISOString()))) { setQuantity('1'); setNote(''); }
   }
-  return <div className="page"><span className="eyebrow gold">ЛОКАЛЬНЫЕ ДАННЫЕ</span><h1 className="page-title">Инвентарь материалов</h1><p className="lead narrow">Материалы каждой кампании хранятся отдельно в этом браузере. DEMO-компоненты не объединяются с материалами других систем.</p>
+  return <div className="page"><span className="eyebrow gold">ЛОКАЛЬНЫЕ ДАННЫЕ</span><h1 className="page-title">Инвентарь материалов</h1><p className="lead narrow">Запасы каждой кампании хранятся отдельно в этом браузере. Если открыли ссылку в соцсети, перейдите в обычный браузер перед игрой.</p>
     <CampaignPicker/>
     <HelianaCraftRecheck key={selected?.id}/>
     <HelianaSocketing key={`socket:${selected?.id}`}/>

@@ -58,7 +58,7 @@ export default function KibblesGathering() {
   }
   return <section className="panel stack">
     <h2>Сбор и охота · Кибблз</h2>
-    <Link className="text-link" to={'/foraging?'+new URLSearchParams({biome,kind})}>Что можно найти в этой местности?</Link>
+    <Link className="text-link" to={'/foraging?'+new URLSearchParams({biome,kind,...(mode==='target'&&target?{material:target.id}:{})})}>Что найти в этой местности?</Link>
     <fieldset className="stack" disabled={saved||saving}>
       <legend>Вылазка</legend>
       <label className="roll-field">Способ поиска<select value={mode} onChange={event=>{
@@ -83,16 +83,16 @@ export default function KibblesGathering() {
         <option value="">Выберите ресурс</option>
         {targets.map(row=><option key={row.id} value={row.id}>{row.name} · СЛ {row.dc}</option>)}
       </select></label>}
-      <p>{travel||mode==='stationary'?'к100 определяет находку. ':''}Итог к20 с бонусом должен достичь СЛ. При успехе определите количество, при провале добычи нет.</p>
+      <p>{travel||mode==='stationary'?<><strong>к100</strong> определяет, что вы нашли. </>:null}<strong>к20 + бонус</strong> показывает, удалось ли собрать находку. Если итог не ниже СЛ, определите количество. При провале добычи нет.</p>
       <button type="button" className="action-button" disabled={bonus===undefined||(free||mode==='target')&&!target} onClick={()=>bonus!==undefined&&automatic(bonus)}>Бросить всё {bonus===undefined?'· нужен бонус':''}</button>
       <small>Или введите результаты своих бросков ниже.</small>
       {results.map(({result,passed,drops,ready},index)=><div className="workshop-need" key={index}>
         <h3>Попытка {index+1}</h3>
-        {(mode==='stationary'||travel)&&<><label className="roll-field">Результат к100<input type="number" min="1" max="100" value={searches[index].roll} onChange={event=>update(index,{...blank(),roll:event.target.value,quantities:{}})}/></label>
+        {(mode==='stationary'||travel)&&<><label className="roll-field">Результат к100 · что нашли<input type="number" min="1" max="100" value={searches[index].roll} onChange={event=>update(index,{...blank(),roll:event.target.value,quantities:{}})}/></label>
         <button className="quiet-button" onClick={()=>update(index,{...blank(),roll:String(1+Math.floor(Math.random()*100)),quantities:{}})}>Бросить к100</button></>}
         {!!result?.drops.length && <>
           {result.drops.map(drop=><Link className="ref-link" key={drop.id} to={'/materials?entry='+drop.id}>{drop.name}</Link>)}
-          <label className="roll-field">Итог проверки · СЛ {result.dc}{bonus!==undefined&&result.dc!==null?' · '+chance(result.dc,bonus,travel?'disadvantage':'normal')+'%':''}<input type="number" value={searches[index].check} onChange={event=>update(index,{check:event.target.value})}/></label>
+          <label className="roll-field">Итог проверки к20 с бонусом · СЛ {result.dc}{bonus!==undefined&&result.dc!==null?' · '+chance(result.dc,bonus,travel?'disadvantage':'normal')+'%':''}<input type="number" value={searches[index].check} onChange={event=>update(index,{check:event.target.value})}/></label>
           {travel && <label className="roll-field">Второй итог с помехой<input type="number" value={searches[index].second} onChange={event=>update(index,{second:event.target.value})}/></label>}
           {ready&&!passed&&<p>Проверка не удалась · добычи нет</p>}
           {passed && drops.map(drop=><div key={drop.id}>

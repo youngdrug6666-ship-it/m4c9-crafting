@@ -16,10 +16,12 @@ import {useSearchParams} from 'react-router-dom';
 import BookHarvest from '../components/BookHarvest';
 import SessionBackup from '../components/SessionBackup';
 import DigitalLibrary from '../components/DigitalLibrary';
-import { useEffect, useMemo, useState } from 'react';
+import {invalidateReference} from '../player/referenceCatalog';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { deletePrivateBook, loadPrivateBooks, parsePrivateBook, savePrivateBook, type PrivateBook } from '../private/bookPages';
 
 export default function PrivateLibraryPage() {
+  useLayoutEffect(()=>invalidateReference,[]);
   const [params,setParams]=useSearchParams();const volume=params.get('hamundVolume')==='3'?'3':params.get('hamundVolume')==='2'||params.get('personalMonster')?.startsWith('hamund-v2-')?'2':'1';
   const [importSource,setImportSource]=useState('heliana');
   const [books, setBooks] = useState<PrivateBook[]>([]);

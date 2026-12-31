@@ -4,8 +4,6 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { CampaignInventory, WorkspaceState } from '../types/catalog';
 import { emptyWorkspace } from '../features/engine';
-import { loadWorkspace, saveWorkspace } from './workspace';
-import {saveDiskBackup} from '../private/sessionBackup';
 
 export function practiceWorkspace(potion:boolean){
   let state=createCampaign(emptyWorkspace(),'example','Тренировка');
@@ -26,7 +24,7 @@ interface WorkspaceContextValue {
   replace(next: WorkspaceState): Promise<boolean>;
 }
 export const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
-export function WorkspaceProvider({ children }: { children: ReactNode }) {
+export function WorkspaceProvider({ children, ready=true }: { children: ReactNode; ready?: boolean }) {
   const [state, setState] = useState<WorkspaceState>(emptyWorkspace);
   const current = useRef<WorkspaceState>(emptyWorkspace());
   const queue = useRef<Promise<void>>(Promise.resolve());
@@ -34,10 +32,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
   useEffect(() => {
+    if(!ready)return;
     let active = true;
-    (inExample?Promise.resolve(practiceWorkspace(example==='potion')):loadWorkspace()).then(value => { if (active) { current.current = value; setState(value); } }).catch(reason => { if (active) setError(reason instanceof Error ? reason.message : 'Ошибка загрузки данных'); }).finally(() => { if (active) setLoading(false); });
+    (inExample?Promise.resolve(practiceWorkspace(example==='potion')):import('./workspace').then(m=>m.loadWorkspace())).then(value => { if (active) { current.current = value; setState(value); } }).catch(reason => { if (active) setError(reason instanceof Error ? reason.message : 'Ошибка загрузки данных'); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, []);
+  }, [ready]);
   const commit = (update: (current: WorkspaceState) => WorkspaceState): Promise<boolean> => {
     const task = queue.current.then(async () => {
       if (loading) { setError('Дождитесь загрузки данных'); return false; }
@@ -45,11 +44,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       try {
         const next = update(current.current);
         if (next === current.current) return true;
-        if(!inExample)await saveWorkspace(next);
+        if(!inExample)await (await import('./workspace')).saveWorkspace(next);
         current.current = next;
         setState(next);
         setError(undefined);
-        try { if(!inExample)await saveDiskBackup(); } catch(reason) { setError(`Изменения сохранены в браузере. ${String(reason)}`); }
+        try { if(!inExample&&location.hostname==='127.0.0.1'&&location.port==='4173')await (await import('../private/sessionBackup')).saveDiskBackup(); } catch(reason) { setError(`Изменения сохранены в браузере. ${String(reason)}`); }
         return true;
       } catch (reason) {
         setError(reason instanceof Error ? reason.message : 'Не удалось сохранить изменения');

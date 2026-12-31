@@ -121,7 +121,7 @@ export default function Trades(){
  const eligible=starters.filter(r=>state.prefs.known.includes(starterTool(r)!));
  const selected=(state.prefs.starters??[]).filter(id=>eligible.some(r=>r.id===id));
  const home=pathname==='/profile',library=pathname==='/knowledge',directory=pathname==='/tools';
- return <div className="page stack artisan"><p className="eyebrow gold">Мастера ремёсел · 3.2.1</p><h1>{home?'Мои владения':library?'Известные рецепты':directory?'Инструменты':'Ремёсла и специализации'}</h1>
+ return <div className="page stack artisan"><p className="eyebrow gold">Мастера ремёсел · 3.2.2</p><h1>{home?'Мои владения':library?'Известные рецепты':directory?'Инструменты':'Ремёсла и специализации'}</h1>
  {home&&<><small>Для быстрого старта достаточно отметить владения. Кампания не нужна.</small>
  <Character><TradePicker state={state} compact/><Progress key={state.prefs.id} rows={rows}/></Character>
  <BackgroundGuide key={state.prefs.id} state={state} starters={starters}/></>}
